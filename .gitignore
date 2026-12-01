@@ -507,3 +507,6 @@ obj/
 appsettings.Development.json
 appsettings.local.json
 
+
+# Geüploade route-PDFs (lokaal, niet in git)
+uploads/

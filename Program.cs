@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Avond4DaagseEfCore.Data;
 using Avond4DaagseEfCore.Models;
+using Avond4Daagse.Services;
 
 // Stelt de hoofdmap in als webmap (voor GitHub Pages compatibiliteit)
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -31,6 +32,25 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.ExpireTimeSpan = TimeSpan.FromDays(30);
         options.SlidingExpiration = true;
+
+        // Voor /api-verzoeken geen redirect naar de inlogpagina maar een statuscode,
+        // zodat fetch() in de frontend 401 (niet ingelogd) of 403 (verkeerde rol) krijgt
+        options.Events.OnRedirectToLogin = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api"))
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            else
+                context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api"))
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            else
+                context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -51,6 +71,20 @@ using (var scope = app.Services.CreateScope())
             new Rol { Naam = "Voorzitter" },
             new Rol { Naam = "Scholen" }
         );
+        db.SaveChanges();
+    }
+
+    // Testaccount voor de routebeheerder (alleen lokaal, nooit op de echte server).
+    // Het wachtwoord wordt met BCrypt gehasht, net als bij registreren.
+    if (app.Environment.IsDevelopment() && !db.Gebruikers.Any(g => g.Email == "routebeheerder@avond4daagse.nl"))
+    {
+        db.Gebruikers.Add(new Gebruiker
+        {
+            Naam = "Routebeheerder",
+            Email = "routebeheerder@avond4daagse.nl",
+            WachtwoordHash = PasswordService.Hash("Route1234!"),
+            Rol = "Routebeheerder"
+        });
         db.SaveChanges();
     }
 
@@ -78,9 +112,9 @@ using (var scope = app.Services.CreateScope())
     if (!db.Routes.Any())
     {
         db.Routes.AddRange(
-            new Avond4DaagseEfCore.Models.Route { Titel = "5 km Parkroute", AfstandKm = 5, StartLocatie = "Malieveld Noord", RouteBestandPad = "/images/route-5km.pdf" },
-            new Avond4DaagseEfCore.Models.Route { Titel = "10 km Duinroute", AfstandKm = 10, StartLocatie = "Malieveld Zuid", RouteBestandPad = "/images/route-10km.pdf" },
-            new Avond4DaagseEfCore.Models.Route { Titel = "15 km Kustroute", AfstandKm = 15, StartLocatie = "Malieveld Hoofdingang", RouteBestandPad = "/images/route-15km.pdf" }
+            new Avond4DaagseEfCore.Models.Route { Titel = "5 km Parkroute", AfstandKm = 5, StartTijd = new TimeOnly(18, 0), StartLocatie = "Malieveld Noord", RouteBestandPad = "/images/route-5km.pdf" },
+            new Avond4DaagseEfCore.Models.Route { Titel = "10 km Duinroute", AfstandKm = 10, StartTijd = new TimeOnly(18, 0), StartLocatie = "Malieveld Zuid", RouteBestandPad = "/images/route-10km.pdf" },
+            new Avond4DaagseEfCore.Models.Route { Titel = "15 km Kustroute", AfstandKm = 15, StartTijd = new TimeOnly(17, 30), StartLocatie = "Malieveld Hoofdingang", RouteBestandPad = "/images/route-15km.pdf" }
         );
         db.SaveChanges();
     }

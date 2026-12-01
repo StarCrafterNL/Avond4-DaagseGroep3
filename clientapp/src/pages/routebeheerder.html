@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Routebeheerder Dashboard - Avond4daagse</title>
     <link rel="stylesheet" href="../../../css/style.css">
+    <link rel="stylesheet" href="../../../css/routebeheer.css">
+    <script src="routebeheerder.js" defer></script>
 </head>
 <body>
     <header>
@@ -20,12 +22,101 @@
         </nav>
     </header>
 
-    <main style="max-width: 1000px; margin: 2rem auto; padding: 1rem;">
-        <h1>Routemodule (Routebeheerder)</h1>
-        <p>Welkom! Hier kun je routes, rustlocaties en veiligheidsaanwijzingen uploaden, bewerken en publiceren.</p>
-        <!-- Geen toegang tot persoons- of betaalgegevens -->
+    <!-- Geen toegang tot persoons- of betaalgegevens -->
+    <main class="routebeheer">
+        <div class="routebeheer__kop">
+            <div>
+                <h1>Routebeheer</h1>
+                <p class="routebeheer__intro">Voeg routes toe zodat deelnemers weten welke route ze lopen.</p>
+            </div>
+            <button type="button" class="routebeheer__knop" id="route-toevoegen">+ Route toevoegen</button>
+        </div>
+
+        <p class="routebeheer__melding" id="route-melding" role="status"></p>
+
+        <section aria-labelledby="overzicht-titel">
+            <h2 id="overzicht-titel" class="routebeheer__titel">Routeoverzicht</h2>
+            <p class="routebeheer__leeg" id="routes-leeg" hidden>Nog geen routes.</p>
+            <table class="routebeheer__tabel" id="routes-tabel">
+                <thead>
+                    <tr>
+                        <th scope="col">Naam</th>
+                        <th scope="col">Afstand</th>
+                        <th scope="col">Starttijd</th>
+                        <th scope="col">Dagen</th>
+                        <th scope="col">Routebeschrijving</th>
+                        <th scope="col">PDF</th>
+                    </tr>
+                </thead>
+                <tbody id="routes-lijst"></tbody>
+            </table>
+        </section>
     </main>
+
+    <dialog class="routebeheer__dialog" id="route-dialog" aria-labelledby="route-dialog-titel">
+        <!-- novalidate: de server controleert de invoer en geeft de foutmeldingen terug -->
+        <form id="route-form" novalidate>
+            <h2 id="route-dialog-titel">Route toevoegen</h2>
+            <p class="routebeheer__fout" id="route-fout" role="alert"></p>
+
+            <div class="veld">
+                <label for="route-naam">Naam <span aria-hidden="true">*</span></label>
+                <input type="text" id="route-naam" name="Naam" maxlength="100" required aria-describedby="fout-Naam">
+                <p class="veld__fout" id="fout-Naam"></p>
+            </div>
+
+            <div class="veld-rij">
+                <div class="veld">
+                    <label for="route-afstand">Afstand (km) <span aria-hidden="true">*</span></label>
+                    <input type="number" id="route-afstand" name="AfstandKm" min="0.1" max="100" step="0.1" inputmode="decimal" required aria-describedby="fout-AfstandKm">
+                    <p class="veld__fout" id="fout-AfstandKm"></p>
+                </div>
+
+                <div class="veld">
+                    <label for="route-starttijd">Starttijd <span aria-hidden="true">*</span></label>
+                    <!-- tekstveld i.p.v. type="time": dat toont AM/PM als de browser in het Engels staat -->
+                    <input type="text" id="route-starttijd" name="StartTijd" placeholder="uu:mm" maxlength="5" inputmode="numeric" autocomplete="off" required aria-describedby="starttijd-hint fout-StartTijd">
+                    <p class="veld__hint" id="starttijd-hint">24-uursnotatie, bijv. 1830 wordt 18:30</p>
+                    <p class="veld__fout" id="fout-StartTijd"></p>
+                </div>
+            </div>
+
+            <div class="veld">
+                <label for="route-evenement">Evenement <span aria-hidden="true">*</span></label>
+                <select id="route-evenement" name="EvenementId" required aria-describedby="fout-EvenementId"></select>
+                <p class="veld__fout" id="fout-EvenementId"></p>
+            </div>
+
+            <!-- de vakjes worden door routebeheerder.js gevuld met de dagen van het gekozen evenement -->
+            <fieldset class="veld veld--groep" aria-describedby="fout-DagIds">
+                <legend>Evenementdagen <span aria-hidden="true">*</span></legend>
+                <div class="veld__vakjes" id="route-dagen"></div>
+                <p class="veld__fout" id="fout-DagIds"></p>
+            </fieldset>
+
+            <div class="veld">
+                <label for="route-beschrijving">Routebeschrijving / routepunten</label>
+                <textarea id="route-beschrijving" name="Beschrijving" rows="4" maxlength="2000" aria-describedby="fout-Beschrijving"></textarea>
+                <p class="veld__fout" id="fout-Beschrijving"></p>
+            </div>
+
+            <div class="veld">
+                <label for="route-pdf">Route-PDF</label>
+                <div class="veld__bestand">
+                    <input type="file" id="route-pdf" name="Pdf" accept=".pdf,application/pdf" aria-describedby="pdf-hint fout-Pdf">
+                    <button type="button" class="routebeheer__knop routebeheer__knop--licht routebeheer__knop--klein" id="pdf-verwijder" hidden>Bestand verwijderen</button>
+                </div>
+                <p class="veld__hint" id="pdf-hint">Alleen PDF, maximaal 10 MB.</p>
+                <p class="veld__fout" id="fout-Pdf"></p>
+            </div>
+
+            <div class="routebeheer__acties">
+                <button type="button" class="routebeheer__knop routebeheer__knop--licht" id="route-annuleer">Annuleren</button>
+                <button type="submit" class="routebeheer__knop" id="route-opslaan">Opslaan</button>
+            </div>
+        </form>
+    </dialog>
 
     <script src="/js/sessie.js"></script>
 </body>
-</html>
+</html>

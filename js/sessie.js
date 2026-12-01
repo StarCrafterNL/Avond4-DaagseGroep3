@@ -9,24 +9,26 @@ document.addEventListener("DOMContentLoaded", function () {
             // Welke rollen mogen op welke beveiligde pagina?
             const paginaRechten = {
                 "penningmeester.html": ["Penningmeester", "Bestuurslid", "Hoofdbeheerder", "Beheerder"],
-                "routebeheerder.html": ["Routebeheerder", "Bestuurslid", "Hoofdbeheerder", "Beheerder"],
+                // alleen routebeheerder, gelijk aan [Authorize] in RouteBeheerController
+                "routebeheerder.html": ["Routebeheerder"],
                 "dashboard.html": ["Bestuurslid", "Hoofdbeheerder", "Beheerder"],
                 "draaiboek.html": ["Bestuurslid", "Hoofdbeheerder", "Beheerder"],
                 "beheerder.html": ["Bestuurslid", "Hoofdbeheerder", "Beheerder"]
             };
 
-            // Controleer of de huidige pagina afgeschermd is
-            for (const [pagina, toegestaneRollen] of Object.entries(paginaRechten)) {
-                if (huidigPad.endsWith(pagina)) {
-                    if (!data.ingelogd) {
-                        window.location.replace("/clientapp/src/pages/inlogpagina.html");
-                        return;
-                    }
-                    if (!toegestaneRollen.includes(data.rol)) {
-                        alert("Geen toegang: jouw rol (" + data.rol + ") heeft geen rechten voor deze pagina.");
-                        window.location.replace("/index.html");
-                        return;
-                    }
+            // Controleer of de huidige pagina afgeschermd is.
+            // Op de exacte bestandsnaam, want met endsWith() zou "routebeheerder.html" ook op "beheerder.html" passen.
+            const huidigeBestandsnaam = huidigPad.split("/").pop();
+            const toegestaneRollen = paginaRechten[huidigeBestandsnaam];
+            if (toegestaneRollen) {
+                if (!data.ingelogd) {
+                    window.location.replace("/clientapp/src/pages/inlogpagina.html");
+                    return;
+                }
+                if (!toegestaneRollen.includes(data.rol)) {
+                    alert("Geen toegang: jouw rol (" + data.rol + ") heeft geen rechten voor deze pagina.");
+                    window.location.replace("/index.html");
+                    return;
                 }
             }
 
