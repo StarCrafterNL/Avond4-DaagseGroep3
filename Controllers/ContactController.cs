@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Avond4DaagseEfCore.Data;
 using Avond4DaagseEfCore.Models;
@@ -30,7 +31,7 @@ public class ContactController : ControllerBase
 
         return Ok();
     }
-
+    [Authorize(Roles = "Beheerder,Voorzitter")]
     [HttpGet("evenement/{evenementId}")]
     public async Task<IActionResult> GetContactVragen(int evenementId)
     {
@@ -52,7 +53,7 @@ public class ContactController : ControllerBase
 
         return Ok(contactVragen);
     }
-
+    [Authorize(Roles = "Beheerder,Voorzitter")] 
     [HttpPut("{id}/antwoord")]
     public async Task<IActionResult> BeantwoordContactVraag(
         int id,
