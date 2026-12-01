@@ -155,7 +155,7 @@ namespace Avond4Daagse.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Beheerder,Voorzitter")]
+        [Authorize(Roles = "Beheerder,Voorzitter,Hoofdbeheerder")]
         public async Task<IActionResult> Scholen(string schoolNaam, string contactpersoon, string email, string wachtwoord)
         {
             if (string.IsNullOrWhiteSpace(schoolNaam) ||
