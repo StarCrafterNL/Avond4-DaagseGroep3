@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Avond4_DaagseGroep3.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261119111354_FixEvenementDagEnRouteKoppeling")]
-    partial class FixEvenementDagEnRouteKoppeling
+    [Migration("20261201085617_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

@@ -137,6 +137,61 @@ namespace Avond4_DaagseGroep3.Migrations
                 {
                     table.PrimaryKey("PK_Routes", x => x.Id);
                 });
+
+            migrationBuilder.CreateTable(
+                name: "EvenementDagen",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    DagNummer = table.Column<int>(type: "int", nullable: false),
+                    Datum = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    EvenementId = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_EvenementDagen", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_EvenementDagen_Evenementen_EvenementId",
+                        column: x => x.EvenementId,
+                        principalTable: "Evenementen",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "EvenementDagRoute",
+                columns: table => new
+                {
+                    EvenementDagenId = table.Column<int>(type: "int", nullable: false),
+                    RoutesId = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_EvenementDagRoute", x => new { x.EvenementDagenId, x.RoutesId });
+                    table.ForeignKey(
+                        name: "FK_EvenementDagRoute_EvenementDagen_EvenementDagenId",
+                        column: x => x.EvenementDagenId,
+                        principalTable: "EvenementDagen",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_EvenementDagRoute_Routes_RoutesId",
+                        column: x => x.RoutesId,
+                        principalTable: "Routes",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EvenementDagen_EvenementId",
+                table: "EvenementDagen",
+                column: "EvenementId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_EvenementDagRoute_RoutesId",
+                table: "EvenementDagRoute",
+                column: "RoutesId");
         }
 
         /// <inheritdoc />
@@ -152,7 +207,7 @@ namespace Avond4_DaagseGroep3.Migrations
                 name: "Deelnemers");
 
             migrationBuilder.DropTable(
-                name: "Evenementen");
+                name: "EvenementDagRoute");
 
             migrationBuilder.DropTable(
                 name: "Gebruikers");
@@ -164,7 +219,13 @@ namespace Avond4_DaagseGroep3.Migrations
                 name: "Rollen");
 
             migrationBuilder.DropTable(
+                name: "EvenementDagen");
+
+            migrationBuilder.DropTable(
                 name: "Routes");
+
+            migrationBuilder.DropTable(
+                name: "Evenementen");
         }
     }
 }
