@@ -117,19 +117,26 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     b.Property<string>("Bericht")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<DateTime>("Datum")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<int>("EvenementId")
                         .HasColumnType("int");
 
                     b.Property<string>("Naam")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -265,17 +272,6 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.ToTable("Routes");
                 });
 
-            modelBuilder.Entity("Avond4DaagseEfCore.Models.ContactVraag", b =>
-                {
-                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
-                        .WithMany()
-                        .HasForeignKey("EvenementId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Evenement");
-                });
-
             modelBuilder.Entity("EvenementDagRoute", b =>
                 {
                     b.Property<int>("EvenementDagenId")
@@ -289,6 +285,17 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.HasIndex("RoutesId");
 
                     b.ToTable("EvenementDagRoute");
+                });
+
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.ContactVraag", b =>
+                {
+                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
+                        .WithMany()
+                        .HasForeignKey("EvenementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Evenement");
                 });
 
             modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementDag", b =>
