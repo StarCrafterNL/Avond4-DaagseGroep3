@@ -115,6 +115,9 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Antwoord")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Bericht")
                         .IsRequired()
                         .HasMaxLength(2000)

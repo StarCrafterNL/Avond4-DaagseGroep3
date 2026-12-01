@@ -29,259 +29,150 @@
             </a>
         </header>
 
-
-        <section class="contactvragen-overview">
-
-            <!-- Tijdelijke voorbeelddata voor de vormgeving -->
-
-            <!-- Contactvraag 1 -->
-            <article class="contactvraag-card">
-
-                <div class="card-header">
-                    <div>
-                        <h2>Sophie de Vries</h2>
-                        <p class="email">sophie@example.nl</p>
-                    </div>
-
-                    <span class="status status-open">
-                        Open
-                    </span>
-                </div>
-
-                <p class="datum">
-                    12 november 2026 · 14:20
-                </p>
-
-                <div class="bericht">
-                    <p>
-                        Hallo, vanaf welke leeftijd kunnen kinderen deelnemen
-                        aan de Avond4daagse?
-                    </p>
-                </div>
-
-                <div class="card-footer">
-                    <button
-                        type="button"
-                        class="button-primary antwoord-openen">
-                        Beantwoorden
-                    </button>
-                </div>
-
-                <div class="antwoord-formulier" hidden>
-
-                    <label>
-                        Antwoord aan Sophie de Vries
-                    </label>
-
-                    <textarea
-                        rows="5"
-                        placeholder="Schrijf hier je antwoord..."></textarea>
-
-                    <div class="antwoord-actions">
-
-                        <button
-                            type="button"
-                            class="button-secondary antwoord-annuleren">
-                            Annuleren
-                        </button>
-
-                        <button
-                            type="button"
-                            class="button-primary antwoord-verzenden">
-                            Verzenden
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-
-            <!-- Contactvraag 2 -->
-            <article class="contactvraag-card">
-
-                <div class="card-header">
-                    <div>
-                        <h2>Mark Jansen</h2>
-                        <p class="email">mark@example.nl</p>
-                    </div>
-
-                    <span class="status status-open">
-                        Open
-                    </span>
-                </div>
-
-                <p class="datum">
-                    11 november 2026 · 10:45
-                </p>
-
-                <div class="bericht">
-                    <p>
-                        Waar kan ik meer informatie vinden over de verschillende
-                        afstanden van het evenement?
-                    </p>
-                </div>
-
-                <div class="card-footer">
-                    <button
-                        type="button"
-                        class="button-primary antwoord-openen">
-                        Beantwoorden
-                    </button>
-                </div>
-
-                <div class="antwoord-formulier" hidden>
-
-                    <label>
-                        Antwoord aan Mark Jansen
-                    </label>
-
-                    <textarea
-                        rows="5"
-                        placeholder="Schrijf hier je antwoord..."></textarea>
-
-                    <div class="antwoord-actions">
-
-                        <button
-                            type="button"
-                            class="button-secondary antwoord-annuleren">
-                            Annuleren
-                        </button>
-
-                        <button
-                            type="button"
-                            class="button-primary antwoord-verzenden">
-                            Verzenden
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-
-            <!-- Contactvraag 3 -->
-            <article class="contactvraag-card">
-
-                <div class="card-header">
-                    <div>
-                        <h2>Emma Bakker</h2>
-                        <p class="email">emma@example.nl</p>
-                    </div>
-
-                    <span class="status status-beantwoord">
-                        Beantwoord
-                    </span>
-                </div>
-
-                <p class="datum">
-                    9 november 2026 · 09:15
-                </p>
-
-                <div class="bericht">
-                    <p>
-                        Ik heb een vraag over mijn deelname aan de Avond4daagse.
-                        Kunnen jullie contact met mij opnemen?
-                    </p>
-                </div>
-
-                <div class="card-footer">
-                    <button
-                        type="button"
-                        class="button-secondary">
-                        Bekijken
-                    </button>
-                </div>
-
-            </article>
-
-        </section>
-
+<section class="contactvragen-overview" id="contactvragen-overview">
+</section>
+        
     </main>
 
 
-    <script>
+   <script>
+    const parameters = new URLSearchParams(window.location.search);
+    const evenementId = Number(parameters.get("id"));
 
-        // Open antwoordformulier
-        const antwoordKnoppen =
-            document.querySelectorAll(".antwoord-openen");
+    const overzicht = document.getElementById("contactvragen-overview");
 
-        antwoordKnoppen.forEach(function (knop) {
+    async function laadContactvragen() {
+        overzicht.innerHTML = "";
 
-            knop.addEventListener("click", function () {
+        const response = await fetch(`/api/contact/evenement/${evenementId}`);
 
-                const kaart =
-                    knop.closest(".contactvraag-card");
+        if (!response.ok) {
+            overzicht.innerHTML = "<p>Contactvragen konden niet worden geladen.</p>";
+            return;
+        }
 
-                const formulier =
-                    kaart.querySelector(".antwoord-formulier");
+        const contactvragen = await response.json();
 
-                formulier.hidden = false;
-                knop.hidden = true;
+        if (contactvragen.length === 0) {
+            overzicht.innerHTML = "<p>Er zijn nog geen contactvragen voor dit evenement.</p>";
+            return;
+        }
 
+        contactvragen.forEach(function (contactvraag) {
+            const kaart = document.createElement("article");
+            kaart.className = "contactvraag-card";
+
+            const datum = new Date(contactvraag.datum);
+
+            kaart.innerHTML = `
+                <div class="card-header">
+                    <div>
+                        <h2>${contactvraag.naam}</h2>
+                        <p class="email">${contactvraag.email}</p>
+                    </div>
+
+                    <span class="status status-open">
+                        ${contactvraag.status}
+                    </span>
+                </div>
+
+                <p class="datum">
+                    ${datum.toLocaleString("nl-NL")}
+                </p>
+
+                <div class="bericht">
+    <p>${contactvraag.bericht}</p>
+</div>
+
+${contactvraag.antwoord ? `
+    <div class="antwoord-opgeslagen">
+        <strong>Antwoord:</strong>
+        <p>${contactvraag.antwoord}</p>
+    </div>
+` : ""}
+
+<div class="card-footer">
+                    <button
+                        type="button"
+                        class="button-primary antwoord-openen">
+                        Beantwoorden
+                    </button>
+                </div>
+
+                <div class="antwoord-formulier" hidden>
+                    <label>
+                        Antwoord aan ${contactvraag.naam}
+                    </label>
+
+                    <textarea
+                        rows="5"
+                        placeholder="Schrijf hier je antwoord..."></textarea>
+
+                    <div class="antwoord-actions">
+                        <button
+                            type="button"
+                            class="button-secondary antwoord-annuleren">
+                            Annuleren
+                        </button>
+
+                        <button
+                            type="button"
+                            class="button-primary antwoord-verzenden">
+                            Verzenden
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            overzicht.appendChild(kaart);
+
+            const antwoordOpenen = kaart.querySelector(".antwoord-openen");
+            const antwoordFormulier = kaart.querySelector(".antwoord-formulier");
+            const antwoordAnnuleren = kaart.querySelector(".antwoord-annuleren");
+            const antwoordVerzenden = kaart.querySelector(".antwoord-verzenden");
+            const tekstvak = kaart.querySelector("textarea");
+
+            antwoordOpenen.addEventListener("click", function () {
+                antwoordFormulier.hidden = false;
+                antwoordOpenen.hidden = true;
             });
 
-        });
-
-
-        // Antwoord annuleren
-        const annuleerKnoppen =
-            document.querySelectorAll(".antwoord-annuleren");
-
-        annuleerKnoppen.forEach(function (knop) {
-
-            knop.addEventListener("click", function () {
-
-                const kaart =
-                    knop.closest(".contactvraag-card");
-
-                const formulier =
-                    kaart.querySelector(".antwoord-formulier");
-
-                const antwoordKnop =
-                    kaart.querySelector(".antwoord-openen");
-
-                formulier.hidden = true;
-                antwoordKnop.hidden = false;
-
+            antwoordAnnuleren.addEventListener("click", function () {
+                antwoordFormulier.hidden = true;
+                antwoordOpenen.hidden = false;
             });
 
-        });
+            antwoordVerzenden.addEventListener("click", async function () {
+                const antwoord = tekstvak.value.trim();
 
-
-        // Antwoord verzenden
-        const verzendKnoppen =
-            document.querySelectorAll(".antwoord-verzenden");
-
-        verzendKnoppen.forEach(function (knop) {
-
-            knop.addEventListener("click", function () {
-
-                const kaart =
-                    knop.closest(".contactvraag-card");
-
-                const tekstvak =
-                    kaart.querySelector("textarea");
-
-                if (tekstvak.value.trim() === "") {
-
+                if (antwoord === "") {
                     alert("Schrijf eerst een antwoord.");
                     return;
-
                 }
 
-                alert(
-                    "Dit is een voorbeeld. Het antwoord wordt nog niet echt verzonden."
+                const response = await fetch(
+                    `/api/contact/${contactvraag.id}/antwoord`,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(antwoord)
+                    }
                 );
 
+                if (response.ok) {
+                    alert("Antwoord is opgeslagen.");
+                    await laadContactvragen();
+                } else {
+                    alert("Het antwoord kon niet worden opgeslagen.");
+                }
             });
-
         });
+    }
 
-    </script>
-
+    laadContactvragen();
+</script>
 </body>
 
 </html>
