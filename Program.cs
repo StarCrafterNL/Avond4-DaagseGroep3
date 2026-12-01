@@ -4,7 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Avond4DaagseEfCore.Data;
 using Avond4DaagseEfCore.Models;
 
-var builder = WebApplication.CreateBuilder(args);
+// Stelt de hoofdmap in als webmap (voor GitHub Pages compatibiliteit)
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    WebRootPath = "."
+});
 
 // 1. Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -26,7 +31,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
-        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromDays(30);
+        options.SlidingExpiration = true;
     });
 
 builder.Services.AddAuthorization();
@@ -96,6 +103,11 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Load default index.html and static files from the root
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+// Serve clientapp files
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(
@@ -103,6 +115,7 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = "/clientapp"
 });
 
+// Serve CSS files
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(
@@ -116,11 +129,24 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+// Voorkom browser-caching voor ingelogde pagina's zodat de Terug-knop na uitloggen niet werkt (US 1.5)
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+            context.Response.Headers["Pragma"] = "no-cache";
+            context.Response.Headers["Expires"] = "0";
+            return Task.CompletedTask;
+        });
+    }
+    await next();
+});
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

@@ -31,7 +31,7 @@ public class ContactController : ControllerBase
 
         return Ok();
     }
-    [Authorize(Roles = "Beheerder,Voorzitter")]
+    [Authorize(Roles = "Beheerder,Voorzitter,Hoofdbeheerder")]
     [HttpGet("evenement/{evenementId}")]
     public async Task<IActionResult> GetContactVragen(int evenementId)
     {
@@ -53,7 +53,7 @@ public class ContactController : ControllerBase
 
         return Ok(contactVragen);
     }
-    [Authorize(Roles = "Beheerder,Voorzitter")] 
+    [Authorize(Roles = "Beheerder,Voorzitter,Hoofdbeheerder")]
     [HttpPut("{id}/antwoord")]
     public async Task<IActionResult> BeantwoordContactVraag(
         int id,

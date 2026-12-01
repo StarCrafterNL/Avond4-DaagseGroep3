@@ -8,10 +8,7 @@
 
     <title>Inloggen | Avond4daagse</title>
 
-    <!-- Algemene styling van de website -->
     <link rel="stylesheet" href="../../../css/info-pages.css">
-
-    <!-- Styling specifiek voor de loginpagina -->
     <link rel="stylesheet" href="../../../css/inloggen.css">
 </head>
 
@@ -55,7 +52,6 @@
         </div>
     </header>
 
-
     <!-- Pagina layout -->
     <div class="page-layout">
 
@@ -74,13 +70,17 @@
 
         </aside>
 
-
         <!-- Login gedeelte -->
         <main class="page-main login-main">
 
             <h1>Inloggen</h1>
 
             <div class="login-card">
+
+                <p id="login-foutmelding"
+                   role="alert"
+                   style="color: #d93025; font-weight: bold; display: none; margin-bottom: 1rem;">
+                </p>
 
                 <form action="/verwerk-login" method="POST">
 
@@ -100,7 +100,6 @@
 
                     </div>
 
-
                     <!-- Wachtwoord -->
                     <div class="login-field">
 
@@ -117,43 +116,33 @@
 
                     </div>
 
-
-                    <!-- Wachtwoord vergeten -->
                     <a href="#" class="forgot-password">
                         Wachtwoord vergeten?
                     </a>
 
-
-                    <!-- Inloggen -->
                     <button
                         type="submit"
                         class="login-button">
-
                         Inloggen
-
                     </button>
 
                 </form>
 
             </div>
 
-
             <!-- Account aanmaken -->
             <p class="login-register">
-
                 Nog geen account?
                 <a href="aanmeldpagina.html">
                     Aanmelden
                 </a>
-
             </p>
 
         </main>
 
     </div>
 
-
-    <!-- Mobiele navigatie -->
+    <!-- Mobiele navigatie en foutmeldingen -->
     <script>
 
         const navToggle = document.querySelector(".nav-toggle");
@@ -165,26 +154,38 @@
 
                 const isOpen = mainNav.classList.toggle("open");
 
-                navToggle.setAttribute(
-                    "aria-expanded",
-                    isOpen
-                );
+                navToggle.setAttribute("aria-expanded", isOpen);
 
                 navToggle.textContent =
                     isOpen ? "✕" : "☰";
 
                 navToggle.setAttribute(
                     "aria-label",
-                    isOpen
-                        ? "Menu sluiten"
-                        : "Menu openen"
+                    isOpen ? "Menu sluiten" : "Menu openen"
                 );
 
             });
 
         }
 
+        // Acceptatiecriterium: foutmelding bij onjuiste gegevens
+        const urlParams = new URLSearchParams(window.location.search);
+
+        if (urlParams.get("error") === "ongeldig") {
+
+            const foutElement =
+                document.getElementById("login-foutmelding");
+
+            foutElement.textContent =
+                "Ongeldige combinatie van e-mailadres en wachtwoord";
+
+            foutElement.style.display = "block";
+        }
+
     </script>
+
+    <!-- Gedeeld sessie-script -->
+    <script src="/js/sessie.js"></script>
 
 </body>
 
