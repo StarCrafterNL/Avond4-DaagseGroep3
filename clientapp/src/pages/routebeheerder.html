@@ -48,19 +48,25 @@
             </div>
 
             <p class="routebeheer__leeg" id="routes-leeg" hidden></p>
-            <table class="routebeheer__tabel" id="routes-tabel">
-                <thead>
-                    <tr>
-                        <th scope="col">Naam</th>
-                        <th scope="col">Afstand</th>
-                        <th scope="col">Starttijd</th>
-                        <th scope="col">Dagen</th>
-                        <th scope="col">Routebeschrijving</th>
-                        <th scope="col">PDF</th>
-                    </tr>
-                </thead>
-                <tbody id="routes-lijst"></tbody>
-            </table>
+            <!-- op een smal scherm (tablet) kan de brede tabel horizontaal scrollen -->
+            <div class="routebeheer__tabel-wrap">
+                <table class="routebeheer__tabel" id="routes-tabel">
+                    <thead>
+                        <tr>
+                            <th scope="col">Naam</th>
+                            <th scope="col">Evenement</th>
+                            <th scope="col">Afstand</th>
+                            <th scope="col">Starttijd</th>
+                            <th scope="col">Dagen</th>
+                            <th scope="col">Routebeschrijving</th>
+                            <th scope="col">PDF</th>
+                            <th scope="col">Laatst gewijzigd</th>
+                            <th scope="col">Acties</th>
+                        </tr>
+                    </thead>
+                    <tbody id="routes-lijst"></tbody>
+                </table>
+            </div>
         </section>
     </main>
 
@@ -113,10 +119,16 @@
 
             <div class="veld">
                 <label for="route-pdf">Route-PDF</label>
-                <div class="veld__bestand">
-                    <input type="file" id="route-pdf" name="Pdf" accept=".pdf,application/pdf" aria-describedby="pdf-hint fout-Pdf">
-                    <button type="button" class="routebeheer__knop routebeheer__knop--licht routebeheer__knop--klein" id="pdf-verwijder" hidden>Bestand verwijderen</button>
+                <!-- eigen bestandskiezer: het echte bestandsveld ligt onzichtbaar over de knop en de naam heen
+                     (dus klikken en het toetsenbord werken gewoon), zodat we zelf de naam van de huidige PDF kunnen tonen -->
+                <div class="bestandkiezer">
+                    <input type="file" id="route-pdf" name="Pdf" accept=".pdf,application/pdf" class="bestandkiezer__input" aria-describedby="pdf-naam pdf-hint fout-Pdf">
+                    <span class="bestandkiezer__knop" aria-hidden="true">Kies bestand</span>
+                    <span class="bestandkiezer__naam" id="pdf-naam">Geen bestand gekozen</span>
+                    <button type="button" class="bestandkiezer__verwijder" id="pdf-verwijder" aria-label="PDF verwijderen" hidden>×</button>
                 </div>
+                <!-- wordt "true" als bij bewerken de huidige PDF met het kruisje is weggehaald -->
+                <input type="hidden" id="pdf-verwijderen" name="PdfVerwijderen" value="false">
                 <p class="veld__hint" id="pdf-hint">Alleen PDF, maximaal 10 MB.</p>
                 <p class="veld__fout" id="fout-Pdf"></p>
             </div>

@@ -9,7 +9,7 @@ using Route = Avond4DaagseEfCore.Models.Route;
 
 namespace Avond4Daagse.Controllers
 {
-    // Formuliervelden voor "Route toevoegen".
+    // Formuliervelden voor "Route toevoegen" en "Route bewerken".
     // Afstand en starttijd komen binnen als tekst, zodat we ze zelf kunnen omzetten
     // (los van de taalinstelling van de server) en een Nederlandse foutmelding kunnen geven.
     public class RouteInvoer
@@ -29,6 +29,9 @@ namespace Avond4Daagse.Controllers
 
         public IFormFile? Pdf { get; set; }
 
+        // alleen bij bewerken: de huidige PDF weghalen zonder een nieuwe te kiezen
+        public bool PdfVerwijderen { get; set; }
+
         // US 5.3: de route hoort bij een evenement en een of meer dagen daarvan
         [Required(ErrorMessage = "Kies een evenement.")]
         public int? EvenementId { get; set; }
@@ -36,7 +39,7 @@ namespace Avond4Daagse.Controllers
         public List<int> DagIds { get; set; } = new();
     }
 
-    // Routebeheer (US: route toevoegen). Alleen de rol Routebeheerder;
+    // Routebeheer (US: route toevoegen en bewerken). Alleen de rol Routebeheerder;
     // zonder die rol geeft elk verzoek een 403 (niet ingelogd: 401).
     [ApiController]
     [Route("api/routes")]
@@ -44,6 +47,8 @@ namespace Avond4Daagse.Controllers
     public class RouteBeheerController : ControllerBase
     {
         private const long MaxPdfBytes = 10 * 1024 * 1024; // 10 MB (NFR-03)
+        // iets boven 10 MB, zodat een te groot bestand nog een nette foutmelding krijgt
+        private const long MaxVerzoekBytes = MaxPdfBytes + 1024 * 1024;
         private static readonly byte[] PdfHandtekening = "%PDF-"u8.ToArray();
 
         private readonly AppDbContext _context;
@@ -54,6 +59,9 @@ namespace Avond4Daagse.Controllers
             _context = context;
             _env = env;
         }
+
+        // de omgezette invoer, als alle controles slagen
+        private record GeldigeInvoer(decimal AfstandKm, TimeOnly StartTijd, List<EvenementDag> Dagen);
 
         // Routeoverzicht voor de routebeheerder
         [HttpGet]
@@ -69,6 +77,9 @@ namespace Avond4Daagse.Controllers
                     StartTijd = r.StartTijd.ToString("HH:mm"),
                     r.Beschrijving,
                     Pdf = r.RouteBestandPad,
+                    PdfNaam = r.RouteBestandNaam,
+                    // als UTC markeren, zodat de browser hem goed omrekent naar Nederlandse tijd
+                    LaatstGewijzigd = DateTime.SpecifyKind(r.LaatstGewijzigd, DateTimeKind.Utc),
                     Evenement = r.EvenementDagen.Select(d => d.Evenement!.Naam).FirstOrDefault(),
                     Dagen = r.EvenementDagen.OrderBy(d => d.DagNummer).Select(d => new { d.Id, d.DagNummer, d.Datum })
                 })
@@ -96,14 +107,80 @@ namespace Avond4Daagse.Controllers
 
         // Route toevoegen (multipart/form-data, met optionele PDF)
         [HttpPost]
-        // iets boven 10 MB, zodat een te groot bestand nog een nette foutmelding krijgt
-        [RequestSizeLimit(MaxPdfBytes + 1024 * 1024)]
-        [RequestFormLimits(MultipartBodyLengthLimit = MaxPdfBytes + 1024 * 1024)]
+        [RequestSizeLimit(MaxVerzoekBytes)]
+        [RequestFormLimits(MultipartBodyLengthLimit = MaxVerzoekBytes)]
         public async Task<IActionResult> CreateRoute([FromForm] RouteInvoer invoer)
         {
-            // [ApiController] stuurt al een 400 terug als de [Required]/[StringLength]-regels falen;
-            // hieronder volgen de controles die niet met attributen kunnen.
+            var geldig = await ValideerAsync(invoer);
+            if (geldig == null)
+            {
+                return ValidationProblem(ModelState);
+            }
 
+            // pas opslaan als alles klopt, zodat er bij een fout niets wordt bewaard
+            var route = new Route();
+            if (invoer.Pdf != null)
+            {
+                await ZetNieuwePdfAsync(route, invoer.Pdf);
+            }
+            VulRoute(route, invoer, geldig);
+
+            _context.Routes.Add(route);
+            await _context.SaveChangesAsync();
+
+            return Created($"/api/routes/{route.Id}", NaarAntwoord(route));
+        }
+
+        // Route bewerken. Zonder nieuwe PDF blijft de huidige staan, tenzij PdfVerwijderen aan staat.
+        [HttpPut("{id:int}")]
+        [RequestSizeLimit(MaxVerzoekBytes)]
+        [RequestFormLimits(MultipartBodyLengthLimit = MaxVerzoekBytes)]
+        public async Task<IActionResult> UpdateRoute(int id, [FromForm] RouteInvoer invoer)
+        {
+            var route = await _context.Routes
+                .Include(r => r.EvenementDagen)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (route == null)
+            {
+                return NotFound();
+            }
+
+            var geldig = await ValideerAsync(invoer);
+            if (geldig == null)
+            {
+                return ValidationProblem(ModelState);
+            }
+
+            var oudePdf = route.RouteBestandPad;
+            if (invoer.Pdf != null)
+            {
+                await ZetNieuwePdfAsync(route, invoer.Pdf);
+            }
+            else if (invoer.PdfVerwijderen)
+            {
+                route.RouteBestandPad = null;
+                route.RouteBestandNaam = null;
+            }
+            VulRoute(route, invoer, geldig);
+
+            await _context.SaveChangesAsync();
+
+            // het oude bestand pas weghalen als de wijziging echt is opgeslagen
+            if (oudePdf != route.RouteBestandPad)
+            {
+                VerwijderGeuploadePdf(oudePdf);
+            }
+
+            return Ok(NaarAntwoord(route));
+        }
+
+        /* Alle controles voor toevoegen en bewerken op één plek.
+           [ApiController] stuurt al een 400 terug als de [Required]/[StringLength]-regels falen;
+           hier volgen de controles die niet met attributen kunnen. Geeft null terug bij een fout,
+           de meldingen staan dan in ModelState. */
+        private async Task<GeldigeInvoer?> ValideerAsync(RouteInvoer invoer)
+        {
             // "2,5" en "2.5" allebei toestaan
             var afstandTekst = invoer.AfstandKm!.Trim().Replace(',', '.');
             if (!decimal.TryParse(afstandTekst, NumberStyles.Number, CultureInfo.InvariantCulture, out var afstand)
@@ -143,41 +220,36 @@ namespace Avond4Daagse.Controllers
                 }
             }
 
-            if (!ModelState.IsValid)
-            {
-                return ValidationProblem(ModelState);
-            }
-
-            // Pas opslaan als alles klopt, zodat er bij een fout niets wordt bewaard
-            string? pdfPad = null;
-            if (invoer.Pdf != null)
-            {
-                pdfPad = await SlaPdfOpAsync(invoer.Pdf);
-            }
-
-            var route = new Route
-            {
-                Titel = invoer.Naam!.Trim(),
-                AfstandKm = afstand,
-                StartTijd = startTijd,
-                Beschrijving = string.IsNullOrWhiteSpace(invoer.Beschrijving) ? null : invoer.Beschrijving.Trim(),
-                RouteBestandPad = pdfPad,
-                EvenementDagen = dagen
-            };
-
-            _context.Routes.Add(route);
-            await _context.SaveChangesAsync();
-
-            return Created($"/api/routes/{route.Id}", new
-            {
-                route.Id,
-                Naam = route.Titel,
-                route.AfstandKm,
-                StartTijd = route.StartTijd.ToString("HH:mm"),
-                route.Beschrijving,
-                Pdf = route.RouteBestandPad
-            });
+            return ModelState.IsValid ? new GeldigeInvoer(afstand, startTijd, dagen) : null;
         }
+
+        // zet de gecontroleerde invoer op de route (de PDF regelen CreateRoute/UpdateRoute zelf)
+        private static void VulRoute(Route route, RouteInvoer invoer, GeldigeInvoer geldig)
+        {
+            route.Titel = invoer.Naam!.Trim();
+            route.AfstandKm = geldig.AfstandKm;
+            route.StartTijd = geldig.StartTijd;
+            route.Beschrijving = string.IsNullOrWhiteSpace(invoer.Beschrijving) ? null : invoer.Beschrijving.Trim();
+            route.LaatstGewijzigd = DateTime.UtcNow;
+
+            route.EvenementDagen.Clear();
+            foreach (var dag in geldig.Dagen)
+            {
+                route.EvenementDagen.Add(dag);
+            }
+        }
+
+        private static object NaarAntwoord(Route route) => new
+        {
+            route.Id,
+            Naam = route.Titel,
+            route.AfstandKm,
+            StartTijd = route.StartTijd.ToString("HH:mm"),
+            route.Beschrijving,
+            Pdf = route.RouteBestandPad,
+            PdfNaam = route.RouteBestandNaam,
+            LaatstGewijzigd = DateTime.SpecifyKind(route.LaatstGewijzigd, DateTimeKind.Utc)
+        };
 
         // Alleen .pdf tot 10 MB. Naast de extensie controleren we de eerste bytes ("%PDF-"),
         // omdat een andere bestandsnaam of content-type makkelijk na te maken is.
@@ -201,6 +273,15 @@ namespace Avond4Daagse.Controllers
             return null;
         }
 
+        // Slaat de PDF op en onthoudt de originele naam om te tonen (alleen de naam, geen map uit de upload)
+        private async Task ZetNieuwePdfAsync(Route route, IFormFile bestand)
+        {
+            route.RouteBestandPad = await SlaPdfOpAsync(bestand);
+
+            var naam = Path.GetFileName(bestand.FileName).Trim();
+            route.RouteBestandNaam = naam.Length > 255 ? naam[^255..] : naam; // achteraan houden, dan blijft ".pdf" staan
+        }
+
         // Slaat de PDF op onder een willekeurige naam (nooit de naam van de gebruiker),
         // zodat bestanden elkaar niet overschrijven en er geen rare paden ontstaan.
         private async Task<string> SlaPdfOpAsync(IFormFile bestand)
@@ -213,6 +294,22 @@ namespace Avond4Daagse.Controllers
             await bestand.CopyToAsync(doel);
 
             return $"/uploads/routes/{bestandsnaam}";
+        }
+
+        /* Haalt een PDF weg die via dit scherm is geüpload. Alleen bestanden met een GUID als naam:
+           de voorbeeld-PDFs (route-5km.pdf enz.) worden door meerdere routes gebruikt en blijven staan. */
+        private void VerwijderGeuploadePdf(string? pad)
+        {
+            if (pad == null || !pad.StartsWith("/uploads/routes/")) return;
+
+            var bestandsnaam = Path.GetFileName(pad);
+            if (!Guid.TryParse(Path.GetFileNameWithoutExtension(bestandsnaam), out _)) return;
+
+            var volledigPad = Path.Combine(_env.WebRootPath, "uploads", "routes", bestandsnaam);
+            if (System.IO.File.Exists(volledigPad))
+            {
+                System.IO.File.Delete(volledigPad);
+            }
         }
     }
 }

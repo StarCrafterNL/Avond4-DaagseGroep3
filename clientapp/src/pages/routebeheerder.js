@@ -1,6 +1,6 @@
 "use strict";
 
-/* Routebeheer: routes toevoegen en het routeoverzicht tonen.
+/* Routebeheer: routes toevoegen, bewerken en het routeoverzicht tonen.
    Praat met de API in Controllers/RouteBeheerController.cs (/api/routes),
    dus deze pagina werkt alleen via dotnet run, niet via Live Server.
    De server controleert alle invoer; hier tonen we alleen de foutmeldingen. */
@@ -18,12 +18,15 @@ const countEl = document.getElementById("routes-aantal");
 
 const dialog = document.getElementById("route-dialog");
 const form = document.getElementById("route-form");
+const dialogTitle = document.getElementById("route-dialog-titel");
 const formErrorEl = document.getElementById("route-fout");
 const startTimeEl = document.getElementById("route-starttijd");
 const eventEl = document.getElementById("route-evenement");
 const daysEl = document.getElementById("route-dagen");
 const pdfEl = document.getElementById("route-pdf");
+const pdfNameEl = document.getElementById("pdf-naam");
 const pdfRemoveButton = document.getElementById("pdf-verwijder");
+const pdfDeleteInput = document.getElementById("pdf-verwijderen");
 const saveButton = document.getElementById("route-opslaan");
 const cancelButton = document.getElementById("route-annuleer");
 
@@ -35,6 +38,12 @@ let events = [];
 
 // alle routes uit /api/routes; het dagfilter toont daar een deel van
 let allRoutes = [];
+
+// de route die in het formulier bewerkt wordt; null betekent een nieuwe route toevoegen
+let editingRoute = null;
+
+// naam van de PDF die de bewerkte route al heeft; null als er geen is of als die is weggehaald
+let currentPdfName = null;
 
 function makeElement(tag, className, text) {
     const el = document.createElement(tag);
@@ -58,6 +67,20 @@ function formatDate(isoDate) {
 }
 
 const formatDay = (day) => `Dag ${day.dagNummer} (${formatDate(day.datum)})`;
+
+// "2026-12-01T10:37:27Z" (UTC) wordt "1 dec 2026, 11:37" in Nederlandse tijd
+function formatDateTime(isoDate) {
+    return new Date(isoDate).toLocaleString("nl-NL", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
+// uploads hebben een GUID als bestandsnaam; oudere routes zonder opgeslagen naam tonen het laatste deel van het pad
+const getPdfName = (route) => route.pdfNaam ?? route.pdf.split("/").pop();
 
 let messageTimer;
 function showMessage(text) {
@@ -93,14 +116,27 @@ function renderRoutes(routes) {
             pdf.rel = "noopener";
         }
 
+        // het potlood is alleen decoratie; schermlezers horen "Bewerken: <naam>"
+        const editButton = makeElement("button", "routebeheer__knop routebeheer__knop--licht routebeheer__knop--klein");
+        editButton.type = "button";
+        editButton.dataset.action = "edit";
+        editButton.dataset.id = route.id;
+        editButton.setAttribute("aria-label", `Bewerken: ${route.naam}`);
+        const pencil = makeElement("span", "", "✎ ");
+        pencil.setAttribute("aria-hidden", "true");
+        editButton.append(pencil, "Bewerken");
+
         const row = makeElement("tr");
         row.append(
             makeCell("Naam", route.naam),
+            makeCell("Evenement", route.evenement ?? "Geen"),
             makeCell("Afstand", formatDistance(route.afstandKm)),
             makeCell("Starttijd", route.startTijd),
             makeCell("Dagen", route.dagen.length > 0 ? route.dagen.map(formatDay).join(", ") : "Niet gekoppeld"),
             makeCell("Routebeschrijving", route.beschrijving || "Geen"),
-            makeCell("PDF", pdf)
+            makeCell("PDF", pdf),
+            makeCell("Laatst gewijzigd", formatDateTime(route.laatstGewijzigd)),
+            makeCell("Acties", editButton)
         );
         return row;
     }));
@@ -206,7 +242,9 @@ function clearErrors() {
     formErrorEl.textContent = "";
     getFields().forEach((field) => {
         field.removeAttribute("aria-invalid");
-        document.getElementById(`fout-${field.name}`).textContent = "";
+        // niet elk veld heeft een eigen foutmelding (bijv. "Huidige PDF verwijderen")
+        const errorEl = document.getElementById(`fout-${field.name}`);
+        if (errorEl) errorEl.textContent = "";
     });
 }
 
@@ -222,8 +260,9 @@ function showErrors(errors) {
         const name = key.split(".").pop().toLowerCase();
         const field = fields.find((f) => f.name.toLowerCase() === name);
 
-        if (field) {
-            document.getElementById(`fout-${field.name}`).textContent = messages.join(" ");
+        const fieldErrorEl = field && document.getElementById(`fout-${field.name}`);
+        if (fieldErrorEl) {
+            fieldErrorEl.textContent = messages.join(" ");
             field.setAttribute("aria-invalid", "true");
             firstInvalid ??= field;
         } else {
@@ -242,7 +281,16 @@ function checkPdf(file) {
     return null;
 }
 
-// direct na het kiezen controleren, en de verwijderknop alleen tonen als er een bestand is
+/* toont in de bestandskiezer wat er bij opslaan bewaard wordt:
+   een net gekozen bestand, anders de huidige PDF van de route, anders "Geen bestand gekozen" */
+function updatePdfDisplay() {
+    const name = pdfEl.files[0]?.name ?? currentPdfName;
+    pdfNameEl.textContent = name ?? "Geen bestand gekozen";
+    pdfNameEl.classList.toggle("bestandkiezer__naam--leeg", !name);
+    pdfRemoveButton.hidden = !name;
+}
+
+// direct na het kiezen controleren
 function onPdfChange() {
     const pdfErrorEl = document.getElementById("fout-Pdf");
     const error = checkPdf(pdfEl.files[0]);
@@ -251,23 +299,65 @@ function onPdfChange() {
     if (error) pdfEl.setAttribute("aria-invalid", "true");
     else pdfEl.removeAttribute("aria-invalid");
 
-    pdfRemoveButton.hidden = pdfEl.files.length === 0;
+    updatePdfDisplay();
 }
 
-// een bestandsveld kan alleen via JavaScript weer leeg gemaakt worden
+/* het kruisje haalt weg wat er staat: eerst een net gekozen bestand
+   (dan komt de huidige PDF weer terug), daarna de huidige PDF van de route zelf */
 function removePdf() {
-    pdfEl.value = "";
+    if (pdfEl.files.length > 0) {
+        pdfEl.value = ""; // een bestandsveld kan alleen zo weer leeg gemaakt worden
+    } else {
+        currentPdfName = null;
+        pdfDeleteInput.value = "true";
+    }
+
     onPdfChange();
     pdfEl.focus();
 }
 
-function openForm() {
+/* opent het formulier leeg (toevoegen) of ingevuld met een bestaande route (bewerken).
+   De API geeft geen evenement-id terug, dus dat zoeken we op via de eerste gekoppelde dag. */
+function openForm(route = null) {
+    editingRoute = route;
     form.reset();
-    renderDayOptions(); // reset() zet het evenement terug, dus de dagen opnieuw tonen
     clearErrors();
-    pdfRemoveButton.hidden = true;
+    dialogTitle.textContent = route ? "Route bewerken" : "Route toevoegen";
+
+    if (route) {
+        form.elements.Naam.value = route.naam;
+        form.elements.AfstandKm.value = route.afstandKm;
+        form.elements.StartTijd.value = route.startTijd;
+        form.elements.Beschrijving.value = route.beschrijving ?? "";
+
+        const firstDayId = route.dagen[0]?.id;
+        const event = events.find((e) => e.dagen.some((day) => day.id === firstDayId));
+        if (event) eventEl.value = event.id;
+    }
+
+    renderDayOptions(); // reset() zet het evenement terug, dus de dagen opnieuw tonen
+    if (route) {
+        const dayIds = route.dagen.map((day) => String(day.id));
+        daysEl.querySelectorAll('input[name="DagIds"]').forEach((checkbox) => {
+            checkbox.checked = dayIds.includes(checkbox.value);
+        });
+    }
+
+    // reset() zet een verborgen veld niet terug, dus zelf doen
+    pdfDeleteInput.value = "false";
+    currentPdfName = route?.pdf ? getPdfName(route) : null;
+    updatePdfDisplay();
+
     dialog.showModal();
 }
+
+// "Bewerken"-knoppen in de tabel (1 listener, want de rijen worden steeds opnieuw opgebouwd)
+listEl.addEventListener("click", (e) => {
+    const button = e.target.closest('button[data-action="edit"]');
+    if (!button) return;
+    const route = allRoutes.find((r) => r.id === Number(button.dataset.id));
+    if (route) openForm(route);
+});
 
 form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -282,22 +372,32 @@ form.addEventListener("submit", async (e) => {
     const data = new FormData(form);
     if (pdfEl.files.length === 0) data.delete("Pdf");
 
+    // bewerken: PUT naar /api/routes/<id>, toevoegen: POST naar /api/routes
+    const editing = editingRoute;
+    const url = editing ? `/api/routes/${editing.id}` : "/api/routes";
+
     saveButton.disabled = true;
     try {
-        const response = await fetch("/api/routes", { method: "POST", body: data });
+        const response = await fetch(url, { method: editing ? "PUT" : "POST", body: data });
 
-        if (response.status === 201) {
+        if (response.ok) {
             const route = await response.json();
             dialog.close();
             await loadRoutes();
-            showMessage(`Route "${route.naam}" is toegevoegd.`);
+            showMessage(`Route "${route.naam}" is ${editing ? "bijgewerkt" : "toegevoegd"}.`);
+            // de tabel is opnieuw opgebouwd, dus de focus terug op de knop van deze route
+            if (editing) listEl.querySelector(`button[data-id="${route.id}"]`)?.focus();
+        } else if (response.status === 404) {
+            dialog.close();
+            await loadRoutes();
+            showMessage("Deze route bestaat niet meer.");
         } else if (response.status === 400) {
             const problem = await response.json();
             showErrors(problem.errors ?? {});
         } else if (response.status === 413) {
             showErrors({ Pdf: ["Het bestand is te groot (maximaal 10 MB)."] });
         } else if (response.status === 401 || response.status === 403) {
-            formErrorEl.textContent = "Je hebt geen rechten om routes toe te voegen. Log in als routebeheerder.";
+            formErrorEl.textContent = "Je hebt geen rechten om routes te beheren. Log in als routebeheerder.";
         } else {
             formErrorEl.textContent = "Opslaan is mislukt. Probeer het later opnieuw.";
         }
@@ -308,7 +408,7 @@ form.addEventListener("submit", async (e) => {
     }
 });
 
-addButton.addEventListener("click", openForm);
+addButton.addEventListener("click", () => openForm());
 cancelButton.addEventListener("click", () => dialog.close());
 startTimeEl.addEventListener("input", formatTimeInput);
 eventEl.addEventListener("change", renderDayOptions);

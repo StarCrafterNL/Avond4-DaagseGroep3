@@ -91,6 +91,7 @@
 .routebeheer__knop--klein {
   padding: 6px 12px;
   font-size: 14px;
+  white-space: nowrap;
 }
 .routebeheer__knop--licht {
   background: #fff;
@@ -100,13 +101,15 @@
   background: #edf2ec;
   border-color: #2f6b45;
 }
+.routebeheer__tabel-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
 .routebeheer__tabel {
   width: 100%;
   border-collapse: collapse;
   background: #fff;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 .routebeheer__tabel[hidden] {
   display: none;
@@ -204,16 +207,6 @@
 .veld select {
   background: #fff;
 }
-.veld__bestand {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.veld__bestand input {
-  flex: 1 1 220px;
-  width: auto;
-}
 .veld--groep {
   min-width: 0;
   padding: 0;
@@ -267,6 +260,88 @@
   gap: 14px;
 }
 
+/* Eigen bestandskiezer voor de route-PDF (zie routebeheerder.html) */
+.bestandkiezer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #b9c4b9;
+  border-radius: 7px;
+}
+.bestandkiezer .bestandkiezer__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.bestandkiezer:has(.bestandkiezer__input:focus-visible) {
+  outline: 3px solid #2f6b45;
+  outline-offset: 1px;
+}
+.bestandkiezer:has(.bestandkiezer__input[aria-invalid=true]) {
+  border-color: #9b2c2c;
+}
+.bestandkiezer:hover .bestandkiezer__knop {
+  background: #d3ddd3;
+}
+.bestandkiezer__knop {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  background: #edf2ec;
+  border: 1px solid #2f6b45;
+  border-radius: 6px;
+  color: #2f6b45;
+  font-size: 14px;
+  font-weight: 700;
+}
+.bestandkiezer__naam {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bestandkiezer__naam--leeg {
+  color: #667069;
+}
+.bestandkiezer__verwijder {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: #667069;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.bestandkiezer__verwijder:hover {
+  background: #edf2ec;
+  color: #9b2c2c;
+}
+.bestandkiezer__verwijder:focus-visible {
+  outline: 3px solid #f4c95d;
+  outline-offset: 1px;
+}
+.bestandkiezer__verwijder[hidden] {
+  display: none;
+}
+
 /* Telefoon: tabel wordt een lijst met kaarten */
 @media (max-width: 700px) {
   .routebeheer {
@@ -282,10 +357,14 @@
     flex: 1;
     min-width: 0;
   }
+  .routebeheer__tabel-wrap {
+    overflow: visible;
+    border-radius: 0;
+    box-shadow: none;
+  }
   .routebeheer__tabel {
     display: block;
     background: transparent;
-    box-shadow: none;
   }
   .routebeheer__tabel thead {
     position: absolute;

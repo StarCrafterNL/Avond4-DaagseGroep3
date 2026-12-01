@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Avond4DaagseEfCore.Models;
@@ -15,5 +16,13 @@ public class Route
     public string StartLocatie { get; set; } = string.Empty;
     public string? Beschrijving { get; set; }
     public string? RouteBestandPad { get; set; }
+
+    // originele naam van de geüploade PDF, alleen om te tonen (het bestand zelf heeft een GUID als naam)
+    [MaxLength(255)]
+    public string? RouteBestandNaam { get; set; }
+
+    // in UTC; nieuwe routes krijgen "nu", bij bewerken zet de server hem opnieuw
+    public DateTime LaatstGewijzigd { get; set; } = DateTime.UtcNow;
+
     public ICollection<EvenementDag> EvenementDagen { get; set; } = new List<EvenementDag>();
 }

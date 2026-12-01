@@ -248,6 +248,13 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Property<string>("Beschrijving")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("LaatstGewijzigd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RouteBestandNaam")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<string>("RouteBestandPad")
                         .HasColumnType("nvarchar(max)");
 

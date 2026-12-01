@@ -116,6 +116,7 @@ $focus: #f4c95d;
         &--klein {
             padding: 6px 12px;
             font-size: 14px;
+            white-space: nowrap;
         }
 
         &--licht {
@@ -129,13 +130,17 @@ $focus: #f4c95d;
         }
     }
 
+    // horizontaal scrollen als de tabel niet past; rand en schaduw hier, anders worden ze afgeknipt
+    &__tabel-wrap {
+        overflow-x: auto;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
     &__tabel {
         width: 100%;
         border-collapse: collapse;
         background: #fff;
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 
         &[hidden] {
             display: none;
@@ -251,19 +256,6 @@ $focus: #f4c95d;
         background: #fff;
     }
 
-    // bestandsveld met de knop "Bestand verwijderen" ernaast
-    &__bestand {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-
-        input {
-            flex: 1 1 220px;
-            width: auto;
-        }
-    }
-
     // fieldset voor de evenementdagen
     &--groep {
         min-width: 0;
@@ -331,6 +323,106 @@ $focus: #f4c95d;
 }
 
 
+/* Eigen bestandskiezer voor de route-PDF (zie routebeheerder.html) */
+
+.bestandkiezer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid #b9c4b9;
+    border-radius: 7px;
+
+    // het echte bestandsveld: onzichtbaar, maar over de hele kiezer heen, zodat klikken overal werkt.
+    // Twee classes nodig om ".veld input" (padding, rand) te overschrijven.
+    .bestandkiezer__input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    // focus van het onzichtbare veld zichtbaar maken op de kiezer zelf
+    &:has(.bestandkiezer__input:focus-visible) {
+        outline: 3px solid $brand;
+        outline-offset: 1px;
+    }
+
+    &:has(.bestandkiezer__input[aria-invalid="true"]) {
+        border-color: $danger;
+    }
+
+    &:hover .bestandkiezer__knop {
+        background: $border;
+    }
+
+    &__knop {
+        flex-shrink: 0;
+        padding: 6px 12px;
+        background: $tint;
+        border: 1px solid $brand;
+        border-radius: 6px;
+        color: $brand;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    // lange namen afkappen met "..." in plaats van de kiezer breder te maken
+    &__naam {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 14px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &--leeg {
+            color: $muted;
+        }
+    }
+
+    // ligt boven het onzichtbare bestandsveld, zodat het kruisje zelf klikbaar blijft
+    &__verwijder {
+        position: relative;
+        z-index: 1;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        border-radius: 50%;
+        color: $muted;
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+
+        &:hover {
+            background: $tint;
+            color: $danger;
+        }
+
+        &:focus-visible {
+            outline: 3px solid $focus;
+            outline-offset: 1px;
+        }
+
+        &[hidden] {
+            display: none;
+        }
+    }
+}
+
+
 /* Telefoon: tabel wordt een lijst met kaarten */
 
 @media (max-width: 700px) {
@@ -351,10 +443,16 @@ $focus: #f4c95d;
             min-width: 0;
         }
 
+        // de kaarten hebben elk hun eigen schaduw
+        &__tabel-wrap {
+            overflow: visible;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
         &__tabel {
             display: block;
             background: transparent;
-            box-shadow: none;
 
             // kopjes visueel verbergen, maar laten staan voor schermlezers
             thead {
