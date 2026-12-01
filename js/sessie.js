@@ -52,15 +52,66 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                // Verander 'Login' naar 'Uitloggen (Naam)' in het menu
-                const loginLink = document.querySelector('nav a[href$="inlogpagina.html"]');
+                // 1 compacte hoofdknop per rol zodat de top-nav nooit te breed wordt
+                const rolConfig = {
+                    "vrijwilliger": [
+                        { tekst: "Vrijwilligers", url: "/clientapp/src/pages/vrijwilligersportaal.html" }
+                    ],
+                    "routebeheerder": [
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" }
+                    ],
+                    "penningmeester": [
+                        { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" }
+                    ],
+                    "voorzitter": [
+                        { tekst: "Dashboard", url: "/clientapp/src/pages/Dashboard.html" }
+                    ],
+                    "beheerder": [
+                        { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" }
+                    ]
+                };
+
+                const portaalLinks = rolConfig[schoneRol] || [];
+                const loginLink = document.querySelector('header nav a[href*="inlogpagina.html"], nav a[href*="inlogpagina.html"]');
+
+                if (loginLink && portaalLinks.length > 0) {
+                    const menuParent = loginLink.closest("ul") || loginLink.parentElement;
+
+                    const voorbeeldLink = Array.from(menuParent.querySelectorAll("a"))
+                        .find(a => !a.classList.contains("logo") && a !== loginLink) || loginLink;
+
+                    portaalLinks.forEach(item => {
+                        const bestandsnaam = item.url.split("/").pop().toLowerCase();
+                        const bestaatAl = Array.from(menuParent.querySelectorAll("a"))
+                            .some(a => (a.getAttribute("href") || "").toLowerCase().includes(bestandsnaam));
+
+                        if (!bestaatAl) {
+                            const link = document.createElement("a");
+                            link.href = item.url;
+                            link.textContent = item.tekst;
+                            link.className = voorbeeldLink.className;
+
+                            if (menuParent.tagName === "UL" && loginLink.parentElement.tagName === "LI") {
+                                const li = document.createElement("li");
+                                li.className = loginLink.parentElement.className;
+                                li.appendChild(link);
+                                menuParent.insertBefore(li, loginLink.parentElement);
+                            } else {
+                                menuParent.insertBefore(link, loginLink);
+                            }
+                        }
+                    });
+                }
+
+                // Houd 'Uitloggen' kort (met naam in tooltip) zodat het menu compact blijft
                 if (loginLink) {
-                    loginLink.textContent = "Uitloggen (" + data.naam + ")";
+                    loginLink.textContent = "Uitloggen";
+                    loginLink.title = "Ingelogd als " + data.naam + " (" + data.rol + ")";
                     loginLink.href = "/uitloggen";
                 }
 
                 // Verberg 'Aanmelden' in het menu
-                const aanmeldLink = document.querySelector('nav a[href$="aanmeldpagina.html"]');
+                const aanmeldLink = document.querySelector('nav a[href*="aanmeldpagina.html"]');
                 if (aanmeldLink && aanmeldLink.textContent.trim().toLowerCase() === "aanmelden") {
                     if (aanmeldLink.parentElement && aanmeldLink.parentElement.tagName === "LI") {
                         aanmeldLink.parentElement.style.display = "none";
