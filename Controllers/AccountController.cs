@@ -67,64 +67,64 @@ namespace Avond4Daagse.Controllers
         }
 
         [HttpPost("/verwerk-login")]
-public async Task<IActionResult> VerwerkLogin(string email, string wachtwoord)
-{
-    if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(wachtwoord))
-    {
-        return Redirect("/clientapp/src/pages/inlogpagina.html?error=ongeldig");
-    }
+        public async Task<IActionResult> VerwerkLogin(string email, string wachtwoord)
+        {
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(wachtwoord))
+            {
+                return Redirect("/clientapp/src/pages/inlogpagina.html?error=ongeldig");
+            }
 
-    string schoonEmail = email.Trim().ToLower();
+            string schoonEmail = email.Trim().ToLower();
 
-    // 1. Hardcoded accounts (werken altijd, ook zonder database)
-    var hardcodedAccounts = new List<Gebruiker>
-    {
-        new Gebruiker { Id = 1, Naam = "Tess Deelnemer", Email = "test@test.nl", Rol = "Deelnemer" },
-        new Gebruiker { Id = 2, Naam = "Piet Penningmeester", Email = "penningmeester@test.nl", Rol = "Penningmeester" },
-        new Gebruiker { Id = 3, Naam = "Rik Routebeheerder", Email = "route@test.nl", Rol = "Routebeheerder" },
-        new Gebruiker { Id = 4, Naam = "Bram Bestuurslid", Email = "bestuur@test.nl", Rol = "Hoofdbeheerder" }
-    };
+            // 1. Hardcoded accounts (werken altijd, ook zonder database)
+            var hardcodedAccounts = new List<Gebruiker>
+            {
+                new Gebruiker { Id = 1, Naam = "Tess Deelnemer", Email = "test@test.nl", Rol = "Deelnemer" },
+                new Gebruiker { Id = 2, Naam = "Piet Penningmeester", Email = "penningmeester@test.nl", Rol = "Penningmeester" },
+                new Gebruiker { Id = 3, Naam = "Rik Routebeheerder", Email = "route@test.nl", Rol = "Routebeheerder" },
+                new Gebruiker { Id = 4, Naam = "Bram Bestuurslid", Email = "bestuur@test.nl", Rol = "Hoofdbeheerder" }
+            };
 
-    var hardcodedMatch = hardcodedAccounts.FirstOrDefault(a => a.Email == schoonEmail);
-    if (hardcodedMatch != null && wachtwoord == "Test1234!")
-    {
-        await SignInGebruikerAsync(hardcodedMatch);
-        return RedirectNaarRolPagina(hardcodedMatch.Rol);
-    }
+            var hardcodedMatch = hardcodedAccounts.FirstOrDefault(a => a.Email == schoonEmail);
+            if (hardcodedMatch != null && wachtwoord == "Test1234!")
+            {
+                await SignInGebruikerAsync(hardcodedMatch);
+                return RedirectNaarRolPagina(hardcodedMatch.Rol);
+            }
 
-    // 2. Reguliere controle in de SQL Server database
-    var gebruiker = await _context.Gebruikers
-        .FirstOrDefaultAsync(g => g.Email.ToLower() == schoonEmail);
+            // 2. Reguliere controle in de SQL Server database
+            var gebruiker = await _context.Gebruikers
+                .FirstOrDefaultAsync(g => g.Email.ToLower() == schoonEmail);
 
-    if (gebruiker == null)
-    {
-        return Redirect("/clientapp/src/pages/inlogpagina.html?error=ongeldig");
-    }
+            if (gebruiker == null)
+            {
+                return Redirect("/clientapp/src/pages/inlogpagina.html?error=ongeldig");
+            }
 
-    string schoneHash = gebruiker.WachtwoordHash.Trim();
-    bool wachtwoordKlopt = schoneHash.StartsWith("$2")
-        ? PasswordService.Verify(wachtwoord, schoneHash)
-        : (schoneHash == wachtwoord);
+            string schoneHash = gebruiker.WachtwoordHash.Trim();
+            bool wachtwoordKlopt = schoneHash.StartsWith("$2")
+                ? PasswordService.Verify(wachtwoord, schoneHash)
+                : (schoneHash == wachtwoord);
 
-    if (!wachtwoordKlopt)
-    {
-        return Redirect("/clientapp/src/pages/inlogpagina.html?error=ongeldig");
-    }
+            if (!wachtwoordKlopt)
+            {
+                return Redirect("/clientapp/src/pages/inlogpagina.html?error=ongeldig");
+            }
 
-    await SignInGebruikerAsync(gebruiker);
-    return RedirectNaarRolPagina(gebruiker.Rol);
-}
+            await SignInGebruikerAsync(gebruiker);
+            return RedirectNaarRolPagina(gebruiker.Rol);
+        }
 
-private IActionResult RedirectNaarRolPagina(string rol)
-{
-    return rol switch
-    {
-        "Penningmeester" => Redirect("/clientapp/src/pages/penningmeester.html"),
-        "Routebeheerder" => Redirect("/clientapp/src/pages/routebeheerder.html"),
-        "Bestuurslid" or "Hoofdbeheerder" or "Beheerder" => Redirect("/clientapp/src/pages/Dashboard.html"),
-        _ => Redirect("/index.html")
-    };
-}
+        private IActionResult RedirectNaarRolPagina(string rol)
+        {
+            return rol switch
+            {
+                "Penningmeester" => Redirect("/clientapp/src/pages/penningmeester.html"),
+                "Routebeheerder" => Redirect("/clientapp/src/pages/routebeheerder.html"),
+                "Bestuurslid" or "Hoofdbeheerder" or "Beheerder" => Redirect("/clientapp/src/pages/Dashboard.html"),
+                _ => Redirect("/index.html")
+            };
+        }
 
         private async Task SignInGebruikerAsync(Gebruiker gebruiker)
         {
@@ -151,6 +151,14 @@ private IActionResult RedirectNaarRolPagina(string rol)
                 authProperties);
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction("Index", "Home");
+        }
+
         [HttpGet("/api/huidige-gebruiker")]
         public IActionResult HuidigeGebruiker()
         {
@@ -170,7 +178,7 @@ private IActionResult RedirectNaarRolPagina(string rol)
 
         [HttpGet("/uitloggen")]
         [HttpGet("/Account/Logout")]
-        public async Task<IActionResult> Logout()
+        public async Task<IActionResult> LogoutHtml()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Redirect("/index.html");

@@ -60,6 +60,9 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Property<DateTime>("AangemaaktOp")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Contactpersoon")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");

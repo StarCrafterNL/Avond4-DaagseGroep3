@@ -1,0 +1,98 @@
+@using Avond4DaagseEfCore.Data
+@model IEnumerable<Gebruiker>
+
+@{
+    ViewData["Title"] = "Schoolaccounts beheren";
+}
+
+<div class="container mt-4">
+    <h2>Beheer: Schoolaccounts aanmaken</h2>
+    <p class="text-muted">Alleen beheerders en bestuursleden kunnen handmatig een schoolaccount aanmaken. Scholen kunnen zich niet zelf registreren.</p>
+
+    @if (TempData["Succes"] != null)
+    {
+        <div class="alert alert-success">@TempData["Succes"]</div>
+    }
+    @if (TempData["Fout"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Fout"]</div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header"><strong>Nieuw schoolaccount toevoegen</strong></div>
+        <div class="card-body">
+            <form method="post" action="/Beheer/Scholen">
+                @Html.AntiForgeryToken()
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="schoolNaam" class="form-label">Naam school *</label>
+                        <input type="text" class="form-control" id="schoolNaam" name="schoolNaam" placeholder="Bijv. Basisschool De Regenboog" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="contactpersoon" class="form-label">Contactpersoon *</label>
+                        <input type="text" class="form-control" id="contactpersoon" name="contactpersoon" placeholder="Bijv. Jan de Vries" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">E-mailadres *</label>
+                        <input type="email" class="form-control" id="email" name="email" placeholder="contact@school.nl" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="wachtwoord" class="form-label">Tijdelijk wachtwoord (min. 8 tekens) *</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="wachtwoord" name="wachtwoord" minlength="8" required />
+                            <button type="button" class="btn btn-outline-secondary" id="genereerWw">Genereer</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary mt-3">Schoolaccount aanmaken</button>
+            </form>
+        </div>
+    </div>
+
+    <h4>Bestaande schoolaccounts</h4>
+    <table class="table table-bordered align-middle mt-2">
+        <thead class="table-light">
+            <tr>
+                <th>Naam school</th>
+                <th>Contactpersoon</th>
+                <th>E-mailadres</th>
+                <th>Rol</th>
+                <th>Aangemaakt op</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="5" class="text-muted text-center">Nog geen schoolaccounts aangemaakt.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var school in Model)
+                {
+                    <tr>
+                        <td><strong>@school.Naam</strong></td>
+                        <td>@school.Contactpersoon</td>
+                        <td>@school.Email</td>
+                        <td><span class="badge bg-info text-dark">@school.Rol</span></td>
+                        <td>@school.AangemaaktOp.ToString("dd-MM-yyyy HH:mm")</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+<script>
+    document.getElementById('genereerWw').addEventListener('click', function () {
+        const tekens = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@@#$';
+        let ww = '';
+        for (let i = 0; i < 12; i++) {
+            ww += tekens.charAt(Math.floor(Math.random() * tekens.length));
+        }
+        document.getElementById('wachtwoord').value = ww;
+    });
+</script>
