@@ -111,10 +111,15 @@ using (var scope = app.Services.CreateScope())
 
     if (!db.Routes.Any())
     {
+        // gekoppeld aan alle dagen van het evenement hierboven, zodat ze op de routespagina staan
+        var dagen = db.EvenementDagen.ToList();
+        const string pdfMap = "/uploads/routes";
+
         db.Routes.AddRange(
-            new Avond4DaagseEfCore.Models.Route { Titel = "5 km Parkroute", AfstandKm = 5, StartTijd = new TimeOnly(18, 0), StartLocatie = "Malieveld Noord", RouteBestandPad = "/images/route-5km.pdf" },
-            new Avond4DaagseEfCore.Models.Route { Titel = "10 km Duinroute", AfstandKm = 10, StartTijd = new TimeOnly(18, 0), StartLocatie = "Malieveld Zuid", RouteBestandPad = "/images/route-10km.pdf" },
-            new Avond4DaagseEfCore.Models.Route { Titel = "15 km Kustroute", AfstandKm = 15, StartTijd = new TimeOnly(17, 30), StartLocatie = "Malieveld Hoofdingang", RouteBestandPad = "/images/route-15km.pdf" }
+            new Avond4DaagseEfCore.Models.Route { Titel = "2,5 km Korte route", AfstandKm = 2.5m, StartTijd = new TimeOnly(17, 30), StartLocatie = "Malieveld Noord", RouteBestandPad = $"{pdfMap}/route-2-5km.pdf", EvenementDagen = dagen.ToList() },
+            new Avond4DaagseEfCore.Models.Route { Titel = "5 km Parkroute", AfstandKm = 5, StartTijd = new TimeOnly(18, 0), StartLocatie = "Malieveld Noord", RouteBestandPad = $"{pdfMap}/route-5km.pdf", EvenementDagen = dagen.ToList() },
+            new Avond4DaagseEfCore.Models.Route { Titel = "10 km Duinroute", AfstandKm = 10, StartTijd = new TimeOnly(18, 0), StartLocatie = "Malieveld Zuid", RouteBestandPad = $"{pdfMap}/route-10km.pdf", EvenementDagen = dagen.ToList() },
+            new Avond4DaagseEfCore.Models.Route { Titel = "15 km Kustroute", AfstandKm = 15, StartTijd = new TimeOnly(17, 30), StartLocatie = "Malieveld Hoofdingang", RouteBestandPad = $"{pdfMap}/route-15km.pdf", EvenementDagen = dagen.ToList() }
         );
         db.SaveChanges();
     }
@@ -143,4 +148,4 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-app.Run();
+app.Run();

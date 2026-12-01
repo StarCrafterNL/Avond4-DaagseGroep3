@@ -508,5 +508,9 @@ appsettings.Development.json
 appsettings.local.json
 
 
-# Geüploade route-PDFs (lokaal, niet in git)
-uploads/
+# Geüploade route-PDFs (lokaal, niet in git),
+# behalve de voorbeeld-PDFs van de seed-routes (geüploade bestanden hebben een GUID als naam)
+uploads/*
+!uploads/routes/
+uploads/routes/*
+!uploads/routes/route-*.pdf

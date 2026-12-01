@@ -36,7 +36,18 @@
 
         <section aria-labelledby="overzicht-titel">
             <h2 id="overzicht-titel" class="routebeheer__titel">Routeoverzicht</h2>
-            <p class="routebeheer__leeg" id="routes-leeg" hidden>Nog geen routes.</p>
+
+            <div class="routebeheer__filter">
+                <label for="routes-filter">Toon</label>
+                <!-- de evenementdagen worden door routebeheerder.js toegevoegd -->
+                <select id="routes-filter">
+                    <option value="alle">Alle dagen</option>
+                    <option value="geen">Niet gekoppeld</option>
+                </select>
+                <p class="routebeheer__aantal" id="routes-aantal" aria-live="polite"></p>
+            </div>
+
+            <p class="routebeheer__leeg" id="routes-leeg" hidden></p>
             <table class="routebeheer__tabel" id="routes-tabel">
                 <thead>
                     <tr>

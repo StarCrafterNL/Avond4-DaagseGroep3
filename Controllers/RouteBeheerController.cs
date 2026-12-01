@@ -70,7 +70,7 @@ namespace Avond4Daagse.Controllers
                     r.Beschrijving,
                     Pdf = r.RouteBestandPad,
                     Evenement = r.EvenementDagen.Select(d => d.Evenement!.Naam).FirstOrDefault(),
-                    Dagen = r.EvenementDagen.OrderBy(d => d.DagNummer).Select(d => new { d.DagNummer, d.Datum })
+                    Dagen = r.EvenementDagen.OrderBy(d => d.DagNummer).Select(d => new { d.Id, d.DagNummer, d.Datum })
                 })
                 .ToListAsync();
 

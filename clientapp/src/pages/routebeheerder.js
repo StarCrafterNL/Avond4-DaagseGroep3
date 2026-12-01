@@ -13,6 +13,8 @@ const messageEl = document.getElementById("route-melding");
 const tableEl = document.getElementById("routes-tabel");
 const listEl = document.getElementById("routes-lijst");
 const emptyEl = document.getElementById("routes-leeg");
+const filterEl = document.getElementById("routes-filter");
+const countEl = document.getElementById("routes-aantal");
 
 const dialog = document.getElementById("route-dialog");
 const form = document.getElementById("route-form");
@@ -30,6 +32,9 @@ const getFields = () => Array.from(form.querySelectorAll("input, textarea, selec
 
 // evenementen met hun dagen, geladen uit /api/routes/evenementen
 let events = [];
+
+// alle routes uit /api/routes; het dagfilter toont daar een deel van
+let allRoutes = [];
 
 function makeElement(tag, className, text) {
     const el = document.createElement(tag);
@@ -77,6 +82,7 @@ function makeCell(label, content) {
 function renderRoutes(routes) {
     tableEl.hidden = routes.length === 0;
     emptyEl.hidden = routes.length > 0;
+    emptyEl.textContent = allRoutes.length === 0 ? "Nog geen routes." : "Geen routes voor deze selectie.";
 
     listEl.replaceChildren(...routes.map((route) => {
         let pdf = "Geen";
@@ -93,11 +99,45 @@ function renderRoutes(routes) {
             makeCell("Afstand", formatDistance(route.afstandKm)),
             makeCell("Starttijd", route.startTijd),
             makeCell("Dagen", route.dagen.length > 0 ? route.dagen.map(formatDay).join(", ") : "Niet gekoppeld"),
-            makeCell("Routebeschrijving", route.beschrijving || "—"),
+            makeCell("Routebeschrijving", route.beschrijving || "Geen"),
             makeCell("PDF", pdf)
         );
         return row;
     }));
+}
+
+/* filterwaarden: "alle", "geen" (niet gekoppeld) of "dag-<id>" voor één evenementdag.
+   Op id en niet op datum, zodat dagen van verschillende evenementen niet door elkaar lopen. */
+function applyFilter() {
+    const filter = filterEl.value;
+    let routes = allRoutes;
+
+    if (filter === "geen") {
+        routes = allRoutes.filter((route) => route.dagen.length === 0);
+    } else if (filter.startsWith("dag-")) {
+        const dayId = Number(filter.slice(4));
+        routes = allRoutes.filter((route) => route.dagen.some((day) => day.id === dayId));
+    }
+
+    renderRoutes(routes);
+    countEl.textContent = filter === "alle"
+        ? `${allRoutes.length} ${allRoutes.length === 1 ? "route" : "routes"}`
+        : `${routes.length} van ${allRoutes.length} routes`;
+}
+
+// een groep per evenement in het filter, tussen "Alle dagen" en "Niet gekoppeld"
+function fillFilterOptions() {
+    const groups = events
+        .filter((event) => event.dagen.length > 0)
+        .map((event) => {
+            const group = document.createElement("optgroup");
+            group.label = event.naam;
+            group.append(...event.dagen.map((day) => new Option(formatDay(day), `dag-${day.id}`)));
+            return group;
+        });
+
+    filterEl.querySelectorAll("optgroup").forEach((group) => group.remove());
+    filterEl.querySelector('option[value="geen"]').before(...groups);
 }
 
 async function loadRoutes() {
@@ -107,7 +147,8 @@ async function loadRoutes() {
             showMessage("Het routeoverzicht kon niet worden geladen.");
             return;
         }
-        renderRoutes(await response.json());
+        allRoutes = await response.json();
+        applyFilter();
     } catch (error) {
         showMessage("Geen verbinding met de server.");
     }
@@ -123,6 +164,7 @@ async function loadEvents() {
         events = await response.json();
         eventEl.replaceChildren(...events.map((event) => new Option(event.naam, event.id)));
         renderDayOptions();
+        fillFilterOptions();
     } catch (error) {
         // het formulier toont dan "Er zijn nog geen evenementen"
     }
@@ -270,6 +312,7 @@ addButton.addEventListener("click", openForm);
 cancelButton.addEventListener("click", () => dialog.close());
 startTimeEl.addEventListener("input", formatTimeInput);
 eventEl.addEventListener("change", renderDayOptions);
+filterEl.addEventListener("change", applyFilter);
 pdfEl.addEventListener("change", onPdfChange);
 pdfRemoveButton.addEventListener("click", removePdf);
 

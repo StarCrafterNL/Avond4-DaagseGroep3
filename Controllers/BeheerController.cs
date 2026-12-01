@@ -124,12 +124,15 @@ namespace Avond4Daagse.Controllers
         {
             var zichtbareRoutes = await _context.Routes
                 .Where(r => r.EvenementDagen.Any())
+                .OrderBy(r => r.StartTijd).ThenBy(r => r.AfstandKm)
                 .Select(r => new
                 {
                     r.Id,
                     r.Titel,
                     r.AfstandKm,
+                    StartTijd = r.StartTijd.ToString("HH:mm"),
                     r.StartLocatie,
+                    r.Beschrijving,
                     r.RouteBestandPad,
                     Evenement = r.EvenementDagen.Select(d => d.Evenement!.Naam).FirstOrDefault(),
                     Dagen = r.EvenementDagen.OrderBy(d => d.DagNummer).Select(d => new { d.DagNummer, d.Datum })
@@ -139,4 +142,4 @@ namespace Avond4Daagse.Controllers
             return Ok(zichtbareRoutes);
         }
     }
-}
+}
