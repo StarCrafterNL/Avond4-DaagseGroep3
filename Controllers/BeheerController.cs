@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Avond4DaagseEfCore.Data;
+using Avond4Daagse.Services;
 using Route = Avond4DaagseEfCore.Models.Route;
 
 namespace Avond4Daagse.Controllers
@@ -137,6 +138,65 @@ namespace Avond4Daagse.Controllers
                 .ToListAsync();
 
             return Ok(zichtbareRoutes);
+        }
+
+        // Overzicht & formulier om handmatig schoolaccounts aan te maken (US 9.1)
+        [HttpGet]
+        [Authorize(Roles = "Beheerder,Voorzitter")]
+        public async Task<IActionResult> Scholen()
+        {
+            var scholen = await _context.Gebruikers
+                .Where(g => g.Rol == "Scholen")
+                .OrderByDescending(g => g.AangemaaktOp)
+                .ToListAsync();
+
+            return View(scholen);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Beheerder,Voorzitter")]
+        public async Task<IActionResult> Scholen(string schoolNaam, string contactpersoon, string email, string wachtwoord)
+        {
+            if (string.IsNullOrWhiteSpace(schoolNaam) ||
+                string.IsNullOrWhiteSpace(contactpersoon) ||
+                string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(wachtwoord))
+            {
+                TempData["Fout"] = "Alle velden (naam school, contactpersoon, e-mail en wachtwoord) zijn verplicht.";
+                return RedirectToAction(nameof(Scholen));
+            }
+
+            if (wachtwoord.Trim().Length < 8)
+            {
+                TempData["Fout"] = "Het wachtwoord moet minimaal 8 tekens bevatten.";
+                return RedirectToAction(nameof(Scholen));
+            }
+
+            var genormaliseerdEmail = email.Trim().ToLower();
+            bool emailBestaat = await _context.Gebruikers
+                .AnyAsync(g => g.Email.ToLower() == genormaliseerdEmail);
+
+            if (emailBestaat)
+            {
+                TempData["Fout"] = "Dit e-mailadres is al geregistreerd.";
+                return RedirectToAction(nameof(Scholen));
+            }
+
+            var schoolAccount = new Gebruiker
+            {
+                Naam = schoolNaam.Trim(),
+                Contactpersoon = contactpersoon.Trim(),
+                Email = genormaliseerdEmail,
+                WachtwoordHash = PasswordService.Hash(wachtwoord.Trim()),
+                Rol = "Scholen"
+            };
+
+            _context.Gebruikers.Add(schoolAccount);
+            await _context.SaveChangesAsync();
+
+            TempData["Succes"] = $"Schoolaccount voor '{schoolAccount.Naam}' ({schoolAccount.Email}) is aangemaakt.";
+            return RedirectToAction(nameof(Scholen));
         }
     }
 }
