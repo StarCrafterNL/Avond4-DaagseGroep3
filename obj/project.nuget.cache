@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "FttgBmsQIMc=",
+  "dgSpecHash": "+98O3EIW0vY=",
   "success": true,
-  "projectFilePath": "C:\\Users\\vigo_\\OneDrive\\Documenten\\project avond4daagse\\Avond4-DaagseGroep3\\Avond4-DaagseGroep3.csproj",
+  "projectFilePath": "c:\\Users\\vigo_\\OneDrive\\Documenten\\project avond4daagse\\Avond4-DaagseGroep3\\Avond4-DaagseGroep3.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\vigo_\\.nuget\\packages\\azure.core\\1.38.0\\azure.core.1.38.0.nupkg.sha512",
     "C:\\Users\\vigo_\\.nuget\\packages\\azure.identity\\1.11.4\\azure.identity.1.11.4.nupkg.sha512",
@@ -83,11 +83,7 @@
     "C:\\Users\\vigo_\\.nuget\\packages\\system.text.json\\9.0.0\\system.text.json.9.0.0.nupkg.sha512",
     "C:\\Users\\vigo_\\.nuget\\packages\\system.threading.channels\\7.0.0\\system.threading.channels.7.0.0.nupkg.sha512",
     "C:\\Users\\vigo_\\.nuget\\packages\\system.threading.tasks.extensions\\4.5.4\\system.threading.tasks.extensions.4.5.4.nupkg.sha512",
-    "C:\\Users\\vigo_\\.nuget\\packages\\system.windows.extensions\\6.0.0\\system.windows.extensions.6.0.0.nupkg.sha512",
-    "C:\\Users\\vigo_\\.nuget\\packages\\microsoft.netcore.app.ref\\9.0.20\\microsoft.netcore.app.ref.9.0.20.nupkg.sha512",
-    "C:\\Users\\vigo_\\.nuget\\packages\\microsoft.windowsdesktop.app.ref\\9.0.20\\microsoft.windowsdesktop.app.ref.9.0.20.nupkg.sha512",
-    "C:\\Users\\vigo_\\.nuget\\packages\\microsoft.aspnetcore.app.ref\\9.0.20\\microsoft.aspnetcore.app.ref.9.0.20.nupkg.sha512",
-    "C:\\Users\\vigo_\\.nuget\\packages\\microsoft.netcore.app.host.win-x64\\9.0.20\\microsoft.netcore.app.host.win-x64.9.0.20.nupkg.sha512"
+    "C:\\Users\\vigo_\\.nuget\\packages\\system.windows.extensions\\6.0.0\\system.windows.extensions.6.0.0.nupkg.sha512"
   ],
   "logs": []
 }
