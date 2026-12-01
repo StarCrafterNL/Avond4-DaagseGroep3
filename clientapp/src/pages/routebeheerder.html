@@ -5,14 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Routebeheerder Dashboard - Avond4daagse</title>
     <link rel="stylesheet" href="../../../css/style.css">
+    <link rel="stylesheet" href="../../../css/site-nav.css">
+    <script src="mobile-nav.js" defer></script>
 </head>
 <body>
-    <header>
-        <nav class="main-nav">
+    <header class="site-header">
+        <nav class="main-nav" aria-label="Hoofdnavigatie">
             <div class="nav-top">
-                <a href="/index.html" class="logo">Avond4daagse</a>
+                <a href="../../../index.html" class="logo">Avond4daagse</a>
+                <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
             </div>
-            <ul class="nav-links">
+            <ul class="nav-links" id="main-menu">
                 <li><a href="routes.html">Publieke Routes</a></li>
                 <li><a href="inlogpagina.html">Login</a></li>
                 <li><a href="../../../index.html">Home</a></li>
