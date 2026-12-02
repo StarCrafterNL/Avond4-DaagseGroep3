@@ -90,7 +90,7 @@
             Schrijf je dan in voor het evenement.
         </p>
 
-        <a href="aanmeldpagina.html" class="event-details-button">
+      <a href="#" id="inschrijven-link" class="event-details-button">
     Inschrijven →
 </a>
 
@@ -139,10 +139,12 @@
 
     const parameters = new URLSearchParams(window.location.search);
     const evenementId = Number(parameters.get("id"));
-    const contactLink = document.getElementById("contact-link");
+   const contactLink = document.getElementById("contact-link");
+const inschrijvenLink = document.getElementById("inschrijven-link");
 
 if (evenementId > 0) {
     contactLink.href = `contact.html?id=${evenementId}`;
+    inschrijvenLink.href = `inschrijven.html?evenementId=${evenementId}`;
 }
     const geselecteerdEvenement = evenementen.find(function(evenement) {
     return evenement.id === evenementId;
