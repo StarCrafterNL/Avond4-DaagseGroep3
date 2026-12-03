@@ -200,26 +200,29 @@
 
             details.appendChild(periode);
 
-            const lijst = document.createElement("ul");
+           const afstandenContainer = document.createElement("div");
 
-            evenement.afstanden.forEach(afstand => {
-                const item = document.createElement("li");
+evenement.afstanden.forEach(afstand => {
+    const card = document.createElement("div");
+    card.className = "event-card";
 
-                const prijs = Number(afstand.prijs)
-                    .toLocaleString("nl-NL", {
-                        style: "currency",
-                        currency: "EUR"
-                    });
+    const prijs = Number(afstand.prijs)
+        .toLocaleString("nl-NL", {
+            style: "currency",
+            currency: "EUR"
+        });
 
-                item.textContent =
-                    `${afstand.afstandKm} km — ${prijs} — Starttijd: ${
-                        afstand.starttijd.substring(0, 5)
-                    }`;
+    const starttijd = afstand.starttijd.substring(0, 5);
+card.innerHTML = `
+    <h3>${afstand.afstandKm} km</h3>
+    <p><strong>Starttijd:</strong> ${starttijd}</p>
+    <p><strong>Prijs:</strong> ${prijs}</p>
+`;
 
-                lijst.appendChild(item);
-            });
+    afstandenContainer.appendChild(card);
+});
 
-            details.appendChild(lijst);
+details.appendChild(afstandenContainer);
             main.appendChild(details);
 
             main.style.display = "";
