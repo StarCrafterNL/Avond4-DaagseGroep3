@@ -1257,6 +1257,7 @@ body.info-page {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 24px;
 }
 
 .site-header .nav-top {
