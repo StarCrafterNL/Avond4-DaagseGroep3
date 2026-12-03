@@ -32,7 +32,7 @@
                 <li><a href="routes.html">Routes</a></li>
                 <li><a href="handboek.html">Handboek</a></li>
                 <li><a href="reglement.html">Reglement</a></li>
-                <li><a href="contact.html">Contact</a></li>
+                <li><a href="contact.html" id="contact-link">Contact</a></li>
                 <li><a href="privacy.html">Privacy</a></li>
             </ul>
         </nav>
@@ -86,7 +86,7 @@
             Schrijf je dan in voor het evenement.
         </p>
 
-        <a href="aanmeldpagina.html" class="event-details-button">
+      <a href="#" id="inschrijven-link" class="event-details-button">
     Inschrijven →
 </a>
 
@@ -135,6 +135,13 @@
 
     const parameters = new URLSearchParams(window.location.search);
     const evenementId = Number(parameters.get("id"));
+   const contactLink = document.getElementById("contact-link");
+const inschrijvenLink = document.getElementById("inschrijven-link");
+
+if (evenementId > 0) {
+    contactLink.href = `contact.html?id=${evenementId}`;
+    inschrijvenLink.href = `inschrijven.html?evenementId=${evenementId}`;
+}
     const geselecteerdEvenement = evenementen.find(function(evenement) {
     return evenement.id === evenementId;
 });
@@ -163,7 +170,7 @@ actieveEvenementSelectie.addEventListener("change", function() {
             geselecteerdEvenement.locatie;
     }
 </script>
-
+ 
 </body>
 
 </html>

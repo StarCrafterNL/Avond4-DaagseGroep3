@@ -43,6 +43,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 24px; // ruimte als er iets tussen logo en links staat (bijv. de evenementkeuze)
 }
 
 .site-header .nav-top {

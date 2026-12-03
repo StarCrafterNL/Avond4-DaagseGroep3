@@ -1,16 +1,22 @@
 <!DOCTYPE html>
 <html lang="nl">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inloggen</title>
-    <link rel="stylesheet" href="../../../css/basis.css">
-    <link rel="stylesheet" href="../../../css/formulier.css">
+    <meta name="description" content="Inloggen bij Avond4daagse.">
+
+    <title>Inloggen | Avond4daagse</title>
+
+    <link rel="stylesheet" href="../../../css/info-pages.css">
+    <link rel="stylesheet" href="../../../css/inloggen.css">
     <link rel="stylesheet" href="../../../css/site-nav.css">
     <script src="mobile-nav.js" defer></script>
 </head>
-<body>
 
+<body class="info-page login-page">
+
+    <!-- Navigatie -->
     <header class="site-header">
         <nav class="main-nav" aria-label="Hoofdnavigatie">
             <div class="nav-top">
@@ -29,66 +35,118 @@
         </nav>
     </header>
 
-     <main class="form-container">
+    <!-- Pagina layout -->
+    <div class="page-layout">
 
-        <!-- LINKS: De Zijbalk voor de sponsoren -->
-        <aside class="zijbalk">
-            <div class="logo-sport"> 
-                <img src="../../../image/hardloop.jpg" alt="Hardloop foto">
-            </div> 
-            
-            <div class="sponsor-blokje">Sponsor</div>
-            <div class="sponsor-blokje">Sponsor</div>
-            <div class="sponsor-blokje">Sponsor</div>
-            <div class="sponsor-blokje">Sponsor</div>
-            <div class="sponsor-blokje">Sponsor</div>
-            <div class="sponsor-blokje">Sponsor</div>
+        <!-- Sponsoren -->
+        <aside class="sponsor-sidebar" aria-label="Sponsoren">
+
+            <h2>Sponsoren</h2>
+
+            <div class="sponsor-list">
+                <div class="sponsor-item">Sponsor</div>
+                <div class="sponsor-item">Sponsor</div>
+                <div class="sponsor-item">Sponsor</div>
+                <div class="sponsor-item">Sponsor</div>
+                <div class="sponsor-item">Sponsor</div>
+            </div>
+
         </aside>
 
-        <!-- RECHTS: Het formulier -->
-        <section class="hoofd-inhoud">
+        <!-- Login gedeelte -->
+        <main class="page-main login-main">
 
-            <h2>Inloggen</h2>
-            <p class="form-welkom">Welkom terug! Log in met je gegevens.</p>
+            <h1>Inloggen</h1>
 
-            <!-- Foutmelding voor het acceptatiecriterium -->
-            <p id="login-foutmelding" role="alert" style="color: #d93025; font-weight: bold; display: none; margin-bottom: 1rem;"></p>
+            <div class="login-card">
 
-            <!-- Het Inlogformulier -->
-            <form action="/verwerk-login" method="POST"> 
-                
-                <!-- E-mailadres -->
-                <div class="form-groep">
-                    <label for="email">E-mailadres:</label>
-                    <input type="email" id="email" name="email" required placeholder="naam@voorbeeld.nl">
-                </div>
+                <p id="login-foutmelding"
+                   role="alert"
+                   style="color: #d93025; font-weight: bold; display: none; margin-bottom: 1rem;">
+                </p>
 
-                <!-- Wachtwoord -->
-                <div class="form-groep">
-                    <label for="wachtwoord">Wachtwoord:</label>
-                    <input type="password" id="wachtwoord" name="wachtwoord" required placeholder="Je wachtwoord">
-                </div>
+                <form action="/verwerk-login" method="POST">
 
-                <!-- Actieknop -->
-                <button type="submit">Inloggen</button>
-            </form>
+                    <!-- E-mailadres -->
+                    <div class="login-field">
 
-            <!-- De link naar de aanmeldpagina -->
-            <p class="form-switch">
-                Nog geen account? <a href="aanmeldpagina.html">Meld je hier aan</a>.
+                        <label for="email">
+                            E-mailadres
+                        </label>
+
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="Vul je e-mailadres in"
+                            required>
+
+                    </div>
+
+                    <!-- Wachtwoord -->
+                    <div class="login-field">
+
+                        <label for="wachtwoord">
+                            Wachtwoord
+                        </label>
+
+                        <input
+                            type="password"
+                            id="wachtwoord"
+                            name="wachtwoord"
+                            placeholder="Vul je wachtwoord in"
+                            required>
+
+                    </div>
+
+                    <a href="#" class="forgot-password">
+                        Wachtwoord vergeten?
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="login-button">
+                        Inloggen
+                    </button>
+
+                </form>
+
+            </div>
+
+            <!-- Account aanmaken -->
+            <p class="login-register">
+                Nog geen account?
+                <a href="aanmeldpagina.html">
+                    Aanmelden
+                </a>
             </p>
-        </section>
-     </main>
-     <script>
-        // Acceptatiecriterium: Exacte foutmelding bij onjuiste gegevens
+
+        </main>
+
+    </div>
+
+    <!-- Foutmeldingen (de mobiele navigatie staat in mobile-nav.js) -->
+    <script>
+
+        // Acceptatiecriterium: foutmelding bij onjuiste gegevens
         const urlParams = new URLSearchParams(window.location.search);
+
         if (urlParams.get("error") === "ongeldig") {
-            const foutElement = document.getElementById("login-foutmelding");
-            foutElement.textContent = "Ongeldige combinatie van e-mailadres en wachtwoord";
+
+            const foutElement =
+                document.getElementById("login-foutmelding");
+
+            foutElement.textContent =
+                "Ongeldige combinatie van e-mailadres en wachtwoord";
+
             foutElement.style.display = "block";
         }
+
     </script>
+
     <!-- Gedeeld sessie-script -->
     <script src="/js/sessie.js"></script>
+
 </body>
-</html>
+
+</html>

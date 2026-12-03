@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Inschrijven | Avond4daagse</title>
+
+    <link rel="stylesheet" href="../../../css/style.css">
+    <link rel="stylesheet" href="../../../css/inschrijven.css">
+    <link rel="stylesheet" href="../../../css/site-nav.css">
+    <script src="mobile-nav.js" defer></script>
+</head>
+
+<body>
+
+<header class="site-header">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
+        <div class="nav-top">
+            <a href="../../../index.html" class="logo">
+                Avond4daagse
+            </a>
+
+            <button type="button"
+                    class="nav-toggle"
+                    aria-expanded="false"
+                    aria-controls="main-menu"
+                    aria-label="Menu openen">
+                ☰
+            </button>
+        </div>
+
+        <select id="active-event">
+            <option value="1">Den Haag Centrum</option>
+            <option value="2">Den Haag Scheveningen</option>
+            <option value="3">Leiden</option>
+            <option value="4">Rotterdam</option>
+            <option value="5">Delft</option>
+        </select>
+
+        <ul class="nav-links" id="main-menu">
+            <li><a href="../../../index.html">Home</a></li>
+            <li><a href="routes.html">Routes</a></li>
+            <li><a href="aanmeldpagina.html">Inschrijven</a></li>
+            <li><a href="handboek.html">Handboek</a></li>
+            <li><a href="reglement.html">Reglement</a></li>
+            <li><a href="contact.html" id="contact-link">Contact</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main class="event-detail-main">
+
+    <a href="#" id="back-link" class="back-link">
+        ← Terug naar evenement
+    </a>
+
+    <section class="event-detail-card">
+
+        <p class="section-label">Inschrijven</p>
+
+        <h1>Inschrijven voor evenement</h1>
+
+        <p>
+            Je schrijft je in voor:
+            <strong id="event-name">Evenement laden...</strong>
+        </p>
+
+        <form id="inschrijf-form" novalidate>
+
+            <div>
+                <label for="route">Afstand</label>
+                <select id="route" name="route" required>
+                    <option value="">Kies een afstand</option>
+                </select>
+                <span id="route-error"></span>
+            </div>
+
+            <div>
+                <label for="naam">Naam</label>
+                <input
+                    type="text"
+                    id="naam"
+                    name="naam"
+                    maxlength="100"
+                    required>
+                <span id="naam-error"></span>
+            </div>
+
+            <div>
+                <label for="email">E-mailadres</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    maxlength="200"
+                    required>
+                <span id="email-error"></span>
+            </div>
+
+            <div>
+                <label>
+                    <input
+                        type="checkbox"
+                        id="nieuwsbrief"
+                        name="nieuwsbrief">
+                    Ik wil de nieuwsbrief ontvangen
+                </label>
+            </div>
+
+            <p>
+                Lees onze
+                <a href="privacy.html">privacyverklaring</a>.
+            </p>
+
+            <button type="submit">
+                Inschrijven
+            </button>
+
+        </form>
+
+        <div id="inschrijf-resultaat" hidden></div>
+
+    </section>
+
+</main>
+
+<script>
+    const parameters = new URLSearchParams(window.location.search);
+    const evenementId = Number(parameters.get("evenementId"));
+
+    const backLink = document.getElementById("back-link");
+
+    if (evenementId > 0) {
+        backLink.href = `evenement.html?id=${evenementId}`;
+    }
+
+    const contactLink = document.getElementById("contact-link");
+
+if (evenementId > 0) {
+    contactLink.href = `contact.html?id=${evenementId}`;
+}
+const actieveEvenementSelectie = document.getElementById("active-event");
+
+actieveEvenementSelectie.value = evenementId;
+
+actieveEvenementSelectie.addEventListener("change", function () {
+    const nieuwEvenementId = actieveEvenementSelectie.value;
+
+    window.location.href =
+        `inschrijven.html?evenementId=${nieuwEvenementId}`;
+});
+</script>
+
+</body>
+</html>

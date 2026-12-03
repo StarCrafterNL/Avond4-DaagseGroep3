@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Contactvragen - Avond4daagse</title>
+
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/contactvragen.css">
+</head>
+
+<body>
+
+    <main class="contactvragen-page">
+
+        <header class="page-header">
+            <div>
+                <span class="page-label">Evenementbeheer</span>
+                <h1>Contactvragen</h1>
+                <p>
+                    Bekijk en beheer de vragen van bezoekers voor dit evenement.
+                </p>
+            </div>
+
+            <a href="/clientapp/src/pages/Dashboard.html" class="back-link">
+                Terug naar dashboard
+            </a>
+        </header>
+
+<section class="contactvragen-overview" id="contactvragen-overview">
+</section>
+        
+    </main>
+
+
+   <script>
+    const parameters = new URLSearchParams(window.location.search);
+    const evenementId = Number(parameters.get("id"));
+
+    const overzicht = document.getElementById("contactvragen-overview");
+
+    async function laadContactvragen() {
+        overzicht.innerHTML = "";
+
+        const response = await fetch(`/api/contact/evenement/${evenementId}`);
+
+        if (!response.ok) {
+            overzicht.innerHTML = "<p>Contactvragen konden niet worden geladen.</p>";
+            return;
+        }
+
+        const contactvragen = await response.json();
+
+        if (contactvragen.length === 0) {
+            overzicht.innerHTML = "<p>Er zijn nog geen contactvragen voor dit evenement.</p>";
+            return;
+        }
+
+        contactvragen.forEach(function (contactvraag) {
+            const kaart = document.createElement("article");
+            kaart.className = "contactvraag-card";
+
+            const datum = new Date(contactvraag.datum);
+
+            kaart.innerHTML = `
+                <div class="card-header">
+                    <div>
+                        <h2>${contactvraag.naam}</h2>
+                        <p class="email">${contactvraag.email}</p>
+                    </div>
+
+                    <span class="status status-open">
+                        ${contactvraag.status}
+                    </span>
+                </div>
+
+                <p class="datum">
+                    ${datum.toLocaleString("nl-NL")}
+                </p>
+
+                <div class="bericht">
+    <p>${contactvraag.bericht}</p>
+</div>
+
+${contactvraag.antwoord ? `
+    <div class="antwoord-opgeslagen">
+        <strong>Antwoord:</strong>
+        <p>${contactvraag.antwoord}</p>
+    </div>
+` : ""}
+
+<div class="card-footer">
+                    <button
+                        type="button"
+                        class="button-primary antwoord-openen">
+                        Beantwoorden
+                    </button>
+                </div>
+
+                <div class="antwoord-formulier" hidden>
+                    <label>
+                        Antwoord aan ${contactvraag.naam}
+                    </label>
+
+                    <textarea
+                        rows="5"
+                        placeholder="Schrijf hier je antwoord..."></textarea>
+
+                    <div class="antwoord-actions">
+                        <button
+                            type="button"
+                            class="button-secondary antwoord-annuleren">
+                            Annuleren
+                        </button>
+
+                        <button
+                            type="button"
+                            class="button-primary antwoord-verzenden">
+                            Verzenden
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            overzicht.appendChild(kaart);
+
+            const antwoordOpenen = kaart.querySelector(".antwoord-openen");
+            const antwoordFormulier = kaart.querySelector(".antwoord-formulier");
+            const antwoordAnnuleren = kaart.querySelector(".antwoord-annuleren");
+            const antwoordVerzenden = kaart.querySelector(".antwoord-verzenden");
+            const tekstvak = kaart.querySelector("textarea");
+
+            antwoordOpenen.addEventListener("click", function () {
+                antwoordFormulier.hidden = false;
+                antwoordOpenen.hidden = true;
+            });
+
+            antwoordAnnuleren.addEventListener("click", function () {
+                antwoordFormulier.hidden = true;
+                antwoordOpenen.hidden = false;
+            });
+
+            antwoordVerzenden.addEventListener("click", async function () {
+                const antwoord = tekstvak.value.trim();
+
+                if (antwoord === "") {
+                    alert("Schrijf eerst een antwoord.");
+                    return;
+                }
+
+                const response = await fetch(
+                    `/api/contact/${contactvraag.id}/antwoord`,
+                    {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(antwoord)
+                    }
+                );
+
+                if (response.ok) {
+                    alert("Antwoord is opgeslagen.");
+                    await laadContactvragen();
+                } else {
+                    alert("Het antwoord kon niet worden opgeslagen.");
+                }
+            });
+        });
+    }
+
+    laadContactvragen();
+</script>
+</body>
+
+</html>
