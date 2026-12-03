@@ -52,7 +52,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                // Vervang 'Login' door onze eigen Uitloggen-knop + gebruikersnaam (US 1.5)
+                // Vervang 'Login' door eigen Uitloggen-knop + gebruikersnaam (US 1.5)
                 const loginLink = document.querySelector('nav a[href$="inlogpagina.html"]');
                 if (loginLink) {
                     const container = document.createElement("span");
