@@ -507,3 +507,13 @@ obj/
 appsettings.Development.json
 appsettings.local.json
 
+
+# Geüploade route-PDFs (lokaal, niet in git),
+# behalve de voorbeeld-PDFs van de seed-routes (geüploade bestanden hebben een GUID als naam)
+uploads/*
+!uploads/routes/
+uploads/routes/*
+!uploads/routes/route-*.pdf
+
+# Geüploade certificaten van verkeersregelaars (persoonsgegevens, US 8.4): nooit in git
+App_Data/
