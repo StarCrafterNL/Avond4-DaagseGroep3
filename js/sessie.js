@@ -1,3 +1,10 @@
+// Forceer herladen als de browser de pagina via de Terug-knop uit geheugen (bfcache) laadt (US 1.5)
+window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+        window.location.reload();
+    }
+});
+
 document.addEventListener("DOMContentLoaded", function () {
     fetch("/api/huidige-gebruiker")
         .then(function (response) {
@@ -45,11 +52,49 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                // Verander 'Login' naar 'Uitloggen (Naam)' in het menu
+                // Vervang 'Login' door onze eigen Uitloggen-knop + gebruikersnaam (US 1.5)
                 const loginLink = document.querySelector('nav a[href$="inlogpagina.html"]');
                 if (loginLink) {
-                    loginLink.textContent = "Uitloggen (" + data.naam + ")";
-                    loginLink.href = "/uitloggen";
+                    const container = document.createElement("span");
+                    container.style.display = "inline-flex";
+                    container.style.alignItems = "center";
+                    container.style.gap = "8px";
+
+                    const naamLabel = document.createElement("span");
+                    naamLabel.textContent = data.naam;
+                    naamLabel.style.fontSize = "0.85rem";
+                    naamLabel.style.opacity = "0.9";
+                    naamLabel.style.color = "inherit";
+
+                    const uitlogKnop = document.createElement("button");
+                    uitlogKnop.type = "button";
+                    uitlogKnop.textContent = "Uitloggen";
+                    uitlogKnop.style.backgroundColor = "#dc3545";
+                    uitlogKnop.style.color = "#ffffff";
+                    uitlogKnop.style.border = "none";
+                    uitlogKnop.style.padding = "5px 12px";
+                    uitlogKnop.style.borderRadius = "6px";
+                    uitlogKnop.style.fontSize = "0.85rem";
+                    uitlogKnop.style.fontWeight = "600";
+                    uitlogKnop.style.cursor = "pointer";
+
+                    uitlogKnop.addEventListener("mouseenter", function () {
+                        uitlogKnop.style.backgroundColor = "#bb2d3b";
+                    });
+                    uitlogKnop.addEventListener("mouseleave", function () {
+                        uitlogKnop.style.backgroundColor = "#dc3545";
+                    });
+
+                    uitlogKnop.addEventListener("click", function () {
+                        fetch("/uitloggen", { method: "GET", credentials: "same-origin" })
+                            .finally(function () {
+                                window.location.replace("/index.html");
+                            });
+                    });
+
+                    container.appendChild(naamLabel);
+                    container.appendChild(uitlogKnop);
+                    loginLink.replaceWith(container);
                 }
 
                 // Verberg in het menu alleen 'Aanmelden' (niet 'Inschrijven' op evenement.html)
