@@ -1,0 +1,75 @@
+/* Inschrijven voor evenement */
+
+#inschrijf-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 24px;
+}
+
+#inschrijf-form > div {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+#inschrijf-form label {
+    font-weight: 600;
+}
+
+#inschrijf-form input[type="text"],
+#inschrijf-form input[type="email"],
+#inschrijf-form select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font: inherit;
+    box-sizing: border-box;
+}
+
+#inschrijf-form input:focus,
+#inschrijf-form select:focus {
+    outline: 2px solid #1f5f3b;
+    outline-offset: 1px;
+}
+
+#inschrijf-form input[type="checkbox"] {
+    width: auto;
+    margin-right: 8px;
+}
+
+#inschrijf-form button {
+    align-self: flex-start;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 6px;
+    background: #1f5f3b;
+    color: white;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#inschrijf-form button:hover {
+    opacity: 0.9;
+}
+
+#route-error,
+#naam-error,
+#email-error {
+    color: #b42318;
+    font-size: 0.9rem;
+}
+
+#inschrijf-resultaat {
+    margin-top: 24px;
+    padding: 20px;
+    border-radius: 6px;
+}
+
+@media (max-width: 600px) {
+    #inschrijf-form button {
+        width: 100%;
+    }
+}

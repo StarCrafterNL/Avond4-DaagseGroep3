@@ -12,24 +12,29 @@ document.addEventListener("DOMContentLoaded", function () {
         })
         .then(function (data) {
             const huidigPad = window.location.pathname.toLowerCase();
+            const huidigePagina = huidigPad.split("/").pop();
+            const schoneRol = (data.rol || "").trim().toLowerCase();
 
-            // Welke rollen mogen op welke beveiligde pagina?
+            // Exacte rechten op basis van de rollen in de database
             const paginaRechten = {
-                "penningmeester.html": ["Penningmeester", "Bestuurslid", "Hoofdbeheerder", "Beheerder"],
-                "routebeheerder.html": ["Routebeheerder", "Bestuurslid", "Hoofdbeheerder", "Beheerder"],
-                "dashboard.html": ["Bestuurslid", "Hoofdbeheerder", "Beheerder"],
-                "draaiboek.html": ["Bestuurslid", "Hoofdbeheerder", "Beheerder"],
-                "beheerder.html": ["Bestuurslid", "Hoofdbeheerder", "Beheerder"]
+                "penningmeester.html": ["penningmeester", "voorzitter", "beheerder"],
+                "routebeheerder.html": ["routebeheerder", "voorzitter", "beheerder"],
+                "dashboard.html": ["voorzitter", "beheerder"],
+                "draaiboek.html": ["voorzitter", "beheerder", "routebeheerder"],
+                "gebruikersbeheer.html": ["voorzitter", "beheerder"],
+                "beheerder.html": ["voorzitter", "beheerder"],
+                "vrijwilligersportaal.html": ["vrijwilliger", "voorzitter", "beheerder"]
             };
 
-            // Controleer of de huidige pagina afgeschermd is
+            // Controleer of de huidige pagina afgeschermd is (exacte bestandsnaam)
             for (const [pagina, toegestaneRollen] of Object.entries(paginaRechten)) {
-                if (huidigPad.endsWith(pagina)) {
+                if (huidigePagina === pagina.toLowerCase()) {
                     if (!data.ingelogd) {
                         window.location.replace("/clientapp/src/pages/inlogpagina.html");
                         return;
                     }
-                    if (!toegestaneRollen.includes(data.rol)) {
+                    const heeftToegang = toegestaneRollen.some(r => r.trim().toLowerCase() === schoneRol);
+                    if (!heeftToegang) {
                         alert("Geen toegang: jouw rol (" + data.rol + ") heeft geen rechten voor deze pagina.");
                         window.location.replace("/index.html");
                         return;
@@ -38,37 +43,80 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (data.ingelogd) {
-                // Alleen de inlogpagina blokkeren als je al bent ingelogd (aanmeldpagina blijft open voor evenement-inschrijving)
-                if (huidigPad.endsWith("inlogpagina.html")) {
-                    if (data.rol === "Penningmeester") {
+                // Stuur ingelogde gebruiker vanaf inlogpagina door naar zijn rolpagina
+                if (huidigePagina === "inlogpagina.html") {
+                    if (schoneRol === "penningmeester") {
                         window.location.replace("/clientapp/src/pages/penningmeester.html");
-                    } else if (data.rol === "Routebeheerder") {
+                    } else if (schoneRol === "routebeheerder") {
                         window.location.replace("/clientapp/src/pages/routebeheerder.html");
-                    } else if (["Bestuurslid", "Hoofdbeheerder", "Beheerder"].includes(data.rol)) {
-                        window.location.replace("/clientapp/src/pages/Dashboard.html");
+                    } else if (schoneRol === "vrijwilliger") {
+                        window.location.replace("/clientapp/src/pages/vrijwilligersportaal.html");
+                    } else if (["voorzitter", "beheerder"].includes(schoneRol)) {
+                        window.location.replace("/clientapp/src/pages/dashboard.html");
                     } else {
                         window.location.replace("/index.html");
                     }
                     return;
                 }
 
-                // Vervang 'Login' door eigen Uitloggen-knop + gebruikersnaam (US 1.5)
-                const loginLink = document.querySelector('nav a[href$="inlogpagina.html"]');
+                // 1 compacte hoofdknop per rol zodat de top-nav nooit te breed wordt
+                const rolConfig = {
+                    "vrijwilliger": [
+                        { tekst: "Vrijwilligers", url: "/clientapp/src/pages/vrijwilligersportaal.html" }
+                    ],
+                    "routebeheerder": [
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" }
+                    ],
+                    "penningmeester": [
+                        { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" }
+                    ],
+                    "voorzitter": [
+                        { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" }
+                    ],
+                    "beheerder": [
+                        { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" }
+                    ]
+                };
+
+                const portaalLinks = rolConfig[schoneRol] || [];
+                const loginLink = document.querySelector('header nav a[href*="inlogpagina.html"], nav a[href*="inlogpagina.html"]');
+
+                if (loginLink && portaalLinks.length > 0) {
+                    const menuParent = loginLink.closest("ul") || loginLink.parentElement;
+
+                    const voorbeeldLink = Array.from(menuParent.querySelectorAll("a"))
+                        .find(a => !a.classList.contains("logo") && a !== loginLink) || loginLink;
+
+                    portaalLinks.forEach(item => {
+                        const bestandsnaam = item.url.split("/").pop().toLowerCase();
+                        const bestaatAl = Array.from(menuParent.querySelectorAll("a"))
+                            .some(a => (a.getAttribute("href") || "").toLowerCase().includes(bestandsnaam));
+
+                        if (!bestaatAl) {
+                            const link = document.createElement("a");
+                            link.href = item.url;
+                            link.textContent = item.tekst;
+                            link.className = voorbeeldLink.className;
+                            link.classList.remove("active");
+
+                            if (menuParent.tagName === "UL" && loginLink.parentElement.tagName === "LI") {
+                                const li = document.createElement("li");
+                                li.className = loginLink.parentElement.className;
+                                li.appendChild(link);
+                                menuParent.insertBefore(li, loginLink.parentElement);
+                            } else {
+                                menuParent.insertBefore(link, loginLink);
+                            }
+                        }
+                    });
+                }
+
+                // Vervang 'Login' door rode Uitloggen-knop met tooltip en terug-knopbeveiliging (US 1.5)
                 if (loginLink) {
-                    const container = document.createElement("span");
-                    container.style.display = "inline-flex";
-                    container.style.alignItems = "center";
-                    container.style.gap = "8px";
-
-                    const naamLabel = document.createElement("span");
-                    naamLabel.textContent = data.naam;
-                    naamLabel.style.fontSize = "0.85rem";
-                    naamLabel.style.opacity = "0.9";
-                    naamLabel.style.color = "inherit";
-
                     const uitlogKnop = document.createElement("button");
                     uitlogKnop.type = "button";
                     uitlogKnop.textContent = "Uitloggen";
+                    uitlogKnop.title = "Ingelogd als " + data.naam + " (" + data.rol + ")";
                     uitlogKnop.style.backgroundColor = "#dc3545";
                     uitlogKnop.style.color = "#ffffff";
                     uitlogKnop.style.border = "none";
@@ -92,13 +140,11 @@ document.addEventListener("DOMContentLoaded", function () {
                             });
                     });
 
-                    container.appendChild(naamLabel);
-                    container.appendChild(uitlogKnop);
-                    loginLink.replaceWith(container);
+                    loginLink.replaceWith(uitlogKnop);
                 }
 
-                // Verberg in het menu alleen 'Aanmelden' (niet 'Inschrijven' op evenement.html)
-                const aanmeldLink = document.querySelector('nav a[href$="aanmeldpagina.html"]');
+                // Verberg 'Aanmelden' in het menu
+                const aanmeldLink = document.querySelector('nav a[href*="aanmeldpagina.html"]');
                 if (aanmeldLink && aanmeldLink.textContent.trim().toLowerCase() === "aanmelden") {
                     if (aanmeldLink.parentElement && aanmeldLink.parentElement.tagName === "LI") {
                         aanmeldLink.parentElement.style.display = "none";
