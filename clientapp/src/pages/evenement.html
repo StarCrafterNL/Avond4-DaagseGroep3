@@ -20,12 +20,9 @@
                 <a href="../../../index.html" class="logo">Avond4daagse</a>
                 <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
             </div>
-            <select id="active-event">
-                <option value="1">Den Haag Centrum</option>
-                <option value="2">Den Haag Scheveningen</option>
-                <option value="3">Leiden</option>
-                <option value="4">Rotterdam</option>
-                <option value="5">Delft</option>
+            <!-- wordt gevuld met de gepubliceerde evenementen uit de database -->
+            <select id="active-event" aria-label="Kies een evenement">
+                <option value="">Evenementen laden...</option>
             </select>
             <ul class="nav-links" id="main-menu">
                 <li><a href="../../../index.html">Home</a></li>
@@ -86,91 +83,166 @@
             Schrijf je dan in voor het evenement.
         </p>
 
-      <a href="#" id="inschrijven-link" class="event-details-button">
-    Inschrijven →
-</a>
+        <a href="inschrijven.html" id="inschrijven-link" class="event-details-button">
+            Inschrijven →
+        </a>
 
     </div>
 
 </section>
     </main>
-<script>
-    const evenementen = [
-        {
-            id: 1,
-            naam: "Avond4daagse Den Haag Centrum",
-            organisatie: "Stichting Avond4daagse Den Haag Centrum",
-            datum: "2 t/m 5 juni 2027",
-            locatie: "Den Haag"
-        },
-        {
-            id: 2,
-            naam: "Avond4daagse Scheveningen",
-            organisatie: "Stichting Avond4daagse Scheveningen",
-            datum: "15 t/m 18 juni 2027",
-            locatie: "Den Haag"
-        },
-        {
-            id: 3,
-            naam: "Avond4daagse Leiden",
-            organisatie: "Stichting Avond4daagse Leiden",
-            datum: "8 t/m 11 juni 2027",
-            locatie: "Leiden"
-        },
-        {
-            id: 4,
-            naam: "Avond4daagse Rotterdam",
-            organisatie: "Avond4daagse Rotterdam",
-            datum: "15 t/m 18 juni 2027",
-            locatie: "Rotterdam"
-        },
-        {
-            id: 5,
-            naam: "Avond4daagse Delft",
-            organisatie: "Stichting Avond4daagse Delft",
-            datum: "21 t/m 24 juni 2027",
-            locatie: "Delft"
-        }
-    ];
 
+<script>
     const parameters = new URLSearchParams(window.location.search);
     const evenementId = Number(parameters.get("id"));
-   const contactLink = document.getElementById("contact-link");
-const inschrijvenLink = document.getElementById("inschrijven-link");
+    const selectie = document.getElementById("active-event");
+    const main = document.querySelector(".event-detail-main");
 
-if (evenementId > 0) {
-    contactLink.href = `contact.html?id=${evenementId}`;
-    inschrijvenLink.href = `inschrijven.html?evenementId=${evenementId}`;
-}
-    const geselecteerdEvenement = evenementen.find(function(evenement) {
-    return evenement.id === evenementId;
-});
-
-    const actieveEvenementSelectie = document.getElementById("active-event");
-
-actieveEvenementSelectie.value = evenementId;
-actieveEvenementSelectie.addEventListener("change", function() {
-    const nieuwEvenementId = actieveEvenementSelectie.value;
-
-    window.location.href =
-        `/clientapp/src/pages/evenement.html?id=${nieuwEvenementId}`;
-});
-
-    if (geselecteerdEvenement) {
-        document.getElementById("event-name").textContent =
-            geselecteerdEvenement.naam;
-
-        document.getElementById("event-organisation").textContent =
-            geselecteerdEvenement.organisatie;
-
-        document.getElementById("event-date").textContent =
-            geselecteerdEvenement.datum;
-
-        document.getElementById("event-location").textContent =
-            geselecteerdEvenement.locatie;
+    // contactformulier en inschrijving horen bij het gekozen evenement
+    if (evenementId > 0) {
+        document.getElementById("contact-link").href = `contact.html?id=${evenementId}`;
+        document.getElementById("inschrijven-link").href = `inschrijven.html?evenementId=${evenementId}`;
     }
+
+    main.style.display = "none";
+    selectie.disabled = true;
+
+    function formatDatum(datum) {
+        if (!datum) return "Nog niet bekend";
+
+        return new Date(datum.substring(0, 10) + "T00:00:00")
+            .toLocaleDateString("nl-NL", {
+                day: "numeric",
+                month: "long",
+                year: "numeric"
+            });
+    }
+
+    function toonMelding(bericht) {
+        main.replaceChildren();
+
+        const titel = document.createElement("h2");
+        titel.textContent = bericht;
+
+        const link = document.createElement("a");
+        link.href = "/index.html";
+        link.className = "back-link";
+        link.textContent = "Terug naar evenementen";
+
+        main.append(titel, link);
+        main.style.display = "";
+    }
+
+    async function laadEvenement() {
+        try {
+            const response = await fetch(
+                "/api/evenementen/publiek",
+                { cache: "no-store" }
+            );
+
+            if (!response.ok) {
+                throw new Error("Evenementen ophalen mislukt.");
+            }
+
+            const evenementen = await response.json();
+
+            selectie.replaceChildren(
+                new Option("Selecteer een evenement", "")
+            );
+
+            evenementen.forEach(evenement => {
+                selectie.add(
+                    new Option(evenement.naam, evenement.id)
+                );
+            });
+
+            selectie.disabled = evenementen.length === 0;
+
+            const evenement = evenementen.find(
+                e => e.id === evenementId
+            );
+
+            if (!evenement) {
+                toonMelding("Dit evenement is niet beschikbaar.");
+                return;
+            }
+
+            selectie.value = evenementId;
+
+            document.getElementById("event-name").textContent =
+                evenement.naam;
+
+            document.getElementById("event-organisation").textContent =
+                evenement.organisatie;
+
+            document.getElementById("event-date").textContent =
+                `${formatDatum(evenement.startDatum)} t/m ${
+                    formatDatum(evenement.eindDatum)
+                }`;
+
+            document.getElementById("event-location").textContent =
+                evenement.locatie;
+
+            const details = document.createElement("section");
+
+            const titel = document.createElement("h2");
+            titel.textContent = "Inschrijfperiode en afstanden";
+            details.appendChild(titel);
+
+            const periode = document.createElement("p");
+
+            periode.textContent =
+                `Inschrijven van ${
+                    formatDatum(evenement.inschrijvingOpen)
+                } t/m ${
+                    formatDatum(evenement.inschrijvingSluit)
+                }`;
+
+            details.appendChild(periode);
+
+            const lijst = document.createElement("ul");
+
+            evenement.afstanden.forEach(afstand => {
+                const item = document.createElement("li");
+
+                const prijs = Number(afstand.prijs)
+                    .toLocaleString("nl-NL", {
+                        style: "currency",
+                        currency: "EUR"
+                    });
+
+                item.textContent =
+                    `${afstand.afstandKm} km — ${prijs} — Starttijd: ${
+                        afstand.starttijd.substring(0, 5)
+                    }`;
+
+                lijst.appendChild(item);
+            });
+
+            details.appendChild(lijst);
+            main.appendChild(details);
+
+            main.style.display = "";
+
+        } catch (error) {
+            console.error(error);
+            toonMelding("Het evenement kon niet worden geladen.");
+        }
+    }
+
+    selectie.addEventListener("change", function () {
+        if (this.value) {
+            window.location.href =
+                `/clientapp/src/pages/evenement.html?id=${this.value}`;
+        }
+    });
+
+    // mobiele navigatie staat in mobile-nav.js
+
+    laadEvenement();
 </script>
- 
+
+
 </body>
 
 </html>

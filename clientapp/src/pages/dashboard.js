@@ -86,11 +86,11 @@ document.addEventListener("DOMContentLoaded", function () {
         const event = evenementen.find(
             e => e.id === Number(id)
         );
+        // contactvragen van het gekozen evenement
         const contactvragenButton = document.getElementById("a4d-contactvragen-btn");
-
-if (contactvragenButton && event) {
-    contactvragenButton.href = `contactvragen.html?id=${event.id}`;
-}
+        if (contactvragenButton && event) {
+            contactvragenButton.href = `contactvragen.html?id=${event.id}`;
+        }
 
         editButton.disabled = !event || !backendReady;
 
