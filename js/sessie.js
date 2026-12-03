@@ -1,3 +1,10 @@
+// Forceer herladen als de browser de pagina via de Terug-knop uit geheugen (bfcache) laadt (US 1.5)
+window.addEventListener("pageshow", function (event) {
+    if (event.persisted) {
+        window.location.reload();
+    }
+});
+
 document.addEventListener("DOMContentLoaded", function () {
     fetch("/api/huidige-gebruiker")
         .then(function (response) {
@@ -105,11 +112,49 @@ document.addEventListener("DOMContentLoaded", function () {
                     });
                 }
 
-                // Houd 'Uitloggen' kort (met naam in tooltip) zodat het menu compact blijft
+                // Vervang 'Login' door eigen Uitloggen-knop + gebruikersnaam (US 1.5)
                 if (loginLink) {
-                    loginLink.textContent = "Uitloggen";
-                    loginLink.title = "Ingelogd als " + data.naam + " (" + data.rol + ")";
-                    loginLink.href = "/uitloggen";
+                    const container = document.createElement("span");
+                    container.style.display = "inline-flex";
+                    container.style.alignItems = "center";
+                    container.style.gap = "8px";
+
+                    const naamLabel = document.createElement("span");
+                    naamLabel.textContent = data.naam;
+                    naamLabel.title = "Ingelogd als " + data.naam + " (" + data.rol + ")";
+                    naamLabel.style.fontSize = "0.85rem";
+                    naamLabel.style.opacity = "0.9";
+                    naamLabel.style.color = "#ffffff"; // wit zoals de menulinks; "inherit" gaf donkergrijs op de groene balk
+
+                    const uitlogKnop = document.createElement("button");
+                    uitlogKnop.type = "button";
+                    uitlogKnop.textContent = "Uitloggen";
+                    uitlogKnop.style.backgroundColor = "#dc3545";
+                    uitlogKnop.style.color = "#ffffff";
+                    uitlogKnop.style.border = "none";
+                    uitlogKnop.style.padding = "5px 12px";
+                    uitlogKnop.style.borderRadius = "6px";
+                    uitlogKnop.style.fontSize = "0.85rem";
+                    uitlogKnop.style.fontWeight = "600";
+                    uitlogKnop.style.cursor = "pointer";
+
+                    uitlogKnop.addEventListener("mouseenter", function () {
+                        uitlogKnop.style.backgroundColor = "#bb2d3b";
+                    });
+                    uitlogKnop.addEventListener("mouseleave", function () {
+                        uitlogKnop.style.backgroundColor = "#dc3545";
+                    });
+
+                    uitlogKnop.addEventListener("click", function () {
+                        fetch("/uitloggen", { method: "GET", credentials: "same-origin" })
+                            .finally(function () {
+                                window.location.replace("/index.html");
+                            });
+                    });
+
+                    container.appendChild(naamLabel);
+                    container.appendChild(uitlogKnop);
+                    loginLink.replaceWith(container);
                 }
 
                 // Verberg 'Aanmelden' in het menu
