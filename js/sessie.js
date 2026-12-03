@@ -102,6 +102,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             link.href = item.url;
                             link.textContent = item.tekst;
                             link.className = voorbeeldLink.className;
+                            // niet als "huidige pagina" onderstrepen als de voorbeeldlink dat toevallig is
                             link.classList.remove("active");
 
                             if (menuParent.tagName === "UL" && loginLink.parentElement.tagName === "LI") {
@@ -116,12 +117,23 @@ document.addEventListener("DOMContentLoaded", function () {
                     });
                 }
 
-                // Vervang 'Login' door rode Uitloggen-knop met tooltip en terug-knopbeveiliging (US 1.5)
+                // Vervang 'Login' door eigen Uitloggen-knop + gebruikersnaam (US 1.5)
                 if (loginLink) {
+                    const container = document.createElement("span");
+                    container.style.display = "inline-flex";
+                    container.style.alignItems = "center";
+                    container.style.gap = "8px";
+
+                    const naamLabel = document.createElement("span");
+                    naamLabel.textContent = data.naam;
+                    naamLabel.title = "Ingelogd als " + data.naam + " (" + data.rol + ")";
+                    naamLabel.style.fontSize = "0.85rem";
+                    naamLabel.style.opacity = "0.9";
+                    naamLabel.style.color = "#ffffff"; // wit zoals de menulinks; "inherit" gaf donkergrijs op de groene balk
+
                     const uitlogKnop = document.createElement("button");
                     uitlogKnop.type = "button";
                     uitlogKnop.textContent = "Uitloggen";
-                    uitlogKnop.title = "Ingelogd als " + data.naam + " (" + data.rol + ")";
                     uitlogKnop.style.backgroundColor = "#dc3545";
                     uitlogKnop.style.color = "#ffffff";
                     uitlogKnop.style.border = "none";
@@ -145,7 +157,9 @@ document.addEventListener("DOMContentLoaded", function () {
                             });
                     });
 
-                    loginLink.replaceWith(uitlogKnop);
+                    container.appendChild(naamLabel);
+                    container.appendChild(uitlogKnop);
+                    loginLink.replaceWith(container);
                 }
 
                 // Verberg 'Aanmelden' in het menu
@@ -162,4 +176,4 @@ document.addEventListener("DOMContentLoaded", function () {
         .catch(function (error) {
             console.error("Fout bij ophalen van sessie:", error);
         });
-});
+});
