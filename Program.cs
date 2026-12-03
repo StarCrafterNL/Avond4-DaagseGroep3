@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
 using Avond4DaagseEfCore.Data;
 using Avond4DaagseEfCore.Models;
@@ -13,6 +14,8 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 
 // 1. Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 // 2. Database context (SQL Server)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -37,6 +40,11 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 // Standaard rollen, evenementen, tijdvakken en routeposten seeden in de database
 using (var scope = app.Services.CreateScope())
@@ -138,12 +146,29 @@ app.Use(async (context, next) =>
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return;
     }
+
     await next();
 });
 
-// Laadt index.html en alle mappen (css, js, image, clientapp) direct vanuit de hoofdmap
+// Load default index.html and static files from the root
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+// Serve clientapp files
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+        Path.Combine(builder.Environment.ContentRootPath, "clientapp")),
+    RequestPath = "/clientapp"
+});
+
+// Serve CSS files
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+        Path.Combine(builder.Environment.ContentRootPath, "css")),
+    RequestPath = "/css"
+});
 
 app.UseRouting();
 

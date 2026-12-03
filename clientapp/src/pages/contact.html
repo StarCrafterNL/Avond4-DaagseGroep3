@@ -14,12 +14,18 @@
 <body>
 
     <!-- Navigatie -->
-    <!-- Navigatie -->
     <header>
         <nav>
             <div class="nav-top">
                 <a href="../../../index.html" class="logo">Avond4daagse</a>
-                <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="contact-main-menu" aria-label="Menu openen">
+
+                <button
+                    type="button"
+                    class="nav-toggle"
+                    aria-expanded="false"
+                    aria-controls="contact-main-menu"
+                    aria-label="Menu openen"
+                >
                     ☰
                 </button>
             </div>
@@ -78,7 +84,7 @@
 
 
             <!-- Contactformulier -->
-            <form class="contact-form">
+            <form class="contact-form" id="contact-form" novalidate>
 
                 <!-- Naam -->
                 <div class="form-group">
@@ -92,8 +98,16 @@
                         id="naam"
                         name="naam"
                         placeholder="Vul je naam in"
+                        maxlength="100"
                         required
+                        aria-describedby="naam-error"
                     >
+
+                    <span
+                        class="validation-message"
+                        id="naam-error"
+                        aria-live="polite"
+                    ></span>
 
                 </div>
 
@@ -110,8 +124,16 @@
                         id="email"
                         name="email"
                         placeholder="Vul je e-mailadres in"
+                        maxlength="200"
                         required
+                        aria-describedby="email-error"
                     >
+
+                    <span
+                        class="validation-message"
+                        id="email-error"
+                        aria-live="polite"
+                    ></span>
 
                 </div>
 
@@ -127,8 +149,16 @@
                         id="bericht"
                         name="bericht"
                         placeholder="Typ hier je bericht"
+                        maxlength="2000"
                         required
+                        aria-describedby="bericht-error"
                     ></textarea>
+
+                    <span
+                        class="validation-message"
+                        id="bericht-error"
+                        aria-live="polite"
+                    ></span>
 
                 </div>
 
@@ -142,23 +172,109 @@
                 </button>
 
             </form>
+            <p id="success-message" class="success-message" aria-live="polite"></p>
 
         </section>
 
     </main>
-    <script>
-        const navToggle = document.querySelector(".nav-toggle");
-        const navLinks = document.querySelector(".nav-links");
 
-        if (navToggle && navLinks) {
-            navToggle.addEventListener("click", function () {
-                const isOpen = navLinks.classList.toggle("open");
-                navToggle.setAttribute("aria-expanded", isOpen);
-                navToggle.textContent = isOpen ? "✕" : "☰";
-                navToggle.setAttribute("aria-label", isOpen ? "Menu sluiten" : "Menu openen");
-            });
+
+   <script>
+    // Mobiele navigatie
+    const navToggle = document.querySelector(".nav-toggle");
+    const navLinks = document.querySelector(".nav-links");
+
+    if (navToggle && navLinks) {
+        navToggle.addEventListener("click", function () {
+            const isOpen = navLinks.classList.toggle("open");
+
+            navToggle.setAttribute("aria-expanded", isOpen);
+            navToggle.textContent = isOpen ? "✕" : "☰";
+            navToggle.setAttribute(
+                "aria-label",
+                isOpen ? "Menu sluiten" : "Menu openen"
+            );
+        });
+    }
+
+    // Evenement ophalen uit URL
+    const parameters = new URLSearchParams(window.location.search);
+    const evenementId = Number(parameters.get("id"));
+
+    const contactForm = document.getElementById("contact-form");
+
+    const naam = document.getElementById("naam");
+    const email = document.getElementById("email");
+    const bericht = document.getElementById("bericht");
+
+    const naamError = document.getElementById("naam-error");
+    const emailError = document.getElementById("email-error");
+    const berichtError = document.getElementById("bericht-error");
+
+    const successMessage = document.getElementById("success-message");
+
+    contactForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        // Oude meldingen verwijderen
+        naamError.textContent = "";
+        emailError.textContent = "";
+        berichtError.textContent = "";
+        successMessage.textContent = "";
+
+        let isValid = true;
+
+        // Naam controleren
+        if (naam.value.trim() === "") {
+            naamError.textContent = "Naam is verplicht.";
+            isValid = false;
         }
-    </script>
+        // E-mail controleren
+        if (email.value.trim() === "") {
+            emailError.textContent = "E-mailadres is verplicht.";
+            isValid = false;
+        } else if (!email.validity.valid) {
+            emailError.textContent = "Voer een geldig e-mailadres in.";
+            isValid = false;
+        }
+
+        // Bericht controleren
+        if (bericht.value.trim() === "") {
+            berichtError.textContent = "Bericht is verplicht.";
+            isValid = false;
+        }
+
+        if (!isValid) {
+            return;
+        }
+
+        const contactVraag = {
+            naam: naam.value.trim(),
+            email: email.value.trim(),
+            bericht: bericht.value.trim(),
+            evenementId: evenementId
+        };
+
+        const response = await fetch("/api/contact", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(contactVraag)
+        });
+
+        if (response.ok) {
+            successMessage.textContent =
+                "Je bericht is succesvol verzonden. Bedankt voor je bericht!";
+
+            contactForm.reset();
+        } else {
+            successMessage.textContent = "";
+            alert("Er is iets misgegaan bij het verzenden.");
+        }
+    });
+</script>
+
 <script src="/js/sessie.js"></script>
 </body>
 
