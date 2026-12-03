@@ -462,15 +462,22 @@
     }
 
     async function laadVerkeersregelaarsPlanning() {
+      const feedback = document.getElementById("planningFeedback");
       const res = await fetch("/api/planning/overzicht");
-      if (!res.ok) return;
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        feedback.style.color = "#b91c1c";
+        feedback.innerHTML = `✕ ${err.melding || "Geen actief evenement geselecteerd."} <a href="profiel.html" style="text-decoration: underline;">Ga naar Mijn Profiel om een Avond4daagse actief te zetten.</a>`;
+        return;
+      }
 
       planningData = await res.json();
 
       // 1. Vul tabel met ingediende certificaten (beveiligde backend-link + statusbadges + afkeuringsreden)
       const certBody = document.getElementById("certVerifyBody");
       certBody.innerHTML = planningData.certificaten.length === 0
-        ? `<tr><td colspan="5" class="small-muted">Nog geen certificaten ingediend.</td></tr>`
+        ? `<tr><td colspan="5" class="small-muted">Nog geen certificaten ingediend voor dit evenement.</td></tr>`
         : planningData.certificaten.map(c => {
           const badgeBg = c.status === "Goedgekeurd" ? "#dcfce7" : (c.status === "Afgekeurd" ? "#fee2e2" : "#fef9c3");
           const badgeColor = c.status === "Goedgekeurd" ? "#166534" : (c.status === "Afgekeurd" ? "#991b1b" : "#854d0e");
@@ -588,6 +595,6 @@
     document.addEventListener("DOMContentLoaded", laadVerkeersregelaarsPlanning);
   </script>
 
-  <script src="/js/sessie.js?v=2"></script>
+  <script src="/js/sessie.js?v=5"></script>
 </body>
 </html>

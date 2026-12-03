@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mijn Profiel | Avond4daagse</title>
+  <link rel="stylesheet" href="../../../css/info-pages.css">
+</head>
+<body class="info-page finance-page">
+
+  <header class="site-header">
+    <div class="nav">
+      <div class="nav-top">
+        <a href="../../../index.html" class="logo">Avond4daagse</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="profiel-main-menu" aria-label="Menu openen">
+          ☰
+        </button>
+      </div>
+
+      <nav class="main-nav" id="profiel-main-menu" aria-label="Hoofdnavigatie">
+        <a href="../../../index.html">Home</a>
+        <a href="routes.html">Routes</a>
+        <a href="reglement.html">Reglement</a>
+        <a href="inlogpagina.html">Login</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="finance-container">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Persoonlijk Account</p>
+        <h1 id="profielNaam">Mijn Profiel</h1>
+        <p class="subheading" id="profielEmail">Gegevens laden...</p>
+      </div>
+    </div>
+
+    <!-- Overzicht van huidige inschrijvingen -->
+    <section class="card transactions-card">
+      <div class="section-heading">
+        <div>
+          <h2>Mijn Avond4daagse-inschrijvingen</h2>
+          <p>Hier zie je voor welke edities en met welke rol je momenteel bent aangemeld. Klik op <strong>Selecteer als actief</strong> om binnen die specifieke editie te werken.</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Evenement</th>
+              <th scope="col">Locatie</th>
+              <th scope="col">Startdatum</th>
+              <th scope="col">Jouw Rol</th>
+              <th scope="col">Acties</th>
+            </tr>
+          </thead>
+          <tbody id="mijnDeelnamesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Aanmelden voor een evenement -->
+    <section class="card invoices-card" style="margin-top: 1.5rem;">
+      <div class="section-heading">
+        <div>
+          <h2>Opgeven voor een Avond4daagse</h2>
+          <p>Kies een beschikbare Avond4daagse-editie en geef aan of je meeloopt als deelnemer of helpt als vrijwilliger.</p>
+        </div>
+      </div>
+
+      <form id="inschrijfEvenementForm" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: end;">
+        <label class="field">Kies Avond4daagse
+          <select id="selectEvenement" required>
+            <option value="">-- Evenementen laden... --</option>
+          </select>
+        </label>
+
+        <label class="field">Ik meld mij aan als
+          <select id="selectRol" required>
+            <option value="Deelnemer">Deelnemer (Wandelaar)</option>
+            <option value="Vrijwilliger">Vrijwilliger (Helper / Verkeersregelaar)</option>
+          </select>
+        </label>
+
+        <button type="submit" class="btn btn-primary">+ Aanmelden voor evenement</button>
+      </form>
+
+      <p id="profielFeedback" role="alert" style="margin-top: 1rem; font-weight: 600;"></p>
+    </section>
+  </main>
+
+  <script>
+    // Mobiel menu
+    const navToggle = document.querySelector(".nav-toggle");
+    const mainNav = document.querySelector(".main-nav");
+    if (navToggle && mainNav) {
+      navToggle.addEventListener("click", () => {
+        const isOpen = mainNav.classList.toggle("open");
+        navToggle.setAttribute("aria-expanded", isOpen);
+        navToggle.textContent = isOpen ? "✕" : "☰";
+      });
+    }
+
+    async function laadProfiel() {
+      const [resProfiel, resHuidig] = await Promise.all([
+        fetch("/api/profiel"),
+        fetch("/api/huidige-gebruiker")
+      ]);
+
+      if (resProfiel.status === 401) {
+        window.location.replace("/clientapp/src/pages/inlogpagina.html");
+        return;
+      }
+      if (!resProfiel.ok) return;
+
+      const data = await resProfiel.json();
+      const huidig = resHuidig.ok ? await resHuidig.json() : {};
+      const actiefEvId = Number(huidig.actiefEvenementId || 0);
+      const actieveRol = (huidig.rol || data.hoofdRol || "").toLowerCase();
+
+      document.getElementById("profielNaam").textContent = `Welkom, ${data.naam}`;
+      document.getElementById("profielEmail").textContent =
+        `${data.email} · Actieve rol: ${data.hoofdRol}` +
+        (huidig.actiefEvenementNaam ? ` (${huidig.actiefEvenementNaam})` : "");
+
+      // Vul beschikbare evenementen in dropdown
+      const evSelect = document.getElementById("selectEvenement");
+      evSelect.innerHTML = data.alleEvenementen.length === 0
+        ? `<option value="">-- Geen actieve evenementen --</option>`
+        : data.alleEvenementen.map(e =>
+            `<option value="${e.id}">${e.naam} (${e.locatie} · ${e.startDatum})</option>`
+          ).join("");
+
+      // Vul tabel met huidige koppelingen
+      const tbody = document.getElementById("mijnDeelnamesBody");
+      tbody.innerHTML = data.mijnDeelnames.length === 0
+        ? `<tr><td colspan="5" class="small-muted">Je bent nog niet aangemeld voor een Avond4daagse. Gebruik het formulier hieronder om je op te geven!</td></tr>`
+        : data.mijnDeelnames.map(d => {
+          const isActief = (actiefEvId === d.evenementId) && (actieveRol === d.rol.toLowerCase());
+          return `
+            <tr style="${isActief ? "background-color: #f0fdf4;" : ""}">
+              <td>
+                <strong>${d.evenementNaam}</strong>
+                ${isActief ? `<span style="margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #166534; color: #fff;">✓ Actief</span>` : ""}
+              </td>
+              <td>${d.locatie}</td>
+              <td>${d.startDatum}</td>
+              <td>
+                <span style="padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; background: #dcfce7; color: #166534;">
+                  ${d.rol}
+                </span>
+              </td>
+              <td style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                ${isActief
+                  ? `<span class="small-muted" style="padding: 4px 6px; font-weight: 600; color: #166534;">Momenteel geselecteerd</span>`
+                  : `<button type="button" class="btn btn-primary" style="padding: 4px 10px; font-size: 0.85rem;" onclick="kiesEvenement(${d.id})">Selecteer als actief</button>`
+                }
+                <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.85rem; color: #b91c1c;" onclick="schrijfUit(${d.id})">
+                  Uitschrijven
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+    }
+
+    document.getElementById("inschrijfEvenementForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const feedback = document.getElementById("profielFeedback");
+      const evenementId = Number(document.getElementById("selectEvenement").value);
+      const rol = document.getElementById("selectRol").value;
+
+      const res = await fetch("/api/profiel/inschrijven", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ evenementId, rol })
+      });
+
+      const result = await res.json();
+      if (res.ok) {
+        feedback.style.color = "#166534";
+        feedback.textContent = "✓ " + result.melding;
+        laadProfiel();
+      } else {
+        feedback.style.color = "#b91c1c";
+        feedback.textContent = "✕ " + (result.melding || "Aanmelden mislukt.");
+      }
+    });
+
+    window.kiesEvenement = async function(koppelingId) {
+      const feedback = document.getElementById("profielFeedback");
+      const res = await fetch(`/api/profiel/kies-koppeling/${koppelingId}`, { method: "POST" });
+      if (res.ok) {
+        const data = await res.json();
+        feedback.style.color = "#166534";
+        feedback.textContent = "✓ " + data.melding;
+        setTimeout(() => window.location.reload(), 400);
+      } else {
+        feedback.style.color = "#b91c1c";
+        feedback.textContent = "✕ Wisselen mislukt (controleer of je bent ingelogd).";
+      }
+    };
+
+    window.schrijfUit = async function(koppelingId) {
+      if (!confirm("Weet je zeker dat je je wilt uitschrijven voor dit evenement?")) return;
+      const res = await fetch(`/api/profiel/uitschrijven/${koppelingId}`, { method: "DELETE" });
+      if (res.ok) {
+        laadProfiel();
+      }
+    };
+
+    document.addEventListener("DOMContentLoaded", laadProfiel);
+  </script>
+
+  <script src="/js/sessie.js?v=4"></script>
+</body>
+</html>

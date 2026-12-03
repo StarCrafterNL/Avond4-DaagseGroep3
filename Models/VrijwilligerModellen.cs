@@ -1,11 +1,15 @@
 using System.ComponentModel.DataAnnotations;
 using Avond4DaagseEfCore.Data;
+using Avond4DaagseEfCore.Models;
 
 namespace Avond4Daagse.Models
 {
     public class Tijdvak
     {
         public int Id { get; set; }
+
+        public int? EvenementId { get; set; }
+        public Evenement? Evenement { get; set; }
 
         [Required]
         public DateTime Datum { get; set; }
@@ -34,31 +38,37 @@ namespace Avond4Daagse.Models
 
         public bool IsBeschikbaar { get; set; }
     }
-    
 
     public class VerkeersregelaarCertificaat
-{
-    public int Id { get; set; }
-    public int GebruikerId { get; set; }
-    public Gebruiker? Gebruiker { get; set; }
+    {
+        public int Id { get; set; }
 
-    [Required]
-    public string OrigineleBestandsnaam { get; set; } = string.Empty;
+        public int? EvenementId { get; set; }
+        public Evenement? Evenement { get; set; }
 
-    [Required]
-    public string OpgeslagenBestandspad { get; set; } = string.Empty;
+        public int GebruikerId { get; set; }
+        public Gebruiker? Gebruiker { get; set; }
 
-    [Required]
-    public string Status { get; set; } = "In afwachting";
+        [Required]
+        public string OrigineleBestandsnaam { get; set; } = string.Empty;
 
-    public string? AfkeurReden { get; set; }
+        [Required]
+        public string OpgeslagenBestandspad { get; set; } = string.Empty;
 
-    public DateTime GeuploadOp { get; set; } = DateTime.UtcNow;
-}
+        [Required]
+        public string Status { get; set; } = "In afwachting";
+
+        public string? AfkeurReden { get; set; }
+
+        public DateTime GeuploadOp { get; set; } = DateTime.UtcNow;
+    }
 
     public class Routepost
     {
         public int Id { get; set; }
+
+        public int? EvenementId { get; set; }
+        public Evenement? Evenement { get; set; }
 
         [Required, MaxLength(100)]
         public string Naam { get; set; } = string.Empty;

@@ -9,4 +9,6 @@ public class Gebruiker
     public string WachtwoordHash { get; set; } = string.Empty;
     public string Rol { get; set; } = "Deelnemer";
     public DateTime AangemaaktOp { get; set; } = DateTime.UtcNow;
+
+    
 }

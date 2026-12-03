@@ -46,7 +46,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// Standaard rollen, evenementen, tijdvakken en routeposten seeden in de database
+// Standaard rollen, evenementen, tijdvakken, routeposten en koppeltabel seeden in de database
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -90,6 +90,10 @@ using (var scope = app.Services.CreateScope())
         db.SaveChanges();
     }
 
+    // Pak altijd het nieuwste/actieve evenement in de database
+    var actiefEvenement = db.Evenementen.OrderByDescending(e => e.Id).FirstOrDefault();
+    int? actiefEvenementId = actiefEvenement?.Id;
+
     if (!db.Routes.Any())
     {
         db.Routes.AddRange(
@@ -103,14 +107,14 @@ using (var scope = app.Services.CreateScope())
     if (!db.Tijdvakken.Any())
     {
         db.Tijdvakken.AddRange(
-            new Tijdvak { Datum = new DateTime(2027, 6, 2), DagNaam = "Avond 1 (Woensdag 2 juni)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Startpost & Inschrijfbalie" },
-            new Tijdvak { Datum = new DateTime(2027, 6, 2), DagNaam = "Avond 1 (Woensdag 2 juni)", Tijdslot = "19:30 - 21:30", TaakOmschrijving = "Verkeersregelaar & Finish" },
-            new Tijdvak { Datum = new DateTime(2027, 6, 3), DagNaam = "Avond 2 (Donderdag 3 juni)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Startpost & Rustlocatie" },
-            new Tijdvak { Datum = new DateTime(2027, 6, 3), DagNaam = "Avond 2 (Donderdag 3 juni)", Tijdslot = "19:30 - 21:30", TaakOmschrijving = "Bezemwagen & Finish" },
-            new Tijdvak { Datum = new DateTime(2027, 6, 4), DagNaam = "Avond 3 (Vrijdag 4 juni)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Startpost & Verkeersregelaar" },
-            new Tijdvak { Datum = new DateTime(2027, 6, 4), DagNaam = "Avond 3 (Vrijdag 4 juni)", Tijdslot = "19:30 - 21:30", TaakOmschrijving = "Rustlocatie & Finish" },
-            new Tijdvak { Datum = new DateTime(2027, 6, 5), DagNaam = "Avond 4 (Zaterdag 5 juni - Intocht)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Begeleiding Intocht" },
-            new Tijdvak { Datum = new DateTime(2027, 6, 5), DagNaam = "Avond 4 (Zaterdag 5 juni - Intocht)", Tijdslot = "19:30 - 22:00", TaakOmschrijving = "Medaille-uitreiking & Afsluiting" }
+            new Tijdvak { EvenementId = actiefEvenementId, Datum = new DateTime(2026, 6, 2), DagNaam = "Avond 1 (Dinsdag 2 juni)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Startpost & Inschrijfbalie" },
+            new Tijdvak { EvenementId = actiefEvenementId, Datum = new DateTime(2026, 6, 2), DagNaam = "Avond 1 (Dinsdag 2 juni)", Tijdslot = "19:30 - 21:30", TaakOmschrijving = "Verkeersregelaar & Finish" },
+            new Tijdvak { EvenementId = actiefEvenementId, Datum = new DateTime(2026, 6, 3), DagNaam = "Avond 2 (Woensdag 3 juni)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Startpost & Rustlocatie" },
+            new Tijdvak { EvenementId = actiefEvenementId, Datum = new DateTime(2026, 6, 3), DagNaam = "Avond 2 (Woensdag 3 juni)", Tijdslot = "19:30 - 21:30", TaakOmschrijving = "Bezemwagen & Finish" },
+            new Tijdvak { EvenementId = actiefEvenementId, Datum = new DateTime(2026, 6, 4), DagNaam = "Avond 3 (Donderdag 4 juni)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Startpost & Verkeersregelaar" },
+            new Tijdvak { EvenementId = actiefEvenementId, Datum = new DateTime(2026, 6, 4), DagNaam = "Avond 3 (Donderdag 4 juni)", Tijdslot = "19:30 - 21:30", TaakOmschrijving = "Rustlocatie & Finish" },
+            new Tijdvak { EvenementId = actiefEvenementId, Datum = new DateTime(2026, 6, 5), DagNaam = "Avond 4 (Vrijdag 5 juni - Intocht)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Begeleiding Intocht" },
+            new Tijdvak { EvenementId = actiefEvenementId, Datum = new DateTime(2026, 6, 5), DagNaam = "Avond 4 (Vrijdag 5 juni - Intocht)", Tijdslot = "19:30 - 22:00", TaakOmschrijving = "Medaille-uitreiking & Afsluiting" }
         );
         db.SaveChanges();
     }
@@ -119,13 +123,88 @@ using (var scope = app.Services.CreateScope())
     if (!db.Routeposten.Any())
     {
         db.Routeposten.AddRange(
-            new Routepost { Naam = "Post 1: Kruising Koningskade / Korte Voorhout", LocatieOmschrijving = "Druk tram- en autokruispunt nabij start", IsGevaarlijkKruispunt = true },
-            new Routepost { Naam = "Post 2: Oversteek Zuid-Hollandlaan", LocatieOmschrijving = "Hoofdweg oversteek richting Haagse Bos", IsGevaarlijkKruispunt = true },
-            new Routepost { Naam = "Post 3: Kruising Benoordenhoutseweg", LocatieOmschrijving = "Tweebaansweg met fietspad", IsGevaarlijkKruispunt = true },
-            new Routepost { Naam = "Post 4: Oversteek Scheveningseweg", LocatieOmschrijving = "Trambaan en doorgaand verkeer", IsGevaarlijkKruispunt = true },
-            new Routepost { Naam = "Post 5: Finishgebied Malieveld", LocatieOmschrijving = "Begeleiding intocht en voetgangersstroom", IsGevaarlijkKruispunt = false }
+            new Routepost { EvenementId = actiefEvenementId, Naam = "Post 1: Kruising Koningskade / Korte Voorhout", LocatieOmschrijving = "Druk tram- en autokruispunt nabij start", IsGevaarlijkKruispunt = true },
+            new Routepost { EvenementId = actiefEvenementId, Naam = "Post 2: Oversteek Zuid-Hollandlaan", LocatieOmschrijving = "Hoofdweg oversteek richting Haagse Bos", IsGevaarlijkKruispunt = true },
+            new Routepost { EvenementId = actiefEvenementId, Naam = "Post 3: Kruising Benoordenhoutseweg", LocatieOmschrijving = "Tweebaansweg met fietspad", IsGevaarlijkKruispunt = true },
+            new Routepost { EvenementId = actiefEvenementId, Naam = "Post 4: Oversteek Scheveningseweg", LocatieOmschrijving = "Trambaan en doorgaand verkeer", IsGevaarlijkKruispunt = true },
+            new Routepost { EvenementId = actiefEvenementId, Naam = "Post 5: Finishgebied Malieveld", LocatieOmschrijving = "Begeleiding intocht en voetgangersstroom", IsGevaarlijkKruispunt = false }
         );
         db.SaveChanges();
+    }
+
+    if (actiefEvenement != null)
+    {
+        // Zorg dat alle bestaande tijdvakken, routeposten en certificaten gekoppeld zijn aan het actieve evenement
+        foreach (var tv in db.Tijdvakken.Where(t => t.EvenementId == null || t.EvenementId != actiefEvenement.Id))
+            tv.EvenementId = actiefEvenement.Id;
+
+        foreach (var rp in db.Routeposten.Where(r => r.EvenementId == null || r.EvenementId != actiefEvenement.Id))
+            rp.EvenementId = actiefEvenement.Id;
+
+        foreach (var cert in db.VerkeersregelaarCertificaten.Where(c => c.EvenementId == null || c.EvenementId != actiefEvenement.Id))
+            cert.EvenementId = actiefEvenement.Id;
+
+        db.SaveChanges();
+
+        // Zorg dat vrijwilligers met een certificaat ook in EvenementGebruikers voor dit evenement staan
+        var certGebruikerIds = db.VerkeersregelaarCertificaten
+            .Where(c => c.EvenementId == actiefEvenement.Id)
+            .Select(c => c.GebruikerId)
+            .Distinct()
+            .ToList();
+
+        foreach (var gId in certGebruikerIds)
+        {
+            bool alGekoppeld = db.EvenementGebruikers.Any(eg => eg.EvenementId == actiefEvenement.Id && eg.GebruikerId == gId);
+            if (!alGekoppeld)
+            {
+                db.EvenementGebruikers.Add(new EvenementGebruiker
+                {
+                    EvenementId = actiefEvenement.Id,
+                    GebruikerId = gId,
+                    Rol = "Vrijwilliger"
+                });
+            }
+        }
+        db.SaveChanges();
+
+        // Koppel vaste rollen aan het actieve evenement in de koppeltabel EvenementGebruikers
+        if (!db.EvenementGebruikers.Any())
+        {
+            var seedAccounts = new[]
+            {
+                new { Naam = "Tess Deelnemer", Email = "test@test.nl", Rol = "Deelnemer" },
+                new { Naam = "Piet Penningmeester", Email = "penningmeester@test.nl", Rol = "Penningmeester" },
+                new { Naam = "Rik Routebeheerder", Email = "route@test.nl", Rol = "Routebeheerder" },
+                new { Naam = "Bram Voorzitter", Email = "bestuur@test.nl", Rol = "Voorzitter" },
+                new { Naam = "Alex Beheerder", Email = "beheerder@test.nl", Rol = "Beheerder" }
+            };
+
+            foreach (var acc in seedAccounts)
+            {
+                var gebruiker = db.Gebruikers.FirstOrDefault(g => g.Email == acc.Email);
+                if (gebruiker == null)
+                {
+                    gebruiker = new Gebruiker
+                    {
+                        Naam = acc.Naam,
+                        Email = acc.Email,
+                        WachtwoordHash = Avond4Daagse.Services.PasswordService.Hash("Test1234!"),
+                        Rol = acc.Rol
+                    };
+                    db.Gebruikers.Add(gebruiker);
+                    db.SaveChanges();
+                }
+
+                db.EvenementGebruikers.Add(new EvenementGebruiker
+                {
+                    EvenementId = actiefEvenement.Id,
+                    GebruikerId = gebruiker.Id,
+                    Rol = acc.Rol
+                });
+            }
+            db.SaveChanges();
+        }
     }
 }
 

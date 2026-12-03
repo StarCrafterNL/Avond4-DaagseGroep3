@@ -57,6 +57,22 @@ namespace Avond4Daagse.Controllers
             _context.Gebruikers.Add(nieuweGebruiker);
             await _context.SaveChangesAsync();
 
+            // Koppel nieuwe deelnemer direct aan het actieve evenement
+            var actiefEvenement = await _context.Evenementen
+                .OrderByDescending(e => e.Id)
+                .FirstOrDefaultAsync();
+
+            if (actiefEvenement != null)
+            {
+                _context.EvenementGebruikers.Add(new EvenementGebruiker
+                {
+                    EvenementId = actiefEvenement.Id,
+                    GebruikerId = nieuweGebruiker.Id,
+                    Rol = nieuweGebruiker.Rol
+                });
+                await _context.SaveChangesAsync();
+            }
+
             return RedirectToAction("Login");
         }
 
@@ -76,7 +92,7 @@ namespace Avond4Daagse.Controllers
 
             string schoonEmail = email.Trim().ToLower();
 
-            // 1. Hardcoded testaccounts (werken altijd, ook zonder database-record)
+            // 1. Vaste testaccounts (koppelt aan het echte database-ID op basis van e-mail)
             var hardcodedAccounts = new List<Gebruiker>
             {
                 new Gebruiker { Id = 1, Naam = "Tess Deelnemer", Email = "test@test.nl", Rol = "Deelnemer" },
@@ -88,8 +104,12 @@ namespace Avond4Daagse.Controllers
             var hardcodedMatch = hardcodedAccounts.FirstOrDefault(a => a.Email == schoonEmail);
             if (hardcodedMatch != null && wachtwoord == "Test1234!")
             {
-                await SignInGebruikerAsync(hardcodedMatch);
-                return RedirectNaarRolPagina(hardcodedMatch.Rol);
+                var dbTestGebruiker = await _context.Gebruikers
+                    .FirstOrDefaultAsync(g => g.Email.ToLower() == schoonEmail);
+
+                var gebruikerOmInTeLoggen = dbTestGebruiker ?? hardcodedMatch;
+                await SignInGebruikerAsync(gebruikerOmInTeLoggen);
+                return RedirectNaarRolPagina(gebruikerOmInTeLoggen.Rol);
             }
 
             // 2. Reguliere controle in de SQL Server database
@@ -127,15 +147,21 @@ namespace Avond4Daagse.Controllers
             };
         }
 
-        private async Task SignInGebruikerAsync(Gebruiker gebruiker)
+        private async Task SignInGebruikerAsync(Gebruiker gebruiker, int? actiefEvenementId = null, string? actieveRol = null)
         {
+            string rolVoorClaim = (actieveRol ?? gebruiker.Rol).Trim();
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, gebruiker.Id.ToString()),
                 new Claim(ClaimTypes.Name, gebruiker.Naam),
                 new Claim(ClaimTypes.Email, gebruiker.Email),
-                new Claim(ClaimTypes.Role, gebruiker.Rol.Trim())
+                new Claim(ClaimTypes.Role, rolVoorClaim)
             };
+
+            if (actiefEvenementId.HasValue)
+            {
+                claims.Add(new Claim("ActiefEvenementId", actiefEvenementId.Value.ToString()));
+            }
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
             var principal = new ClaimsPrincipal(identity);
@@ -150,6 +176,23 @@ namespace Avond4Daagse.Controllers
                 CookieAuthenticationDefaults.AuthenticationScheme,
                 principal,
                 authProperties);
+        }
+
+        private async Task<int?> GetActiefEvenementIdVoorGebruikerAsync(int gebruikerId)
+        {
+            string? claimEvId = User.FindFirstValue("ActiefEvenementId");
+            if (int.TryParse(claimEvId, out int gekozenId))
+            {
+                bool heeftToegang = await _context.EvenementGebruikers
+                    .AnyAsync(eg => eg.GebruikerId == gebruikerId && eg.EvenementId == gekozenId);
+                if (heeftToegang) return gekozenId;
+            }
+
+            return await _context.EvenementGebruikers
+                .Where(eg => eg.GebruikerId == gebruikerId)
+                .OrderByDescending(eg => eg.GekoppeldOp)
+                .Select(eg => (int?)eg.EvenementId)
+                .FirstOrDefaultAsync();
         }
 
         [HttpPost]
@@ -170,11 +213,197 @@ namespace Avond4Daagse.Controllers
                     ingelogd = true,
                     naam = User.FindFirstValue(ClaimTypes.Name),
                     email = User.FindFirstValue(ClaimTypes.Email),
-                    rol = User.FindFirstValue(ClaimTypes.Role)
+                    rol = User.FindFirstValue(ClaimTypes.Role),
+                    actiefEvenementId = User.FindFirstValue("ActiefEvenementId"),
+                    actiefEvenementNaam = User.FindFirstValue("ActiefEvenementNaam")
                 });
             }
 
             return Ok(new { ingelogd = false });
+        }
+
+        // ============================================================
+        // MIJN PROFIEL & ZELF INSCHRIJVEN VOOR EVENEMENTEN
+        // ============================================================
+
+        [HttpGet("/api/profiel")]
+        public async Task<IActionResult> GetMijnProfiel()
+        {
+            if (User.Identity == null || !User.Identity.IsAuthenticated)
+            {
+                return Unauthorized(new { melding = "Je moet ingelogd zijn om je profiel te bekijken." });
+            }
+
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdStr, out int gebruikerId))
+            {
+                return BadRequest(new { melding = "Ongeldige gebruikerssessie." });
+            }
+
+            var gebruiker = await _context.Gebruikers.FindAsync(gebruikerId);
+            string naam = gebruiker?.Naam ?? User.FindFirstValue(ClaimTypes.Name) ?? "Onbekend";
+            string email = gebruiker?.Email ?? User.FindFirstValue(ClaimTypes.Email) ?? "";
+            string actieveRol = User.FindFirstValue(ClaimTypes.Role) ?? gebruiker?.Rol ?? "Deelnemer";
+
+            var alleEvenementen = await _context.Evenementen
+                .OrderBy(e => e.StartDatum)
+                .Select(e => new
+                {
+                    e.Id,
+                    e.Naam,
+                    e.Locatie,
+                    e.Organisatie,
+                    startDatum = e.StartDatum.ToString("dd-MM-yyyy"),
+                    eindDatum = e.EindDatum.ToString("dd-MM-yyyy")
+                })
+                .ToListAsync();
+
+            var mijnDeelnames = await _context.EvenementGebruikers
+                .Where(eg => eg.GebruikerId == gebruikerId)
+                .Include(eg => eg.Evenement)
+                .OrderByDescending(eg => eg.GekoppeldOp)
+                .Select(eg => new
+                {
+                    eg.Id,
+                    eg.EvenementId,
+                    evenementNaam = eg.Evenement != null ? eg.Evenement.Naam : "Onbekend evenement",
+                    locatie = eg.Evenement != null ? eg.Evenement.Locatie : "",
+                    startDatum = eg.Evenement != null ? eg.Evenement.StartDatum.ToString("dd-MM-yyyy") : "",
+                    eg.Rol,
+                    ingeschrevenOp = eg.GekoppeldOp.ToLocalTime().ToString("dd-MM-yyyy")
+                })
+                .ToListAsync();
+
+            return Ok(new
+            {
+                gebruikerId,
+                naam,
+                email,
+                hoofdRol = actieveRol,
+                alleEvenementen,
+                mijnDeelnames
+            });
+        }
+
+        [HttpPost("/api/profiel/inschrijven")]
+        public async Task<IActionResult> SchrijfInVoorEvenement([FromBody] ProfielInschrijfDto dto)
+        {
+            if (User.Identity == null || !User.Identity.IsAuthenticated)
+            {
+                return Unauthorized(new { melding = "Niet ingelogd." });
+            }
+
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdStr, out int gebruikerId))
+            {
+                return BadRequest(new { melding = "Ongeldige sessie." });
+            }
+
+            if (dto == null || dto.EvenementId <= 0 || string.IsNullOrWhiteSpace(dto.Rol))
+            {
+                return BadRequest(new { melding = "Kies een evenement en een rol." });
+            }
+
+            var toegestaneZelfRollen = new[] { "Deelnemer", "Vrijwilliger" };
+            string gekozenRol = dto.Rol.Trim();
+            if (!toegestaneZelfRollen.Contains(gekozenRol))
+            {
+                return BadRequest(new { melding = "Je kunt jezelf alleen inschrijven als Deelnemer of Vrijwilliger." });
+            }
+
+            bool evenementBestaat = await _context.Evenementen.AnyAsync(e => e.Id == dto.EvenementId);
+            if (!evenementBestaat)
+            {
+                return NotFound(new { melding = "Dit evenement bestaat niet." });
+            }
+
+            bool alIngeschreven = await _context.EvenementGebruikers
+                .AnyAsync(eg => eg.EvenementId == dto.EvenementId && eg.GebruikerId == gebruikerId && eg.Rol == gekozenRol);
+
+            if (alIngeschreven)
+            {
+                return BadRequest(new { melding = $"Je staat al ingeschreven als {gekozenRol} voor dit evenement." });
+            }
+
+            _context.EvenementGebruikers.Add(new EvenementGebruiker
+            {
+                EvenementId = dto.EvenementId,
+                GebruikerId = gebruikerId,
+                Rol = gekozenRol
+            });
+
+            await _context.SaveChangesAsync();
+            return Ok(new { succes = true, melding = $"Je bent succesvol aangemeld als {gekozenRol}!" });
+        }
+
+        [HttpPost("/api/profiel/kies-koppeling/{koppelingId}")]
+        public async Task<IActionResult> KiesActieveKoppeling(int koppelingId)
+        {
+            if (User.Identity == null || !User.Identity.IsAuthenticated)
+                return Unauthorized(new { melding = "Niet ingelogd." });
+
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdStr, out int gebruikerId))
+                return BadRequest();
+
+            var koppeling = await _context.EvenementGebruikers
+                .Include(eg => eg.Evenement)
+                .FirstOrDefaultAsync(eg => eg.Id == koppelingId && eg.GebruikerId == gebruikerId);
+
+            if (koppeling == null)
+                return StatusCode(403, new { melding = "Deze koppeling hoort niet bij jouw account." });
+
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, gebruikerId.ToString()),
+                new Claim(ClaimTypes.Name, User.FindFirstValue(ClaimTypes.Name) ?? ""),
+                new Claim(ClaimTypes.Email, User.FindFirstValue(ClaimTypes.Email) ?? ""),
+                new Claim(ClaimTypes.Role, koppeling.Rol.Trim()),
+                new Claim("ActiefEvenementId", koppeling.EvenementId.ToString()),
+                new Claim("ActiefEvenementNaam", koppeling.Evenement?.Naam ?? "")
+            };
+
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identity),
+                new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow.AddDays(30) });
+
+            return Ok(new
+            {
+                succes = true,
+                evenementId = koppeling.EvenementId,
+                evenementNaam = koppeling.Evenement?.Naam,
+                rol = koppeling.Rol.Trim(),
+                melding = $"Actief gezet op: {koppeling.Evenement?.Naam} als {koppeling.Rol.Trim()}"
+            });
+        }
+
+        [HttpDelete("/api/profiel/uitschrijven/{koppelingId}")]
+        public async Task<IActionResult> SchrijfUitVanEvenement(int koppelingId)
+        {
+            if (User.Identity == null || !User.Identity.IsAuthenticated)
+            {
+                return Unauthorized();
+            }
+
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdStr, out int gebruikerId))
+            {
+                return BadRequest();
+            }
+
+            var koppeling = await _context.EvenementGebruikers
+                .FirstOrDefaultAsync(eg => eg.Id == koppelingId && eg.GebruikerId == gebruikerId);
+
+            if (koppeling == null)
+            {
+                return NotFound(new { melding = "Inschrijving niet gevonden." });
+            }
+
+            _context.EvenementGebruikers.Remove(koppeling);
+            await _context.SaveChangesAsync();
+            return Ok(new { succes = true, melding = "Je bent uitgeschreven voor dit evenement." });
         }
 
         // ============================================================
@@ -217,7 +446,22 @@ namespace Avond4Daagse.Controllers
             _context.Gebruikers.Add(vrijwilliger);
             await _context.SaveChangesAsync();
 
-            await SignInGebruikerAsync(vrijwilliger);
+            var actiefEvenement = await _context.Evenementen
+                .OrderByDescending(e => e.Id)
+                .FirstOrDefaultAsync();
+
+            if (actiefEvenement != null)
+            {
+                _context.EvenementGebruikers.Add(new EvenementGebruiker
+                {
+                    EvenementId = actiefEvenement.Id,
+                    GebruikerId = vrijwilliger.Id,
+                    Rol = vrijwilliger.Rol
+                });
+                await _context.SaveChangesAsync();
+            }
+
+            await SignInGebruikerAsync(vrijwilliger, actiefEvenement?.Id, "Vrijwilliger");
             return Ok(new { succes = true, naam = vrijwilliger.Naam });
         }
 
@@ -235,7 +479,14 @@ namespace Avond4Daagse.Controllers
                 return BadRequest(new { melding = "Ongeldige gebruikerssessie." });
             }
 
+            int? evId = await GetActiefEvenementIdVoorGebruikerAsync(gebruikerId);
+            if (evId == null)
+            {
+                return BadRequest(new { melding = "Kies eerst een actieve Avond4daagse op je profielpagina." });
+            }
+
             var tijdvakken = await _context.Tijdvakken
+                .Where(t => t.EvenementId == evId)
                 .OrderBy(t => t.Datum)
                 .ThenBy(t => t.Id)
                 .ToListAsync();
@@ -277,19 +528,30 @@ namespace Avond4Daagse.Controllers
                 return BadRequest(new { melding = "Ongeldige gebruikerssessie." });
             }
 
+            int? evId = await GetActiefEvenementIdVoorGebruikerAsync(gebruikerId);
+            if (evId == null)
+            {
+                return BadRequest(new { melding = "Kies eerst een actieve Avond4daagse op je profielpagina." });
+            }
+
             if (dto == null || dto.GeselecteerdeTijdvakIds == null)
             {
                 return BadRequest(new { melding = "Ongeldige invoer ontvangen." });
             }
 
-            var geldigeTijdvakIds = await _context.Tijdvakken.Select(t => t.Id).ToListAsync();
+            var geldigeTijdvakIds = await _context.Tijdvakken
+                .Where(t => t.EvenementId == evId)
+                .Select(t => t.Id)
+                .ToListAsync();
+
             if (dto.GeselecteerdeTijdvakIds.Any(id => !geldigeTijdvakIds.Contains(id)))
             {
-                return BadRequest(new { melding = "Eén of meer geselecteerde tijdvakken zijn ongeldig." });
+                return BadRequest(new { melding = "Eén of meer geselecteerde tijdvakken behoren niet tot jouw gekozen Avond4daagse." });
             }
 
             var oudeKeuzes = await _context.VrijwilligerBeschikbaarheden
-                .Where(b => b.GebruikerId == gebruikerId)
+                .Include(b => b.Tijdvak)
+                .Where(b => b.GebruikerId == gebruikerId && b.Tijdvak != null && b.Tijdvak.EvenementId == evId)
                 .ToListAsync();
 
             _context.VrijwilligerBeschikbaarheden.RemoveRange(oudeKeuzes);
@@ -305,7 +567,7 @@ namespace Avond4Daagse.Controllers
             }
 
             await _context.SaveChangesAsync();
-            return Ok(new { succes = true, melding = "Je beschikbaarheid is succesvol opgeslagen!" });
+            return Ok(new { succes = true, melding = "Je beschikbaarheid voor deze Avond4daagse is succesvol opgeslagen!" });
         }
 
         // ============================================================
@@ -331,8 +593,10 @@ namespace Avond4Daagse.Controllers
                 return BadRequest(new { melding = "Ongeldige sessie." });
             }
 
+            int? evId = await GetActiefEvenementIdVoorGebruikerAsync(gebruikerId);
+
             var certificaat = await _context.VerkeersregelaarCertificaten
-                .Where(c => c.GebruikerId == gebruikerId)
+                .Where(c => c.GebruikerId == gebruikerId && c.EvenementId == evId)
                 .OrderByDescending(c => c.GeuploadOp)
                 .FirstOrDefaultAsync();
 
@@ -371,6 +635,12 @@ namespace Avond4Daagse.Controllers
                 return BadRequest(new { melding = "Ongeldige gebruikerssessie." });
             }
 
+            int? evId = await GetActiefEvenementIdVoorGebruikerAsync(gebruikerId);
+            if (evId == null)
+            {
+                return BadRequest(new { melding = "Kies eerst een actieve Avond4daagse op je profielpagina." });
+            }
+
             if (bestand == null || bestand.Length == 0)
             {
                 return BadRequest(new { melding = "Selecteer eerst een bestand om te uploaden." });
@@ -391,7 +661,6 @@ namespace Avond4Daagse.Controllers
                 return BadRequest(new { melding = "Ongeldig bestandsformaat. Alleen PDF, JPG en PNG zijn toegestaan." });
             }
 
-            // Controleer de echte bestandsinhoud (Magic Bytes) tegen spoofing
             using (var stream = bestand.OpenReadStream())
             {
                 byte[] header = new byte[4];
@@ -401,7 +670,7 @@ namespace Avond4Daagse.Controllers
                     return BadRequest(new { melding = "Het bestand is beschadigd of te klein." });
                 }
 
-                bool isPdf = header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46; // %PDF
+                bool isPdf = header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46;
                 bool isJpg = header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF;
                 bool isPng = header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47;
 
@@ -411,7 +680,6 @@ namespace Avond4Daagse.Controllers
                 }
             }
 
-            // Opslaan in afgeschermde App_Data map (NIET publiek bereikbaar via URL)
             string priveMap = Path.Combine(_env.ContentRootPath, "App_Data", "Certificaten");
             Directory.CreateDirectory(priveMap);
 
@@ -424,7 +692,7 @@ namespace Avond4Daagse.Controllers
             }
 
             var bestaand = await _context.VerkeersregelaarCertificaten
-                .FirstOrDefaultAsync(c => c.GebruikerId == gebruikerId);
+                .FirstOrDefaultAsync(c => c.GebruikerId == gebruikerId && c.EvenementId == evId);
 
             string veiligeOrigineleNaam = Path.GetFileName(bestand.FileName);
 
@@ -440,6 +708,7 @@ namespace Avond4Daagse.Controllers
             {
                 _context.VerkeersregelaarCertificaten.Add(new VerkeersregelaarCertificaat
                 {
+                    EvenementId = evId,
                     GebruikerId = gebruikerId,
                     OrigineleBestandsnaam = veiligeOrigineleNaam,
                     OpgeslagenBestandspad = veiligeNaam,
@@ -471,16 +740,19 @@ namespace Avond4Daagse.Controllers
                 return Unauthorized();
             }
 
-            // DOR & DOD: Alleen de Routebeheerder mag certificaten inzien
             if (!User.IsInRole("Routebeheerder"))
             {
                 return StatusCode(403, new { melding = "Geen toegang: alleen de routebeheerder mag certificaten inzien." });
             }
 
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int.TryParse(userIdStr, out int gebruikerId);
+            int? evId = await GetActiefEvenementIdVoorGebruikerAsync(gebruikerId);
+
             var certificaat = await _context.VerkeersregelaarCertificaten.FindAsync(id);
-            if (certificaat == null)
+            if (certificaat == null || certificaat.EvenementId != evId)
             {
-                return NotFound(new { melding = "Certificaat niet gevonden." });
+                return NotFound(new { melding = "Certificaat niet gevonden binnen jouw gekozen Avond4daagse." });
             }
 
             string veiligeBestandsnaam = Path.GetFileName(certificaat.OpgeslagenBestandspad);
@@ -520,12 +792,21 @@ namespace Avond4Daagse.Controllers
                 return StatusCode(403, new { melding = "Geen toegang tot de verkeersregelaarsplanning." });
             }
 
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int.TryParse(userIdStr, out int gebruikerId);
+            int? evId = await GetActiefEvenementIdVoorGebruikerAsync(gebruikerId);
+
+            if (evId == null)
+            {
+                return StatusCode(403, new { melding = "Kies eerst een actieve Avond4daagse op je profielpagina." });
+            }
+
             var alleCertificaten = await _context.VerkeersregelaarCertificaten
                 .Include(c => c.Gebruiker)
+                .Where(c => c.EvenementId == evId)
                 .OrderByDescending(c => c.GeuploadOp)
                 .ToListAsync();
 
-            // Privacy/DOR: Alleen routebeheerder ontvangt de ingediende certificaten
             var certificatenVoorResponse = isRoutebeheerder
                 ? alleCertificaten.Select(c => new
                 {
@@ -548,7 +829,8 @@ namespace Avond4Daagse.Controllers
                 .ToList();
 
             var beschikbaarheden = await _context.VrijwilligerBeschikbaarheden
-                .Where(b => goedgekeurdeIds.Contains(b.GebruikerId) && b.IsBeschikbaar)
+                .Include(b => b.Tijdvak)
+                .Where(b => goedgekeurdeIds.Contains(b.GebruikerId) && b.IsBeschikbaar && b.Tijdvak != null && b.Tijdvak.EvenementId == evId)
                 .ToListAsync();
 
             var goedgekeurdeRegelaars = alleCertificaten
@@ -567,16 +849,18 @@ namespace Avond4Daagse.Controllers
                 })
                 .ToList();
 
-            var routeposten = await _context.Routeposten.OrderBy(r => r.Id).ToListAsync();
+            var routeposten = await _context.Routeposten
+                .Where(r => r.EvenementId == evId)
+                .OrderBy(r => r.Id)
+                .ToListAsync();
 
-            // Alleen tijdvakken ophalen waarop minimaal 1 goedgekeurde verkeersregelaar beschikbaar is
             var beschikbareTijdvakIds = beschikbaarheden
                 .Select(b => b.TijdvakId)
                 .Distinct()
                 .ToList();
 
             var tijdvakken = await _context.Tijdvakken
-                .Where(t => beschikbareTijdvakIds.Contains(t.Id))
+                .Where(t => t.EvenementId == evId && beschikbareTijdvakIds.Contains(t.Id))
                 .OrderBy(t => t.Datum)
                 .ThenBy(t => t.Id)
                 .ToListAsync();
@@ -585,6 +869,7 @@ namespace Avond4Daagse.Controllers
                 .Include(p => p.Gebruiker)
                 .Include(p => p.Routepost)
                 .Include(p => p.Tijdvak)
+                .Where(p => p.Tijdvak != null && p.Tijdvak.EvenementId == evId)
                 .OrderBy(p => p.Tijdvak!.Datum)
                 .ThenBy(p => p.TijdvakId)
                 .ThenBy(p => p.RoutepostId)
@@ -619,7 +904,6 @@ namespace Avond4Daagse.Controllers
                 return Unauthorized(new { melding = "Niet ingelogd." });
             }
 
-            // Strikte DOR-check: Alleen Routebeheerder mag goedkeuren of afkeuren
             if (!User.IsInRole("Routebeheerder"))
             {
                 return StatusCode(403, new { melding = "Alleen een routebeheerder mag certificaten beoordelen." });
@@ -635,10 +919,14 @@ namespace Avond4Daagse.Controllers
                 return BadRequest(new { melding = "Geef een korte reden op bij het afkeuren van een certificaat." });
             }
 
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int.TryParse(userIdStr, out int gebruikerId);
+            int? evId = await GetActiefEvenementIdVoorGebruikerAsync(gebruikerId);
+
             var certificaat = await _context.VerkeersregelaarCertificaten.FindAsync(dto.CertificaatId);
-            if (certificaat == null)
+            if (certificaat == null || certificaat.EvenementId != evId)
             {
-                return NotFound(new { melding = "Certificaat niet gevonden." });
+                return NotFound(new { melding = "Certificaat niet gevonden binnen jouw gekozen Avond4daagse." });
             }
 
             certificaat.Status = dto.Status;
@@ -661,17 +949,45 @@ namespace Avond4Daagse.Controllers
                 return StatusCode(403, new { melding = "Alleen de routebeheerder mag verkeersregelaars inplannen." });
             }
 
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int.TryParse(userIdStr, out int routeBeheerderId);
+            int? evId = await GetActiefEvenementIdVoorGebruikerAsync(routeBeheerderId);
+
+            if (evId == null)
+            {
+                return StatusCode(403, new { melding = "Kies eerst een actieve Avond4daagse op je profielpagina." });
+            }
+
             if (dto == null || dto.GebruikerId <= 0 || dto.RoutepostId <= 0 || dto.TijdvakId <= 0)
             {
                 return BadRequest(new { melding = "Selecteer een verkeersregelaar, routepost en tijdvak." });
             }
 
+            bool postOk = await _context.Routeposten.AnyAsync(r => r.Id == dto.RoutepostId && r.EvenementId == evId);
+            if (!postOk)
+            {
+                return StatusCode(403, new { melding = "Deze routepost hoort niet bij jouw gekozen Avond4daagse." });
+            }
+
+            bool tijdvakOk = await _context.Tijdvakken.AnyAsync(t => t.Id == dto.TijdvakId && t.EvenementId == evId);
+            if (!tijdvakOk)
+            {
+                return StatusCode(403, new { melding = "Dit tijdvak hoort niet bij jouw gekozen Avond4daagse." });
+            }
+
+            bool vrijwilligerOk = await _context.EvenementGebruikers
+                .AnyAsync(eg => eg.GebruikerId == dto.GebruikerId && eg.EvenementId == evId);
+            if (!vrijwilligerOk)
+            {
+                return StatusCode(403, new { melding = "Deze vrijwilliger is nog niet aangemeld voor jouw gekozen Avond4daagse (laat hem dit doen via Mijn Profiel)." });
+            }
+
             bool isGecertificeerd = await _context.VerkeersregelaarCertificaten
-                .AnyAsync(c => c.GebruikerId == dto.GebruikerId && c.Status == "Goedgekeurd");
+                .AnyAsync(c => c.GebruikerId == dto.GebruikerId && c.EvenementId == evId && c.Status == "Goedgekeurd");
 
             if (!isGecertificeerd)
             {
-                return BadRequest(new { melding = "Deze vrijwilliger heeft nog geen goedgekeurd verkeersregelaar-certificaat." });
+                return BadRequest(new { melding = "Deze vrijwilliger heeft nog geen goedgekeurd verkeersregelaar-certificaat voor dit evenement." });
             }
 
             bool alIngeplandOpTijdvak = await _context.VerkeersregelaarInplanningen
@@ -680,13 +996,6 @@ namespace Avond4Daagse.Controllers
             if (alIngeplandOpTijdvak)
             {
                 return BadRequest(new { melding = "Dubbele boeking geblokkeerd: deze verkeersregelaar staat al ingepland op dit tijdvak." });
-            }
-
-            bool postBestaat = await _context.Routeposten.AnyAsync(r => r.Id == dto.RoutepostId);
-            bool tijdvakBestaat = await _context.Tijdvakken.AnyAsync(t => t.Id == dto.TijdvakId);
-            if (!postBestaat || !tijdvakBestaat)
-            {
-                return BadRequest(new { melding = "Ongeldige routepost of tijdvak geselecteerd." });
             }
 
             _context.VerkeersregelaarInplanningen.Add(new VerkeersregelaarInplanning
@@ -713,7 +1022,14 @@ namespace Avond4Daagse.Controllers
                 return StatusCode(403, new { melding = "Geen rechten om inplanning te verwijderen." });
             }
 
-            var item = await _context.VerkeersregelaarInplanningen.FindAsync(id);
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int.TryParse(userIdStr, out int routeBeheerderId);
+            int? evId = await GetActiefEvenementIdVoorGebruikerAsync(routeBeheerderId);
+
+            var item = await _context.VerkeersregelaarInplanningen
+                .Include(p => p.Tijdvak)
+                .FirstOrDefaultAsync(p => p.Id == id && p.Tijdvak != null && p.Tijdvak.EvenementId == evId);
+
             if (item == null) return NotFound();
 
             _context.VerkeersregelaarInplanningen.Remove(item);
@@ -755,6 +1071,12 @@ namespace Avond4Daagse.Controllers
             await SignInGebruikerAsync(testGebruiker);
             return Content($"Ingelogd met test-rol: {rol}");
         }
+    }
+
+    public class ProfielInschrijfDto
+    {
+        public int EvenementId { get; set; }
+        public string Rol { get; set; } = "Deelnemer";
     }
 
     public class VrijwilligerRegistratieDto

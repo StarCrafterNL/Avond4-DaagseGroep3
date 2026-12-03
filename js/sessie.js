@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Exacte rechten op basis van de rollen in de database
             const paginaRechten = {
+                "profiel.html": ["deelnemer", "vrijwilliger", "penningmeester", "routebeheerder", "voorzitter", "beheerder"],
                 "penningmeester.html": ["penningmeester", "voorzitter", "beheerder"],
                 "routebeheerder.html": ["routebeheerder", "voorzitter", "beheerder"],
                 "dashboard.html": ["voorzitter", "beheerder"],
@@ -52,22 +53,30 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                // 1 compacte hoofdknop per rol zodat de top-nav nooit te breed wordt
+                // compacte hoofdknop per rol zodat de top-nav nooit te breed wordt
                 const rolConfig = {
                     "vrijwilliger": [
-                        { tekst: "Vrijwilligers", url: "/clientapp/src/pages/vrijwilligersportaal.html" }
+                        { tekst: "Vrijwilligers", url: "/clientapp/src/pages/vrijwilligersportaal.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
+                    ],
+                    "deelnemer": [
+                        { tekst: "Mijn Profiel", url: "/clientapp/src/pages/profiel.html" },
                     ],
                     "routebeheerder": [
-                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" }
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "penningmeester": [
-                        { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" }
+                        { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "voorzitter": [
-                        { tekst: "Dashboard", url: "/clientapp/src/pages/Dashboard.html" }
+                        { tekst: "Dashboard", url: "/clientapp/src/pages/Dashboard.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "beheerder": [
-                        { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" }
+                        { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ]
                 };
 
