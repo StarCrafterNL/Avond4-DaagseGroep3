@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gebruikers &amp; Rollen (RBAC) | Avond4daagse</title>
+  <link rel="stylesheet" href="../../../css/info-pages.css">
+  <link rel="stylesheet" href="../../../css/site-nav.css">
+  <script src="mobile-nav.js" defer></script>
+</head>
+<body class="info-page finance-page">
+
+  <header class="site-header">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
+      <div class="nav-top">
+        <a href="../../../index.html" class="logo">Avond4daagse</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
+      </div>
+      <ul class="nav-links" id="main-menu">
+        <li><a href="dashboard.html">Beheer Dashboard</a></li>
+        <li><a href="gebruikersbeheer.html" class="active" aria-current="page">Gebruikers &amp; Rollen</a></li>
+        <li><a href="draaiboek.html">Draaiboek</a></li>
+        <li><a href="penningmeester.html">Financiën</a></li>
+        <li><a href="routebeheerder.html">Routebeheer</a></li>
+        <li><a href="inlogpagina.html">Login</a></li>
+        <li><a href="../../../index.html">Home</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="finance-container">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Bestuurslid / Hoofdbeheerder · Role-Based Access Control</p>
+        <h1>Gebruikers &amp; Rollen</h1>
+        <p class="subheading">Wijs rollen toe aan bestuursleden, vrijwilligers en deelnemers en beheer toegangsrechten.</p>
+      </div>
+      <div class="heading-actions">
+        <button type="button" class="btn btn-primary" id="newUserBtn">+ Gebruiker toevoegen</button>
+      </div>
+    </div>
+
+    <!-- Snelkoppelingen naar alle modules (Overkoepelende rechten) -->
+    <section class="overview-grid" aria-label="Snelkoppelingen beheer">
+      <article class="card balance-card">
+        <h2>Actieve accounts</h2>
+        <p class="balance-amount" id="userCount">4</p>
+        <p class="small-muted">Gekoppeld aan RBAC-rechtenmatrix</p>
+      </article>
+      <article class="card event-card">
+        <h2>Overkoepelende modules</h2>
+        <p class="small-muted" style="margin-bottom: 0.75rem;">Als Hoofdbeheerder heb je toegang tot alle organisatieonderdelen:</p>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <a href="dashboard.html" class="btn btn-secondary" style="text-decoration:none;">Evenementen</a>
+          <a href="draaiboek.html" class="btn btn-secondary" style="text-decoration:none;">Draaiboek</a>
+          <a href="penningmeester.html" class="btn btn-secondary" style="text-decoration:none;">Financiën</a>
+          <a href="routebeheerder.html" class="btn btn-secondary" style="text-decoration:none;">Routes</a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Gebruikers tabel -->
+    <section class="card transactions-card">
+      <div class="section-heading">
+        <div>
+          <h2>Gebruikersaccounts</h2>
+          <p>Wijzig direct de rol van een gebruiker om rechten aan te passen.</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Naam</th>
+              <th scope="col">E-mailadres</th>
+              <th scope="col">Toegewezen rol</th>
+              <th scope="col">Toegangsrechten</th>
+              <th scope="col">Actie</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dialog: Gebruiker toevoegen -->
+  <dialog id="userDialog" class="transaction-dialog" aria-labelledby="userDialogTitle">
+    <form id="userForm" class="dialog-form">
+      <div class="dialog-heading">
+        <h2 id="userDialogTitle">Nieuw account aanmaken</h2>
+        <button type="button" class="close-btn" id="closeUserDialog" aria-label="Sluiten">×</button>
+      </div>
+      <div class="form-grid">
+        <label class="field full">Volledige naam
+          <input type="text" id="userName" placeholder="Bijv. Sanne de Vries" required>
+        </label>
+        <label class="field full">E-mailadres
+          <input type="email" id="userEmail" placeholder="sanne@avond4daagse.nl" required>
+        </label>
+        <label class="field full">Rol toewijzen
+          <select id="userRole" required>
+            <option value="Deelnemer">Deelnemer (Inschrijven &amp; routes bekijken)</option>
+            <option value="Routebeheerder">Routebeheerder (Routes &amp; veiligheid beheren)</option>
+            <option value="Penningmeester">Penningmeester (Financiën, transacties &amp; export)</option>
+            <option value="Hoofdbeheerder">Hoofdbeheerder / Bestuurslid (Volledige toegang)</option>
+          </select>
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="cancelUserBtn">Annuleren</button>
+        <button type="submit" class="btn btn-primary">Opslaan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    // Mobiel menu staat in mobile-nav.js
+
+    const RBAC_DESCRIPTIONS = {
+      "Deelnemer": "Publieke pagina's & eigen inschrijving",
+      "Routebeheerder": "Routes, rustlocaties & veiligheid (geen persoons-/betaaldata)",
+      "Penningmeester": "Transacties, facturen & omzetrapportages",
+      "Hoofdbeheerder": "Volledig beheer: evenementen, draaiboek, rollen & modules"
+    };
+
+    const USERS_KEY = "a4d_rbac_users";
+    let users = JSON.parse(localStorage.getItem(USERS_KEY)) || [
+      { id: 1, name: "Tess Deelnemer", email: "test@test.nl", role: "Deelnemer" },
+      { id: 2, name: "Piet Penningmeester", email: "penningmeester@test.nl", role: "Penningmeester" },
+      { id: 3, name: "Rik Routebeheerder", email: "route@test.nl", role: "Routebeheerder" },
+      { id: 4, name: "Bram Bestuurslid", email: "bestuur@test.nl", role: "Hoofdbeheerder" }
+    ];
+
+    const usersBody = document.getElementById("usersBody");
+    const userCount = document.getElementById("userCount");
+
+    function saveAndRenderUsers() {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      userCount.textContent = users.length;
+
+      usersBody.innerHTML = users.map(u => `
+        <tr>
+          <td><strong>${u.name}</strong></td>
+          <td>${u.email}</td>
+          <td>
+            <select onchange="changeUserRole(${u.id}, this.value)" aria-label="Rol van ${u.name}">
+              <option value="Deelnemer" ${u.role === "Deelnemer" ? "selected" : ""}>Deelnemer</option>
+              <option value="Routebeheerder" ${u.role === "Routebeheerder" ? "selected" : ""}>Routebeheerder</option>
+              <option value="Penningmeester" ${u.role === "Penningmeester" ? "selected" : ""}>Penningmeester</option>
+              <option value="Hoofdbeheerder" ${u.role === "Hoofdbeheerder" ? "selected" : ""}>Hoofdbeheerder</option>
+            </select>
+          </td>
+          <td class="small-muted">${RBAC_DESCRIPTIONS[u.role] || ""}</td>
+          <td>
+            <button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.85rem; color: #b91c1c;" onclick="removeUser(${u.id})">Verwijderen</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    window.changeUserRole = function(id, newRole) {
+      const user = users.find(u => u.id === id);
+      if (user) {
+        user.role = newRole;
+        saveAndRenderUsers();
+      }
+    };
+
+    window.removeUser = function(id) {
+      users = users.filter(u => u.id !== id);
+      saveAndRenderUsers();
+    };
+
+    const userDialog = document.getElementById("userDialog");
+    document.getElementById("newUserBtn").addEventListener("click", () => {
+      document.getElementById("userForm").reset();
+      userDialog.showModal();
+    });
+    document.getElementById("closeUserDialog").addEventListener("click", () => userDialog.close());
+    document.getElementById("cancelUserBtn").addEventListener("click", () => userDialog.close());
+
+    document.getElementById("userForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      users.push({
+        id: Date.now(),
+        name: document.getElementById("userName").value.trim(),
+        email: document.getElementById("userEmail").value.trim(),
+        role: document.getElementById("userRole").value
+      });
+      userDialog.close();
+      saveAndRenderUsers();
+    });
+
+    saveAndRenderUsers();
+  </script>
+
+  <script src="/js/sessie.js"></script>
+</body>
+</html>
