@@ -633,15 +633,6 @@ body.info-page {
   line-height: 1.65;
 }
 
-.info-page .logo {
-  color: #fff;
-  text-decoration: none;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: 0.1px;
-  white-space: nowrap;
-}
-
 .info-page a {
   color: #2f704a;
 }
@@ -655,90 +646,7 @@ body.info-page {
   outline-offset: 3px;
 }
 
-/* Navigatie */
-.info-page .site-header {
-  background: #2e6746;
-  color: #fff;
-}
-
-.info-page .nav {
-  max-width: 1120px;
-  min-height: 66px;
-  margin: 0 auto;
-  padding: 0 36px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 28px;
-}
-
-.info-page .logo {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: 0.1px;
-  white-space: nowrap;
-}
-
-.info-page .nav-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.info-page .nav-toggle {
-  display: none !important;
-  background: transparent;
-  border: 2px solid #ffffff;
-  border-radius: 6px;
-  color: #ffffff;
-  font-size: 20px;
-  line-height: 1;
-  padding: 5px 9px;
-  cursor: pointer;
-}
-
-.info-page .nav-toggle:focus-visible {
-  outline: 3px solid #85b69a;
-  outline-offset: 3px;
-}
-
-.info-page .main-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 24px;
-}
-
-.info-page .main-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  position: relative;
-  color: #f9fffb;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 400;
-  white-space: nowrap;
-}
-
-.info-page .main-nav a:hover {
-  color: #fff;
-}
-
-.info-page .main-nav a[aria-current=page] {
-  font-weight: 700;
-}
-
-.info-page .main-nav a[aria-current=page]::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 1px;
-  height: 3px;
-  background: #fff;
-}
-
+/* De header en navigatie staan in site-nav.css */
 /* Reglement en privacy */
 .info-page .page-layout {
   width: min(100%, 1120px);
@@ -898,14 +806,6 @@ body.info-page {
 
 /* Voor kleinere schermen */
 @media (max-width: 880px) {
-  .info-page .nav {
-    padding: 12px 24px;
-    flex-wrap: wrap;
-    gap: 8px 24px;
-  }
-  .info-page .main-nav {
-    gap: 16px;
-  }
   .info-page .page-layout {
     padding: 26px 24px 50px;
     gap: 24px;
@@ -919,19 +819,6 @@ body.info-page {
   }
 }
 @media (max-width: 600px) {
-  .info-page .nav {
-    padding: 14px 18px;
-  }
-  .info-page .logo {
-    font-size: 21px;
-  }
-  .info-page .main-nav {
-    gap: 7px 16px;
-  }
-  .info-page .main-nav a {
-    min-height: 36px;
-    font-size: 13px;
-  }
   .info-page .page-layout {
     grid-template-columns: 1fr;
     padding: 24px 16px 36px;
@@ -1437,11 +1324,6 @@ body.info-page {
     flex: 1;
   }
 }
-.finance-page .logo {
-  color: #fff;
-  text-decoration: none;
-}
-
 .finance-page th,
 .finance-page td {
   border: 0;
@@ -1466,38 +1348,186 @@ body.info-page {
     padding: 24px 16px 36px;
   }
 }
-@media (max-width: 420px) {
-  .info-page .nav {
-    padding: 14px 18px;
+/*
+   NAVIGATIE - gedeeld door alle pagina's
+
+   Opbouw van de HTML:
+
+   header.site-header
+     nav.main-nav
+       div.nav-top   (logo + menuknop)
+       ul.nav-links  (de links, id="main-menu")
+
+   Wordt geïmporteerd in main.scss (routes, handboek, draaiboek) en
+   in site-nav.scss (los bestand voor pagina's zonder main.css).
+
+   Altijd als laatste importeren, zodat deze regels voorgaan op
+   algemene regels zoals ".info-page a".
+
+   Het openen/sluiten op mobiel gebeurt in mobile-nav.js.
+*/
+.site-header,
+.site-header * {
+  box-sizing: border-box;
+}
+
+.site-header {
+  width: 100%;
+  background-color: #2f6b45;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.4;
+}
+
+.site-header .main-nav {
+  width: 100%;
+  max-width: 1200px;
+  min-height: 75px;
+  margin: 0 auto;
+  padding: 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.site-header .nav-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Logo */
+.site-header .logo {
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.site-header .logo:focus-visible {
+  outline: 3px solid #f4c95d;
+  outline-offset: 4px;
+}
+
+/* Links */
+.site-header .nav-links {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-header .nav-links li {
+  margin: 0;
+  padding: 0;
+}
+
+.site-header .nav-links a {
+  display: inline-block;
+  padding: 9px 0;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.site-header .nav-links a:hover {
+  color: #ffffff;
+  opacity: 0.8;
+}
+
+.site-header .nav-links a:focus-visible {
+  outline: 3px solid #f4c95d;
+  outline-offset: 3px;
+}
+
+/* Actieve pagina */
+.site-header .nav-links a.active,
+.site-header .nav-links a[aria-current=page] {
+  border-bottom: 3px solid #ffffff;
+}
+
+/* Menuknop, alleen zichtbaar op kleine schermen */
+.site-header .nav-toggle {
+  display: none;
+  background: transparent;
+  border: 2px solid #ffffff;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 22px;
+  line-height: 1;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.site-header .nav-toggle:focus-visible {
+  outline: 3px solid #f4c95d;
+  outline-offset: 3px;
+}
+
+/* Tablet / kleine laptop */
+@media (max-width: 900px) {
+  .site-header .main-nav {
+    padding: 0 22px;
+  }
+  .site-header .nav-links {
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+/* Mobiel: logo boven, links eronder */
+@media (max-width: 700px) {
+  .site-header .main-nav {
+    padding: 20px;
     flex-direction: column;
     align-items: flex-start;
+    gap: 20px;
+  }
+  .site-header .nav-links {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 12px 20px;
+  }
+}
+/* Kleine telefoon: links ingeklapt achter de menuknop */
+@media (max-width: 420px) {
+  .site-header .main-nav {
+    padding: 15px 20px;
     gap: 0;
   }
-  .info-page .nav-top {
+  .site-header .nav-top {
     width: 100%;
   }
-  .info-page .nav-toggle {
-    display: inline-flex !important;
+  .site-header .nav-toggle {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
   }
-  .info-page .main-nav {
+  .site-header .nav-links {
     display: none;
     width: 100%;
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-    margin-top: 14px;
-    padding-top: 10px;
+    margin-top: 15px;
+    padding-top: 12px;
     border-top: 1px solid rgba(255, 255, 255, 0.25);
   }
-  .info-page .main-nav.open {
+  .site-header .nav-links.open {
     display: flex;
   }
-  .info-page .main-nav a {
+  .site-header .nav-links li {
     width: 100%;
-    min-height: 38px;
-    padding: 6px 0;
+  }
+  .site-header .nav-links a {
+    display: block;
+    width: 100%;
+    padding: 10px 0;
   }
 }
 .main-content {

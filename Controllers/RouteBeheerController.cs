@@ -39,11 +39,11 @@ namespace Avond4Daagse.Controllers
         public List<int> DagIds { get; set; } = new();
     }
 
-    // Routebeheer (US: route toevoegen en bewerken). Alleen de rol Routebeheerder;
-    // zonder die rol geeft elk verzoek een 403 (niet ingelogd: 401).
+    // Routebeheer (US: route toevoegen en bewerken). Routebeheerder, en het bestuur (Voorzitter, Beheerder)
+    // dat ook de verkeersregelaarsplanning op dezelfde pagina beheert; zonder die rollen volgt een 403 (niet ingelogd: 401).
     [ApiController]
     [Route("api/routes")]
-    [Authorize(Roles = "Routebeheerder")]
+    [Authorize(Roles = "Routebeheerder,Voorzitter,Beheerder")]
     public class RouteBeheerController : ControllerBase
     {
         private const long MaxPdfBytes = 10 * 1024 * 1024; // 10 MB (NFR-03)

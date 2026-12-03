@@ -291,6 +291,44 @@
   <script>
     // Mobiel menu staat in mobile-nav.js; de routes (toevoegen, bewerken, overzicht) in routebeheerder.js
 
+    // Hulpfuncties: tekst van gebruikers altijd via textContent, nooit als HTML,
+    // zodat een naam als "<img onerror=...>" niet wordt uitgevoerd (XSS).
+    function maakEl(tag, tekst, className) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (tekst !== undefined) el.textContent = tekst;
+      return el;
+    }
+
+    function maakCel(...inhoud) {
+      const cel = document.createElement("td");
+      cel.append(...inhoud);
+      return cel;
+    }
+
+    function maakKnop(tekst, className, stijl, bijKlik) {
+      const knop = maakEl("button", tekst, className);
+      knop.type = "button";
+      knop.style.cssText = stijl;
+      knop.addEventListener("click", bijKlik);
+      return knop;
+    }
+
+    // één rij over de hele breedte, bijv. "Nog geen certificaten ingediend."
+    function legeRij(tekst, kolommen) {
+      const cel = maakCel(tekst);
+      cel.colSpan = kolommen;
+      cel.className = "small-muted";
+      const rij = document.createElement("tr");
+      rij.append(cel);
+      return rij;
+    }
+
+    // new Option() zet de tekst ook als gewone tekst neer
+    function vulKeuzelijst(select, eersteOptie, items, waarde, tekst) {
+      select.replaceChildren(new Option(eersteOptie, ""), ...items.map(item => new Option(tekst(item), waarde(item))));
+    }
+
     // Rustlocaties & veiligheid: voorbeelddata in localStorage
     const SAFETY_KEY = "a4d_safety_data";
 
@@ -308,23 +346,23 @@
     }
 
     function renderSafety() {
-      safetyBody.innerHTML = safetyItems.map(s => `
-        <tr>
-          <td><strong>${s.type}</strong></td>
-          <td>${s.location}</td>
-          <td>${s.distance}</td>
-          <td>${s.note}</td>
-          <td>
-            <button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.85rem; color: #b91c1c;" onclick="deleteSafety(${s.id})">Verwijderen</button>
-          </td>
-        </tr>
-      `).join("");
+      safetyBody.replaceChildren(...safetyItems.map(s => {
+        const rij = document.createElement("tr");
+        rij.append(
+          maakCel(maakEl("strong", s.type)),
+          maakCel(s.location),
+          maakCel(s.distance),
+          maakCel(s.note),
+          maakCel(maakKnop("Verwijderen", "btn btn-secondary", "padding: 4px 8px; font-size: 0.85rem; color: #b91c1c;", () => deleteSafety(s.id)))
+        );
+        return rij;
+      }));
     }
 
-    window.deleteSafety = function(id) {
+    function deleteSafety(id) {
       safetyItems = safetyItems.filter(s => s.id !== id);
       saveAndRender();
-    };
+    }
 
     // Safety dialog events
     const safetyDialog = document.getElementById("safetyDialog");
@@ -355,70 +393,86 @@
     // ============================================================
     let planningData = { certificaten: [], goedgekeurdeRegelaars: [], tijdvakken: [], routeposten: [], planning: [] };
 
+    function maakCertificaatRij(c) {
+      const badgeBg = c.status === "Goedgekeurd" ? "#dcfce7" : (c.status === "Afgekeurd" ? "#fee2e2" : "#fef9c3");
+      const badgeColor = c.status === "Goedgekeurd" ? "#166534" : (c.status === "Afgekeurd" ? "#991b1b" : "#854d0e");
+
+      const bestand = maakEl("a", "📄 " + c.origineleBestandsnaam);
+      bestand.href = c.downloadUrl;
+      bestand.target = "_blank";
+      bestand.rel = "noopener";
+
+      const badge = maakEl("span", c.status);
+      badge.style.cssText = `padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; background: ${badgeBg}; color: ${badgeColor};`;
+      const statusCel = maakCel(badge);
+      if (c.afkeurReden) {
+        const reden = maakEl("div", "Reden: " + c.afkeurReden, "small-muted");
+        reden.style.cssText = "color: #b91c1c; margin-top: 0.3rem;";
+        statusCel.append(reden);
+      }
+
+      const beoordeling = maakCel(
+        maakKnop("✓ Goedkeuren", "btn btn-primary", "padding: 4px 10px; font-size: 0.85rem;", () => beoordeelCertificaat(c.id, "Goedgekeurd")),
+        maakKnop("✕ Afkeuren", "btn btn-secondary", "padding: 4px 10px; font-size: 0.85rem;", () => beoordeelCertificaat(c.id, "Afgekeurd"))
+      );
+      beoordeling.style.cssText = "display: flex; gap: 0.5rem; flex-wrap: wrap;";
+
+      const rij = document.createElement("tr");
+      rij.append(
+        maakCel(maakEl("strong", c.vrijwilligerNaam), document.createElement("br"), maakEl("span", c.vrijwilligerEmail, "small-muted")),
+        maakCel(bestand),
+        maakCel(c.geuploadOp),
+        statusCel,
+        beoordeling
+      );
+      return rij;
+    }
+
+    function maakPlanningRij(p) {
+      const rij = document.createElement("tr");
+      rij.append(
+        maakCel(maakEl("strong", p.dagNaam)),
+        maakCel(p.tijdslot),
+        maakCel(p.routepostNaam),
+        maakCel(maakEl("strong", p.regelaarNaam)),
+        maakCel(maakKnop("Verwijderen", "btn btn-secondary", "padding: 4px 8px; font-size: 0.85rem; color: #b91c1c;", () => verwijderPlanning(p.id)))
+      );
+      return rij;
+    }
+
     async function laadVerkeersregelaarsPlanning() {
       const res = await fetch("/api/planning/overzicht");
       if (!res.ok) return;
 
       planningData = await res.json();
 
-      // 1. Vul tabel met ingediende certificaten (beveiligde backend-link + statusbadges + afkeuringsreden)
-      const certBody = document.getElementById("certVerifyBody");
-      certBody.innerHTML = planningData.certificaten.length === 0
-        ? `<tr><td colspan="5" class="small-muted">Nog geen certificaten ingediend.</td></tr>`
-        : planningData.certificaten.map(c => {
-          const badgeBg = c.status === "Goedgekeurd" ? "#dcfce7" : (c.status === "Afgekeurd" ? "#fee2e2" : "#fef9c3");
-          const badgeColor = c.status === "Goedgekeurd" ? "#166534" : (c.status === "Afgekeurd" ? "#991b1b" : "#854d0e");
-          return `
-            <tr>
-              <td><strong>${c.vrijwilligerNaam}</strong><br><span class="small-muted">${c.vrijwilligerEmail}</span></td>
-              <td><a href="${c.downloadUrl}" target="_blank" rel="noopener">📄 ${c.origineleBestandsnaam}</a></td>
-              <td>${c.geuploadOp}</td>
-              <td>
-                <span style="padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; background: ${badgeBg}; color: ${badgeColor};">
-                  ${c.status}
-                </span>
-                ${c.afkeurReden ? `<div class="small-muted" style="color: #b91c1c; margin-top: 0.3rem;">Reden: ${c.afkeurReden}</div>` : ""}
-              </td>
-              <td style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                <button type="button" class="btn btn-primary" style="padding: 4px 10px; font-size: 0.85rem;" onclick="beoordeelCertificaat(${c.id}, 'Goedgekeurd')">✓ Goedkeuren</button>
-                <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.85rem;" onclick="beoordeelCertificaat(${c.id}, 'Afgekeurd')">✕ Afkeuren</button>
-              </td>
-            </tr>
-          `;
-        }).join("");
+      // 1. Tabel met ingediende certificaten (beveiligde backend-link + statusbadges + afkeuringsreden)
+      document.getElementById("certVerifyBody").replaceChildren(...(planningData.certificaten.length === 0
+        ? [legeRij("Nog geen certificaten ingediend.", 5)]
+        : planningData.certificaten.map(maakCertificaatRij)));
 
-      // 2. Vul dropdown met alleen GOEDGEKEURDE verkeersregelaars
-      const regSelect = document.getElementById("selectRegelaar");
-      regSelect.innerHTML = `<option value="">-- Kies verkeersregelaar (${planningData.goedgekeurdeRegelaars.length} beschikbaar) --</option>` +
-        planningData.goedgekeurdeRegelaars.map(r =>
-          `<option value="${r.gebruikerId}">${r.naam} (${r.beschikbareTijdvakIds.length} tijdvakken beschikbaar)</option>`
-        ).join("");
+      // 2. Dropdown met alleen GOEDGEKEURDE verkeersregelaars
+      vulKeuzelijst(
+        document.getElementById("selectRegelaar"),
+        `-- Kies verkeersregelaar (${planningData.goedgekeurdeRegelaars.length} beschikbaar) --`,
+        planningData.goedgekeurdeRegelaars,
+        r => r.gebruikerId,
+        r => `${r.naam} (${r.beschikbareTijdvakIds.length} tijdvakken beschikbaar)`
+      );
 
-      // 3. Vul tijdvakken en routeposten
-      const tvSelect = document.getElementById("selectTijdvak");
-      tvSelect.innerHTML = `<option value="">-- Kies tijdvak --</option>` +
-        planningData.tijdvakken.map(t => `<option value="${t.id}">${t.dagNaam} · ${t.tijdslot}</option>`).join("");
+      // 3. Tijdvakken en routeposten
+      vulKeuzelijst(document.getElementById("selectTijdvak"), "-- Kies tijdvak --",
+        planningData.tijdvakken, t => t.id, t => `${t.dagNaam} · ${t.tijdslot}`);
+      vulKeuzelijst(document.getElementById("selectRoutepost"), "-- Kies routepost --",
+        planningData.routeposten, p => p.id, p => p.naam);
 
-      const postSelect = document.getElementById("selectRoutepost");
-      postSelect.innerHTML = `<option value="">-- Kies routepost --</option>` +
-        planningData.routeposten.map(p => `<option value="${p.id}">${p.naam}</option>`).join("");
-
-      // 4. Toon gemaakte planning
-      const planBody = document.getElementById("planningTableBody");
-      planBody.innerHTML = planningData.planning.length === 0
-        ? `<tr><td colspan="5" class="small-muted">Nog geen verkeersregelaars ingepland.</td></tr>`
-        : planningData.planning.map(p => `
-          <tr>
-            <td><strong>${p.dagNaam}</strong></td>
-            <td>${p.tijdslot}</td>
-            <td>${p.routepostNaam}</td>
-            <td><strong>${p.regelaarNaam}</strong></td>
-            <td><button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.85rem; color: #b91c1c;" onclick="verwijderPlanning(${p.id})">Verwijderen</button></td>
-          </tr>
-        `).join("");
+      // 4. Gemaakte planning
+      document.getElementById("planningTableBody").replaceChildren(...(planningData.planning.length === 0
+        ? [legeRij("Nog geen verkeersregelaars ingepland.", 5)]
+        : planningData.planning.map(maakPlanningRij)));
     }
 
-    window.beoordeelCertificaat = async function(certificaatId, status) {
+    async function beoordeelCertificaat(certificaatId, status) {
       let afkeurReden = null;
       if (status === "Afgekeurd") {
         afkeurReden = prompt("Geef een korte reden voor afkeuring (bijv. 'Certificaat verlopen' of 'Onleesbaar'):");
@@ -440,7 +494,7 @@
         const err = await res.json();
         alert(err.melding || "Beoordelen mislukt.");
       }
-    };
+    }
 
     document.getElementById("assignRegelaarForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -474,10 +528,10 @@
       }
     });
 
-    window.verwijderPlanning = async function(id) {
+    async function verwijderPlanning(id) {
       const res = await fetch(`/api/planning/inplannen/${id}`, { method: "DELETE" });
       if (res.ok) laadVerkeersregelaarsPlanning();
-    };
+    }
 
     document.addEventListener("DOMContentLoaded", laadVerkeersregelaarsPlanning);
   </script>

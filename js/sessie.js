@@ -18,8 +18,8 @@ document.addEventListener("DOMContentLoaded", function () {
             // Exacte rechten op basis van de rollen in de database
             const paginaRechten = {
                 "penningmeester.html": ["penningmeester", "voorzitter", "beheerder"],
-                // alleen routebeheerder: gelijk aan RouteBeheerController en het inzien van certificaten (US 8.4)
-                "routebeheerder.html": ["routebeheerder"],
+                // gelijk aan RouteBeheerController; certificaten openen blijft alleen voor de routebeheerder (US 8.4, in de backend)
+                "routebeheerder.html": ["routebeheerder", "voorzitter", "beheerder"],
                 "dashboard.html": ["voorzitter", "beheerder"],
                 "draaiboek.html": ["voorzitter", "beheerder", "routebeheerder"],
                 "gebruikersbeheer.html": ["voorzitter", "beheerder"],
