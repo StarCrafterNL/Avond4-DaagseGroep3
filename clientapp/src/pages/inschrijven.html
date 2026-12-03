@@ -9,12 +9,14 @@
 
     <link rel="stylesheet" href="../../../css/style.css">
     <link rel="stylesheet" href="../../../css/inschrijven.css">
+    <link rel="stylesheet" href="../../../css/site-nav.css">
+    <script src="mobile-nav.js" defer></script>
 </head>
 
 <body>
 
 <header class="site-header">
-    <nav class="main-nav">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
         <div class="nav-top">
             <a href="../../../index.html" class="logo">
                 Avond4daagse
@@ -23,6 +25,7 @@
             <button type="button"
                     class="nav-toggle"
                     aria-expanded="false"
+                    aria-controls="main-menu"
                     aria-label="Menu openen">
                 ☰
             </button>
@@ -36,7 +39,7 @@
             <option value="5">Delft</option>
         </select>
 
-        <ul class="nav-links">
+        <ul class="nav-links" id="main-menu">
             <li><a href="../../../index.html">Home</a></li>
             <li><a href="routes.html">Routes</a></li>
             <li><a href="aanmeldpagina.html">Inschrijven</a></li>
@@ -152,4 +155,4 @@ actieveEvenementSelectie.addEventListener("change", function () {
 </script>
 
 </body>
-</html>
+</html>

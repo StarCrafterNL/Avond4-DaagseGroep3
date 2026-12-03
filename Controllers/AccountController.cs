@@ -122,7 +122,7 @@ namespace Avond4Daagse.Controllers
                 "Vrijwilliger" => Redirect("/clientapp/src/pages/vrijwilligersportaal.html"),
                 "Penningmeester" => Redirect("/clientapp/src/pages/penningmeester.html"),
                 "Routebeheerder" => Redirect("/clientapp/src/pages/routebeheerder.html"),
-                "Voorzitter" or "Bestuurslid" or "Hoofdbeheerder" or "Beheerder" => Redirect("/clientapp/src/pages/Dashboard.html"),
+                "Voorzitter" or "Bestuurslid" or "Hoofdbeheerder" or "Beheerder" => Redirect("/clientapp/src/pages/dashboard.html"),
                 _ => Redirect("/index.html")
             };
         }
@@ -771,4 +771,4 @@ namespace Avond4Daagse.Controllers
         public int RoutepostId { get; set; }
         public int TijdvakId { get; set; }
     }
-}
+}

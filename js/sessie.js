@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     } else if (schoneRol === "vrijwilliger") {
                         window.location.replace("/clientapp/src/pages/vrijwilligersportaal.html");
                     } else if (["voorzitter", "beheerder"].includes(schoneRol)) {
-                        window.location.replace("/clientapp/src/pages/Dashboard.html");
+                        window.location.replace("/clientapp/src/pages/dashboard.html");
                     } else {
                         window.location.replace("/index.html");
                     }
@@ -64,7 +64,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" }
                     ],
                     "voorzitter": [
-                        { tekst: "Dashboard", url: "/clientapp/src/pages/Dashboard.html" }
+                        { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" }
                     ],
                     "beheerder": [
                         { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" }
@@ -90,6 +90,8 @@ document.addEventListener("DOMContentLoaded", function () {
                             link.href = item.url;
                             link.textContent = item.tekst;
                             link.className = voorbeeldLink.className;
+                            // niet als "huidige pagina" onderstrepen als de voorbeeldlink dat toevallig is
+                            link.classList.remove("active");
 
                             if (menuParent.tagName === "UL" && loginLink.parentElement.tagName === "LI") {
                                 const li = document.createElement("li");
@@ -124,4 +126,4 @@ document.addEventListener("DOMContentLoaded", function () {
         .catch(function (error) {
             console.error("Fout bij ophalen van sessie:", error);
         });
-});
+});
