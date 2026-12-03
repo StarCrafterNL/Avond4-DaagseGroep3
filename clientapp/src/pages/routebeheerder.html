@@ -145,7 +145,7 @@
       <div class="section-heading">
         <div>
           <h2>Verkeersregelaars Inplannen op Routeposten</h2>
-          <p>Alleen vrijwilligers met een <strong>goedgekeurd</strong> certificaat zijn selecteerbaar. Dubbele inplanning op hetzelfde tijdvak wordt geblokkeerd.</p>
+          <p>Alleen vrijwilligers met een <strong>goedgekeurd</strong> certificaat en opgegeven beschikbaarheid zijn selecteerbaar. Dubbele inplanning op hetzelfde tijdvak wordt geblokkeerd.</p>
         </div>
       </div>
 
@@ -156,9 +156,9 @@
           </select>
         </label>
 
-        <label class="field">Tijdvak (Datum &amp; Tijd)
+        <label class="field">Beschikbaar tijdvak (Datum &amp; Tijd)
           <select id="selectTijdvak" required>
-            <option value="">-- Kies tijdvak --</option>
+            <option value="">-- Kies eerst een verkeersregelaar --</option>
           </select>
         </label>
 
@@ -441,6 +441,26 @@
     // ============================================================
     let planningData = { certificaten: [], goedgekeurdeRegelaars: [], tijdvakken: [], routeposten: [], planning: [] };
 
+    function updateTijdvakkenVoorRegelaar() {
+      const regId = Number(document.getElementById("selectRegelaar").value);
+      const tvSelect = document.getElementById("selectTijdvak");
+
+      let gefilterdeTijdvakken = planningData.tijdvakken;
+
+      if (regId) {
+        const regelaar = planningData.goedgekeurdeRegelaars.find(r => r.gebruikerId === regId);
+        const ids = regelaar ? regelaar.beschikbareTijdvakIds : [];
+        gefilterdeTijdvakken = planningData.tijdvakken.filter(t => ids.includes(t.id));
+      }
+
+      if (gefilterdeTijdvakken.length === 0) {
+        tvSelect.innerHTML = `<option value="">-- Geen beschikbare tijdvakken --</option>`;
+      } else {
+        tvSelect.innerHTML = `<option value="">-- Kies tijdvak (${gefilterdeTijdvakken.length} beschikbaar) --</option>` +
+          gefilterdeTijdvakken.map(t => `<option value="${t.id}">${t.dagNaam} · ${t.tijdslot}</option>`).join("");
+      }
+    }
+
     async function laadVerkeersregelaarsPlanning() {
       const res = await fetch("/api/planning/overzicht");
       if (!res.ok) return;
@@ -480,10 +500,8 @@
           `<option value="${r.gebruikerId}">${r.naam} (${r.beschikbareTijdvakIds.length} tijdvakken beschikbaar)</option>`
         ).join("");
 
-      // 3. Vul tijdvakken en routeposten
-      const tvSelect = document.getElementById("selectTijdvak");
-      tvSelect.innerHTML = `<option value="">-- Kies tijdvak --</option>` +
-        planningData.tijdvakken.map(t => `<option value="${t.id}">${t.dagNaam} · ${t.tijdslot}</option>`).join("");
+      // 3. Vul tijdvakken (gefilterd op beschikbare tijdvakken / gekozen verkeersregelaar) en routeposten
+      updateTijdvakkenVoorRegelaar();
 
       const postSelect = document.getElementById("selectRoutepost");
       postSelect.innerHTML = `<option value="">-- Kies routepost --</option>` +
@@ -503,6 +521,8 @@
           </tr>
         `).join("");
     }
+
+    document.getElementById("selectRegelaar").addEventListener("change", updateTijdvakkenVoorRegelaar);
 
     window.beoordeelCertificaat = async function(certificaatId, status) {
       let afkeurReden = null;

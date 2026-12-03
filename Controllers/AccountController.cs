@@ -568,7 +568,18 @@ namespace Avond4Daagse.Controllers
                 .ToList();
 
             var routeposten = await _context.Routeposten.OrderBy(r => r.Id).ToListAsync();
-            var tijdvakken = await _context.Tijdvakken.OrderBy(t => t.Datum).ThenBy(t => t.Id).ToListAsync();
+
+            // Alleen tijdvakken ophalen waarop minimaal 1 goedgekeurde verkeersregelaar beschikbaar is
+            var beschikbareTijdvakIds = beschikbaarheden
+                .Select(b => b.TijdvakId)
+                .Distinct()
+                .ToList();
+
+            var tijdvakken = await _context.Tijdvakken
+                .Where(t => beschikbareTijdvakIds.Contains(t.Id))
+                .OrderBy(t => t.Datum)
+                .ThenBy(t => t.Id)
+                .ToListAsync();
 
             var planning = await _context.VerkeersregelaarInplanningen
                 .Include(p => p.Gebruiker)
