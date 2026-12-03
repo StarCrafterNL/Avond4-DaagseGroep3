@@ -1,0 +1,103 @@
+@using Avond4DaagseEfCore.Data
+@using Avond4DaagseEfCore.Models
+@using Route = Avond4DaagseEfCore.Models.Route
+@model IEnumerable<Inschrijving>
+
+@{
+    var school = ViewBag.School as Gebruiker;
+    var routes = ViewBag.Routes as IEnumerable<Route> ?? Enumerable.Empty<Route>();
+    ViewData["Title"] = "Schoolportaal - Leerlingen";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+            <h2>Schoolportaal: @(school?.Naam ?? User.Identity?.Name)</h2>
+            <p class="text-muted mb-0">
+                Contactpersoon: <strong>@(school?.Contactpersoon ?? "-")</strong> |
+                AVG-isolatie actief (School-ID: <code>@school?.Id</code>)
+            </p>
+        </div>
+    </div>
+
+    @if (TempData["Succes"] != null)
+    {
+        <div class="alert alert-success mt-3">@TempData["Succes"]</div>
+    }
+    @if (TempData["Fout"] != null)
+    {
+        <div class="alert alert-danger mt-3">@TempData["Fout"]</div>
+    }
+
+    <div class="card my-4">
+        <div class="card-header"><strong>Nieuwe leerling inschrijven voor @(school?.Naam)</strong></div>
+        <div class="card-body">
+            <form method="post" action="/School/Inschrijven">
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label for="leerlingNaam" class="form-label">Naam leerling *</label>
+                        <input type="text" class="form-control" id="leerlingNaam" name="leerlingNaam" placeholder="Bijv. Emma Bakker" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="groep" class="form-label">Groep / Klas *</label>
+                        <input type="text" class="form-control" id="groep" name="groep" placeholder="Bijv. Groep 6A" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="routeId" class="form-label">Afstand / Route *</label>
+                        <select class="form-select" id="routeId" name="routeId" required>
+                            <option value="">Kies een route...</option>
+                            @foreach (var r in routes)
+                            {
+                                <option value="@r.Id">@r.Titel (@r.AfstandKm km)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">Leerling inschrijven</button>
+            </form>
+        </div>
+    </div>
+
+    <h4>Ingeschreven leerlingen van @(school?.Naam)</h4>
+    <table class="table table-bordered align-middle mt-2">
+        <thead class="table-light">
+            <tr>
+                <th>#</th>
+                <th>Leerling</th>
+                <th>Groep</th>
+                <th>Route</th>
+                <th>Status</th>
+                <th>Acties</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-muted text-center">Er zijn nog geen leerlingen ingeschreven voor jouw school.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+                        <td><strong>@item.LeerlingNaam</strong></td>
+                        <td>@item.Groep</td>
+                        <td>@(item.Route?.Titel ?? "-")</td>
+                        <td><span class="badge bg-secondary">@item.Status</span></td>
+                        <td>
+                            <a href="/School/Details/@item.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                            <form method="post" action="/School/Verwijder/@item.Id" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Verwijder</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>

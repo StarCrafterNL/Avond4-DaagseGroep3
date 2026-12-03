@@ -51,6 +51,8 @@ document.addEventListener("DOMContentLoaded", function () {
                         window.location.replace("/clientapp/src/pages/routebeheerder.html");
                     } else if (schoneRol === "vrijwilliger") {
                         window.location.replace("/clientapp/src/pages/vrijwilligersportaal.html");
+                    } else if (schoneRol === "scholen") {
+                        window.location.replace("/School");
                     } else if (["voorzitter", "beheerder"].includes(schoneRol)) {
                         window.location.replace("/clientapp/src/pages/dashboard.html");
                     } else {
@@ -69,6 +71,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     ],
                     "penningmeester": [
                         { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" }
+                    ],
+                    "scholen": [
+                        { tekst: "Schoolportaal", url: "/School" }
                     ],
                     "voorzitter": [
                         { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" }
