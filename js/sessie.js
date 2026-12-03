@@ -10,7 +10,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Exacte rechten op basis van de rollen in de database
             const paginaRechten = {
-                "profiel.html": ["deelnemer", "vrijwilliger", "penningmeester", "routebeheerder", "voorzitter", "beheerder"],
+                "admin.html": ["admin"],
+                "profiel.html": ["deelnemer", "vrijwilliger", "penningmeester", "routebeheerder", "voorzitter", "beheerder", "admin"],
                 "penningmeester.html": ["penningmeester", "voorzitter", "beheerder"],
                 "routebeheerder.html": ["routebeheerder", "voorzitter", "beheerder"],
                 "dashboard.html": ["voorzitter", "beheerder"],
@@ -39,7 +40,9 @@ document.addEventListener("DOMContentLoaded", function () {
             if (data.ingelogd) {
                 // Stuur ingelogde gebruiker vanaf inlogpagina door naar zijn rolpagina
                 if (huidigePagina === "inlogpagina.html") {
-                    if (schoneRol === "penningmeester") {
+                    if (schoneRol === "admin") {
+                        window.location.replace("/clientapp/src/pages/admin.html");
+                    } else if (schoneRol === "penningmeester") {
                         window.location.replace("/clientapp/src/pages/penningmeester.html");
                     } else if (schoneRol === "routebeheerder") {
                         window.location.replace("/clientapp/src/pages/routebeheerder.html");
@@ -55,12 +58,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 // compacte hoofdknop per rol zodat de top-nav nooit te breed wordt
                 const rolConfig = {
+                    "admin": [
+                        { tekst: "Admin", url: "/clientapp/src/pages/admin.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
+                    ],
                     "vrijwilliger": [
                         { tekst: "Vrijwilligers", url: "/clientapp/src/pages/vrijwilligersportaal.html" },
                         { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "deelnemer": [
-                        { tekst: "Mijn Profiel", url: "/clientapp/src/pages/profiel.html" },
+                        { tekst: "Mijn Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "routebeheerder": [
                         { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
