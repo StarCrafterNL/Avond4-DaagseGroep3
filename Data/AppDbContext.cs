@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Avond4DaagseEfCore.Models;
 using Route = Avond4DaagseEfCore.Models.Route; // Voorkomt verwarring met ASP.NET Route
+using Avond4Daagse.Models;
 
 namespace Avond4DaagseEfCore.Data;
+
 
 public class Deelnemer
 {
@@ -26,4 +28,9 @@ public class AppDbContext : DbContext
     public DbSet<ContactVraag> ContactVragen => Set<ContactVraag>();
     public DbSet<Evenement> Evenementen => Set<Evenement>();
     public DbSet<EvenementDag> EvenementDagen => Set<EvenementDag>();
+    public DbSet<Tijdvak> Tijdvakken { get; set; }
+    public DbSet<VrijwilligerBeschikbaarheid> VrijwilligerBeschikbaarheden { get; set; }
+    public DbSet<VerkeersregelaarCertificaat> VerkeersregelaarCertificaten { get; set; }
+    public DbSet<Routepost> Routeposten { get; set; }
+public DbSet<VerkeersregelaarInplanning> VerkeersregelaarInplanningen { get; set; }
 }
