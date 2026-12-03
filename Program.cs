@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
 using Avond4DaagseEfCore.Data;
 using Avond4DaagseEfCore.Models;
 using Avond4Daagse.Services;
+using Avond4Daagse.Models;
 
 // Stelt de hoofdmap in als webmap (voor GitHub Pages compatibiliteit)
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -13,6 +15,8 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 
 // 1. Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 // 2. Database context (SQL Server)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -56,8 +60,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
-// Standaard rollen seeden in de database
+// Standaard rollen, evenementen, tijdvakken en routeposten seeden in de database
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -69,8 +78,14 @@ using (var scope = app.Services.CreateScope())
             new Rol { Naam = "Penningmeester" },
             new Rol { Naam = "Routebeheerder" },
             new Rol { Naam = "Voorzitter" },
-            new Rol { Naam = "Scholen" }
+            new Rol { Naam = "Scholen" },
+            new Rol { Naam = "Vrijwilliger" }
         );
+        db.SaveChanges();
+    }
+    else if (!db.Rollen.Any(r => r.Naam == "Vrijwilliger"))
+    {
+        db.Rollen.Add(new Rol { Naam = "Vrijwilliger" });
         db.SaveChanges();
     }
 
@@ -123,6 +138,34 @@ using (var scope = app.Services.CreateScope())
         );
         db.SaveChanges();
     }
+
+    if (!db.Tijdvakken.Any())
+    {
+        db.Tijdvakken.AddRange(
+            new Tijdvak { Datum = new DateTime(2027, 6, 2), DagNaam = "Avond 1 (Woensdag 2 juni)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Startpost & Inschrijfbalie" },
+            new Tijdvak { Datum = new DateTime(2027, 6, 2), DagNaam = "Avond 1 (Woensdag 2 juni)", Tijdslot = "19:30 - 21:30", TaakOmschrijving = "Verkeersregelaar & Finish" },
+            new Tijdvak { Datum = new DateTime(2027, 6, 3), DagNaam = "Avond 2 (Donderdag 3 juni)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Startpost & Rustlocatie" },
+            new Tijdvak { Datum = new DateTime(2027, 6, 3), DagNaam = "Avond 2 (Donderdag 3 juni)", Tijdslot = "19:30 - 21:30", TaakOmschrijving = "Bezemwagen & Finish" },
+            new Tijdvak { Datum = new DateTime(2027, 6, 4), DagNaam = "Avond 3 (Vrijdag 4 juni)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Startpost & Verkeersregelaar" },
+            new Tijdvak { Datum = new DateTime(2027, 6, 4), DagNaam = "Avond 3 (Vrijdag 4 juni)", Tijdslot = "19:30 - 21:30", TaakOmschrijving = "Rustlocatie & Finish" },
+            new Tijdvak { Datum = new DateTime(2027, 6, 5), DagNaam = "Avond 4 (Zaterdag 5 juni - Intocht)", Tijdslot = "17:00 - 19:30", TaakOmschrijving = "Begeleiding Intocht" },
+            new Tijdvak { Datum = new DateTime(2027, 6, 5), DagNaam = "Avond 4 (Zaterdag 5 juni - Intocht)", Tijdslot = "19:30 - 22:00", TaakOmschrijving = "Medaille-uitreiking & Afsluiting" }
+        );
+        db.SaveChanges();
+    }
+
+    // Seed routeposten / kruispunten voor verkeersregelaars
+    if (!db.Routeposten.Any())
+    {
+        db.Routeposten.AddRange(
+            new Routepost { Naam = "Post 1: Kruising Koningskade / Korte Voorhout", LocatieOmschrijving = "Druk tram- en autokruispunt nabij start", IsGevaarlijkKruispunt = true },
+            new Routepost { Naam = "Post 2: Oversteek Zuid-Hollandlaan", LocatieOmschrijving = "Hoofdweg oversteek richting Haagse Bos", IsGevaarlijkKruispunt = true },
+            new Routepost { Naam = "Post 3: Kruising Benoordenhoutseweg", LocatieOmschrijving = "Tweebaansweg met fietspad", IsGevaarlijkKruispunt = true },
+            new Routepost { Naam = "Post 4: Oversteek Scheveningseweg", LocatieOmschrijving = "Trambaan en doorgaand verkeer", IsGevaarlijkKruispunt = true },
+            new Routepost { Naam = "Post 5: Finishgebied Malieveld", LocatieOmschrijving = "Begeleiding intocht en voetgangersstroom", IsGevaarlijkKruispunt = false }
+        );
+        db.SaveChanges();
+    }
 }
 
 // Configure the HTTP request pipeline.
@@ -134,15 +177,59 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Laadt index.html en alle mappen (css, js, image, clientapp) direct vanuit de hoofdmap
+// Blokkeer directe HTTP-toegang tot afgeschermde serverbestanden (zoals certificaten in App_Data)
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/App_Data", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+
+    await next();
+});
+
+// Load default index.html and static files from the root
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+// Serve clientapp files
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+        Path.Combine(builder.Environment.ContentRootPath, "clientapp")),
+    RequestPath = "/clientapp"
+});
+
+// Serve CSS files
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+        Path.Combine(builder.Environment.ContentRootPath, "css")),
+    RequestPath = "/css"
+});
 
 app.UseRouting();
 
 // 4. Eerst authenticatie (wie ben je?), daarna autorisatie (wat mag je?)
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Voorkom browser-caching voor ingelogde pagina's zodat de Terug-knop na uitloggen niet werkt (US 1.5)
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+            context.Response.Headers["Pragma"] = "no-cache";
+            context.Response.Headers["Expires"] = "0";
+            return Task.CompletedTask;
+        });
+    }
+    await next();
+});
 
 app.MapControllerRoute(
     name: "default",
