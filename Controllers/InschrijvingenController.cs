@@ -19,7 +19,6 @@ public class InschrijvingenController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Inschrijven([FromBody] InschrijvingInput input)
     {
-        // Controleer evenement
         if (input.EvenementId <= 0)
         {
             return BadRequest(new
@@ -28,16 +27,14 @@ public class InschrijvingenController : ControllerBase
             });
         }
 
-        // Controleer route
-        if (input.RouteId <= 0)
+        if (input.EvenementAfstandId <= 0)
         {
             return BadRequest(new
             {
-                message = "Kies een route."
+                message = "Kies een afstand."
             });
         }
 
-        // Controleer naam
         if (string.IsNullOrWhiteSpace(input.Naam))
         {
             return BadRequest(new
@@ -46,7 +43,6 @@ public class InschrijvingenController : ControllerBase
             });
         }
 
-        // Controleer e-mailadres
         if (string.IsNullOrWhiteSpace(input.Email))
         {
             return BadRequest(new
@@ -64,34 +60,64 @@ public class InschrijvingenController : ControllerBase
             });
         }
 
-        // Controleer of de route bij het gekozen evenement hoort
-        var route = await _context.Routes
-            .FirstOrDefaultAsync(r =>
-                r.Id == input.RouteId &&
-                r.EvenementDagen.Any(d =>
-                    d.EvenementId == input.EvenementId));
+        // Evenement ophalen
+        var evenement = await _context.Evenementen
+            .FirstOrDefaultAsync(e => e.Id == input.EvenementId);
 
-        if (route == null)
+        if (evenement == null)
         {
             return BadRequest(new
             {
-                message = "Deze route hoort niet bij het geselecteerde evenement."
+                message = "Evenement bestaat niet."
             });
         }
 
-        // Controleer of dit e-mailadres al is ingeschreven
-        // voor hetzelfde evenement
+        // Controleer inschrijfperiode
+        var nu = DateTime.Now;
+
+        if (evenement.InschrijvingOpen.HasValue &&
+            nu < evenement.InschrijvingOpen.Value)
+        {
+            return BadRequest(new
+            {
+                message = "De inschrijving voor dit evenement is nog niet geopend."
+            });
+        }
+
+        if (evenement.InschrijvingSluit.HasValue &&
+            nu > evenement.InschrijvingSluit.Value)
+        {
+            return BadRequest(new
+            {
+                message = "De inschrijving voor dit evenement is gesloten."
+            });
+        }
+
+        // Gekozen afstand moet bij dit evenement horen
+        var afstand = await _context.EvenementAfstanden
+            .FirstOrDefaultAsync(a =>
+                a.Id == input.EvenementAfstandId &&
+                a.EvenementId == input.EvenementId);
+
+        if (afstand == null)
+        {
+            return BadRequest(new
+            {
+                message = "Deze afstand hoort niet bij het geselecteerde evenement."
+            });
+        }
+
         var email = input.Email.Trim();
 
+        // Dezelfde deelnemer mag maar één keer per evenement inschrijven
         var bestaatAl = await _context.Inschrijvingen
             .AnyAsync(i =>
                 _context.Deelnemers.Any(d =>
                     d.Id == i.DeelnemerId &&
                     d.Email == email) &&
-                _context.Routes.Any(r =>
-                    r.Id == i.RouteId &&
-                    r.EvenementDagen.Any(ed =>
-                        ed.EvenementId == input.EvenementId)));
+                _context.EvenementAfstanden.Any(a =>
+                    a.Id == i.EvenementAfstandId &&
+                    a.EvenementId == input.EvenementId));
 
         if (bestaatAl)
         {
@@ -101,23 +127,21 @@ public class InschrijvingenController : ControllerBase
             });
         }
 
-        // Maak deelnemer aan
         var deelnemer = new Deelnemer
         {
             Naam = input.Naam.Trim(),
             Email = email,
-            AfstandKm = route.AfstandKm,
+            AfstandKm = afstand.AfstandKm,
             InschrijfDatum = DateTime.UtcNow
         };
 
         _context.Deelnemers.Add(deelnemer);
         await _context.SaveChangesAsync();
 
-        // Maak inschrijving aan
         var inschrijving = new Inschrijving
         {
             DeelnemerId = deelnemer.Id,
-            RouteId = route.Id,
+            EvenementAfstandId = afstand.Id,
             InschrijfDatum = DateTime.UtcNow,
             Status = "Openstaand"
         };
@@ -129,7 +153,10 @@ public class InschrijvingenController : ControllerBase
         {
             message = "Inschrijving succesvol.",
             inschrijvingId = inschrijving.Id,
-            status = inschrijving.Status
+            status = inschrijving.Status,
+            afstandKm = afstand.AfstandKm,
+            prijs = afstand.Prijs,
+            starttijd = afstand.Starttijd
         });
     }
 }
@@ -137,7 +164,7 @@ public class InschrijvingenController : ControllerBase
 public class InschrijvingInput
 {
     public int EvenementId { get; set; }
-    public int RouteId { get; set; }
+    public int EvenementAfstandId { get; set; }
     public string Naam { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
 }

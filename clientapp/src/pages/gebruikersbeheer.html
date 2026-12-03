@@ -5,28 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gebruikers &amp; Rollen (RBAC) | Avond4daagse</title>
   <link rel="stylesheet" href="../../../css/info-pages.css">
+  <link rel="stylesheet" href="../../../css/site-nav.css">
+  <script src="mobile-nav.js" defer></script>
 </head>
 <body class="info-page finance-page">
 
   <header class="site-header">
-    <div class="nav">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
       <div class="nav-top">
         <a href="../../../index.html" class="logo">Avond4daagse</a>
-        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="rbac-main-menu" aria-label="Menu openen">
-          ☰
-        </button>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
       </div>
-
-      <nav class="main-nav" id="rbac-main-menu" aria-label="Hoofdnavigatie">
-        <a href="Dashboard.html">Beheer Dashboard</a>
-        <a href="gebruikersbeheer.html" aria-current="page">Gebruikers &amp; Rollen</a>
-        <a href="draaiboek.html">Draaiboek</a>
-        <a href="penningmeester.html">Financiën</a>
-        <a href="routebeheerder.html">Routebeheer</a>
-        <a href="inlogpagina.html">Login</a>
-        <a href="../../../index.html">Home</a>
-      </nav>
-    </div>
+      <ul class="nav-links" id="main-menu">
+        <li><a href="dashboard.html">Beheer Dashboard</a></li>
+        <li><a href="gebruikersbeheer.html" class="active" aria-current="page">Gebruikers &amp; Rollen</a></li>
+        <li><a href="draaiboek.html">Draaiboek</a></li>
+        <li><a href="penningmeester.html">Financiën</a></li>
+        <li><a href="routebeheerder.html">Routebeheer</a></li>
+        <li><a href="inlogpagina.html">Login</a></li>
+        <li><a href="../../../index.html">Home</a></li>
+      </ul>
+    </nav>
   </header>
 
   <main class="finance-container">
@@ -52,7 +51,7 @@
         <h2>Overkoepelende modules</h2>
         <p class="small-muted" style="margin-bottom: 0.75rem;">Als Hoofdbeheerder heb je toegang tot alle organisatieonderdelen:</p>
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-          <a href="Dashboard.html" class="btn btn-secondary" style="text-decoration:none;">Evenementen</a>
+          <a href="dashboard.html" class="btn btn-secondary" style="text-decoration:none;">Evenementen</a>
           <a href="draaiboek.html" class="btn btn-secondary" style="text-decoration:none;">Draaiboek</a>
           <a href="penningmeester.html" class="btn btn-secondary" style="text-decoration:none;">Financiën</a>
           <a href="routebeheerder.html" class="btn btn-secondary" style="text-decoration:none;">Routes</a>
@@ -117,15 +116,7 @@
   </dialog>
 
   <script>
-    const navToggle = document.querySelector(".nav-toggle");
-    const mainNav = document.querySelector(".main-nav");
-    if (navToggle && mainNav) {
-      navToggle.addEventListener("click", () => {
-        const isOpen = mainNav.classList.toggle("open");
-        navToggle.setAttribute("aria-expanded", isOpen);
-        navToggle.textContent = isOpen ? "✕" : "☰";
-      });
-    }
+    // Mobiel menu staat in mobile-nav.js
 
     const RBAC_DESCRIPTIONS = {
       "Deelnemer": "Publieke pagina's & eigen inschrijving",
@@ -207,4 +198,4 @@
 
   <script src="/js/sessie.js"></script>
 </body>
-</html>
+</html>

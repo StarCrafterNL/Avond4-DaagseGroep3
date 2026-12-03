@@ -9,12 +9,14 @@
 
     <link rel="stylesheet" href="../../../css/style.css">
     <link rel="stylesheet" href="../../../css/inschrijven.css">
+    <link rel="stylesheet" href="../../../css/site-nav.css">
+    <script src="mobile-nav.js" defer></script>
 </head>
 
 <body>
 
 <header class="site-header">
-    <nav class="main-nav">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
         <div class="nav-top">
             <a href="../../../index.html" class="logo">
                 Avond4daagse
@@ -23,20 +25,17 @@
             <button type="button"
                     class="nav-toggle"
                     aria-expanded="false"
+                    aria-controls="main-menu"
                     aria-label="Menu openen">
                 ☰
             </button>
         </div>
 
         <select id="active-event">
-            <option value="1">Den Haag Centrum</option>
-            <option value="2">Den Haag Scheveningen</option>
-            <option value="3">Leiden</option>
-            <option value="4">Rotterdam</option>
-            <option value="5">Delft</option>
-        </select>
+    <option value="">Evenement laden...</option>
+</select>
 
-        <ul class="nav-links">
+        <ul class="nav-links" id="main-menu">
             <li><a href="../../../index.html">Home</a></li>
             <li><a href="routes.html">Routes</a></li>
             <li><a href="aanmeldpagina.html">Inschrijven</a></li>
@@ -155,51 +154,88 @@ async function laadEvenement() {
         eventName.textContent = "Evenement niet beschikbaar";
     }
 }
+
+async function laadEvenementenSelectie() {
+    try {
+        const response = await fetch("/api/evenementen/publiek");
+
+        if (!response.ok) {
+            throw new Error("Evenementen konden niet worden geladen.");
+        }
+
+        const evenementen = await response.json();
+
+        actieveEvenementSelectie.innerHTML = "";
+
+        evenementen.forEach(evenement => {
+            const option = document.createElement("option");
+            option.value = evenement.id;
+            option.textContent = evenement.naam;
+
+            if (evenement.id === evenementId) {
+                option.selected = true;
+            }
+
+            actieveEvenementSelectie.appendChild(option);
+        });
+
+    } catch (error) {
+        actieveEvenementSelectie.innerHTML =
+            '<option value="">Evenementen niet beschikbaar</option>';
+    }
+}
 async function laadRoutes() {
     const routeSelect = document.getElementById("route");
 
     try {
-        const response = await fetch("/api/routes/deelnemer");
+        const response = await fetch(`/api/evenementen/${evenementId}`);
 
         if (!response.ok) {
-            throw new Error("Routes konden niet worden geladen.");
+            throw new Error("Afstanden konden niet worden geladen.");
         }
 
-        const routes = await response.json();
-
-        const evenementRoutes = routes.filter(
-            route => route.evenementId === evenementId
-        );
+        const evenement = await response.json();
 
         routeSelect.innerHTML =
             '<option value="">Kies een afstand</option>';
 
-        evenementRoutes.forEach(route => {
+        (evenement.afstanden || []).forEach(afstand => {
             const option = document.createElement("option");
 
-            option.value = route.id;
+            option.value = afstand.id;
+
+            const prijs = Number(afstand.prijs).toLocaleString("nl-NL", {
+                style: "currency",
+                currency: "EUR"
+            });
+
+            const starttijd =
+                String(afstand.starttijd).substring(0, 5);
+
             option.textContent =
-                `${route.titel} - ${route.afstandKm} km`;
+                `${afstand.afstandKm} km - ${prijs} - start ${starttijd}`;
 
             routeSelect.appendChild(option);
         });
 
-    } catch (error) {
+       } catch (error) {
         routeSelect.innerHTML =
-            '<option value="">Routes konden niet worden geladen</option>';
+            '<option value="">Geen afstanden beschikbaar</option>';
     }
 }
 
 if (evenementId > 0) {
+    laadEvenementenSelectie();
     laadEvenement();
     laadRoutes();
 }
 
+
+
 inschrijfForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
-    const routeId = Number(document.getElementById("route").value);
-    const naam = document.getElementById("naam").value.trim();
+const evenementAfstandId = Number(document.getElementById("route").value);    const naam = document.getElementById("naam").value.trim();
     const email = document.getElementById("email").value.trim();
 
     document.getElementById("route-error").textContent = "";
@@ -208,7 +244,7 @@ inschrijfForm.addEventListener("submit", async function (event) {
 
     let geldig = true;
 
-    if (!routeId) {
+    if (!evenementAfstandId) {
         document.getElementById("route-error").textContent =
             "Kies een afstand.";
         geldig = false;
@@ -238,7 +274,7 @@ inschrijfForm.addEventListener("submit", async function (event) {
             },
             body: JSON.stringify({
                 evenementId: evenementId,
-                routeId: routeId,
+                evenementAfstandId: evenementAfstandId,
                 naam: naam,
                 email: email
             })
