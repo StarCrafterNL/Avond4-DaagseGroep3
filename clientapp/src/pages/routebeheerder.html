@@ -59,6 +59,7 @@
         <select id="routes-filter">
           <option value="alle">Alle dagen</option>
           <option value="geen">Niet gekoppeld</option>
+          <option value="archief">Archief</option>
         </select>
         <p class="routebeheer__aantal" id="routes-aantal" aria-live="polite"></p>
       </div>
@@ -252,6 +253,18 @@
       <div class="routebeheer__acties">
         <button type="button" class="routebeheer__knop routebeheer__knop--licht" id="route-annuleer">Annuleren</button>
         <button type="submit" class="routebeheer__knop" id="route-opslaan">Opslaan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: bevestiging voor archiveren en verwijderen (routebeheerder.js).
+       method="dialog": de knop die sluit zet zijn value in dialog.returnValue -->
+  <dialog class="routebeheer__dialog" id="bevestig-dialog" aria-labelledby="bevestig-tekst">
+    <form method="dialog">
+      <p class="routebeheer__bevestig-tekst" id="bevestig-tekst"></p>
+      <div class="routebeheer__acties">
+        <button type="submit" value="nee" class="routebeheer__knop routebeheer__knop--licht">Annuleren</button>
+        <button type="submit" value="ja" class="routebeheer__knop" id="bevestig-ja">Ja</button>
       </div>
     </form>
   </dialog>

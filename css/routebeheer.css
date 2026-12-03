@@ -101,6 +101,34 @@
   background: #edf2ec;
   border-color: #2f6b45;
 }
+.routebeheer__knop--gevaar {
+  background: #9b2c2c;
+  border-color: #9b2c2c;
+  color: #fff;
+}
+.routebeheer__knop--gevaar:hover {
+  background: #7f2222;
+  border-color: #7f2222;
+}
+.routebeheer__knop--licht.routebeheer__knop--gevaar {
+  background: #fff;
+  color: #9b2c2c;
+}
+.routebeheer__knop--licht.routebeheer__knop--gevaar:hover {
+  background: #fdecec;
+  border-color: #9b2c2c;
+}
+.routebeheer__acties-cel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.routebeheer__bevestig-tekst {
+  max-width: 420px;
+  margin: 0 0 16px;
+  font-size: 16px;
+  line-height: 1.5;
+}
 .routebeheer__tabel-wrap {
   overflow-x: auto;
   border-radius: 12px;

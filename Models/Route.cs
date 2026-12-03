@@ -24,5 +24,9 @@ public class Route
     // in UTC; nieuwe routes krijgen "nu", bij bewerken zet de server hem opnieuw
     public DateTime LaatstGewijzigd { get; set; } = DateTime.UtcNow;
 
+    // in UTC; null = actief. Een gearchiveerde route staat niet meer op de publieke pagina,
+    // maar blijft voor de routebeheerder in het archief (historie van afgelopen evenementen)
+    public DateTime? GearchiveerdOp { get; set; }
+
     public ICollection<EvenementDag> EvenementDagen { get; set; } = new List<EvenementDag>();
 }

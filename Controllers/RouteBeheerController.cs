@@ -63,15 +63,20 @@ namespace Avond4Daagse.Controllers
         // de omgezette invoer, als alle controles slagen
         private record GeldigeInvoer(decimal AfstandKm, TimeOnly StartTijd, List<EvenementDag> Dagen);
 
-        // Routeoverzicht voor de routebeheerder
+        // Routeoverzicht voor de routebeheerder (inclusief het archief)
         [HttpGet]
         public async Task<IActionResult> GetRoutes()
         {
+            var vandaag = DateTime.Today;
             var routes = await _context.Routes
                 .OrderBy(r => r.StartTijd).ThenBy(r => r.Titel)
                 .Select(r => new
                 {
                     r.Id,
+                    Gearchiveerd = r.GearchiveerdOp != null,
+                    // zelfde regel als in DeleteRoute, zodat de knop alleen staat waar verwijderen mag
+                    KanVerwijderen = !r.EvenementDagen.Any(d => d.Datum < vandaag)
+                        && !_context.Inschrijvingen.Any(i => i.RouteId == r.Id),
                     Naam = r.Titel,
                     r.AfstandKm,
                     StartTijd = r.StartTijd.ToString("HH:mm"),
@@ -173,6 +178,65 @@ namespace Avond4Daagse.Controllers
             }
 
             return Ok(NaarAntwoord(route));
+        }
+
+        /* Archiveren en verwijderen (US: route verwijderen of archiveren).
+           Alleen de routebeheerder; dit [Authorize] komt bovenop dat van de controller, dus Voorzitter
+           en Beheerder krijgen hier een 403.
+           Regel: verwijderen mag alleen als de route nog niet gelopen is (geen gekoppelde dag in het verleden)
+           en niemand zich ervoor heeft ingeschreven. Anders alleen archiveren, zodat de historie van
+           afgelopen evenementen intact blijft. */
+
+        [HttpPost("{id:int}/archiveren")]
+        [Authorize(Roles = "Routebeheerder")]
+        public async Task<IActionResult> ArchiveerRoute(int id)
+        {
+            var route = await _context.Routes.FindAsync(id);
+            if (route == null) return NotFound();
+
+            route.GearchiveerdOp ??= DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return Ok(NaarAntwoord(route));
+        }
+
+        // terugzetten uit het archief, voor als er per ongeluk is gearchiveerd
+        [HttpPost("{id:int}/herstellen")]
+        [Authorize(Roles = "Routebeheerder")]
+        public async Task<IActionResult> HerstelRoute(int id)
+        {
+            var route = await _context.Routes.FindAsync(id);
+            if (route == null) return NotFound();
+
+            route.GearchiveerdOp = null;
+            await _context.SaveChangesAsync();
+            return Ok(NaarAntwoord(route));
+        }
+
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Routebeheerder")]
+        public async Task<IActionResult> DeleteRoute(int id)
+        {
+            var route = await _context.Routes
+                .Include(r => r.EvenementDagen)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (route == null) return NotFound();
+
+            // Inschrijving.RouteId heeft geen foreign key, dus zelf controleren
+            if (route.EvenementDagen.Any(d => d.Datum < DateTime.Today)
+                || await _context.Inschrijvingen.AnyAsync(i => i.RouteId == id))
+            {
+                return Conflict(new { melding = "Deze route hoort bij een afgelopen evenement of heeft inschrijvingen. Archiveer de route in plaats van hem te verwijderen." });
+            }
+
+            var pdf = route.RouteBestandPad;
+            _context.Routes.Remove(route); // de koppelingen met evenementdagen gaan automatisch mee
+            await _context.SaveChangesAsync();
+
+            // pas na het verwijderen, zodat een mislukte verwijdering het bestand niet kwijtraakt
+            await VerwijderPdfAlsOngebruiktAsync(pdf);
+
+            return NoContent();
         }
 
         /* Alle controles voor toevoegen en bewerken op één plek.
@@ -306,6 +370,21 @@ namespace Avond4Daagse.Controllers
             if (!Guid.TryParse(Path.GetFileNameWithoutExtension(bestandsnaam), out _)) return;
 
             var volledigPad = Path.Combine(_env.WebRootPath, "uploads", "routes", bestandsnaam);
+            if (System.IO.File.Exists(volledigPad))
+            {
+                System.IO.File.Delete(volledigPad);
+            }
+        }
+
+        /* Na het verwijderen van een route: de PDF weghalen zodat hij niet meer publiek bereikbaar is,
+           behalve als een andere route nog hetzelfde bestand gebruikt (zoals de voorbeeld-PDFs). */
+        private async Task VerwijderPdfAlsOngebruiktAsync(string? pad)
+        {
+            if (pad == null || !pad.StartsWith("/uploads/routes/")) return;
+            if (await _context.Routes.AnyAsync(r => r.RouteBestandPad == pad)) return;
+
+            // alleen de bestandsnaam gebruiken, zodat een pad nooit buiten uploads/routes kan wijzen
+            var volledigPad = Path.Combine(_env.WebRootPath, "uploads", "routes", Path.GetFileName(pad));
             if (System.IO.File.Exists(volledigPad))
             {
                 System.IO.File.Delete(volledigPad);

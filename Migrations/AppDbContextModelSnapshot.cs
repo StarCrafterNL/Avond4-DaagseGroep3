@@ -453,6 +453,9 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Property<string>("Beschrijving")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("GearchiveerdOp")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("LaatstGewijzigd")
                         .HasColumnType("datetime2");
 

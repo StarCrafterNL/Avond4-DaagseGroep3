@@ -1,6 +1,6 @@
 "use strict";
 
-/* Routebeheer: routes toevoegen, bewerken en het routeoverzicht tonen.
+/* Routebeheer: routes toevoegen, bewerken, archiveren, verwijderen en het routeoverzicht tonen.
    Praat met de API in Controllers/RouteBeheerController.cs (/api/routes),
    dus deze pagina werkt alleen via dotnet run, niet via Live Server.
    De server controleert alle invoer; hier tonen we alleen de foutmeldingen. */
@@ -30,6 +30,10 @@ const pdfDeleteInput = document.getElementById("pdf-verwijderen");
 const saveButton = document.getElementById("route-opslaan");
 const cancelButton = document.getElementById("route-annuleer");
 
+const confirmDialog = document.getElementById("bevestig-dialog");
+const confirmText = document.getElementById("bevestig-tekst");
+const confirmYes = document.getElementById("bevestig-ja");
+
 // opnieuw opzoeken, want de vakjes voor de dagen worden pas later toegevoegd
 const getFields = () => Array.from(form.querySelectorAll("input, textarea, select"));
 
@@ -44,6 +48,9 @@ let editingRoute = null;
 
 // naam van de PDF die de bewerkte route al heeft; null als er geen is of als die is weggehaald
 let currentPdfName = null;
+
+// archiveren en verwijderen mag alleen de routebeheerder (de server controleert dit ook)
+let isRoutebeheerder = false;
 
 function makeElement(tag, className, text) {
     const el = document.createElement(tag);
@@ -102,10 +109,47 @@ function makeCell(label, content) {
     return cell;
 }
 
+/* knop in de kolom Acties. Het icoon is alleen decoratie; schermlezers horen bijv. "Bewerken: <naam>".
+   De klik wordt afgehandeld door de listener op de tabel (zie "knoppen in de tabel"). */
+function makeActionButton(route, action, icon, text, extraClass = "") {
+    const button = makeElement("button", `routebeheer__knop routebeheer__knop--licht routebeheer__knop--klein ${extraClass}`);
+    button.type = "button";
+    button.dataset.action = action;
+    button.dataset.id = route.id;
+    button.setAttribute("aria-label", `${text}: ${route.naam}`);
+    const iconEl = makeElement("span", "", `${icon} `);
+    iconEl.setAttribute("aria-hidden", "true");
+    button.append(iconEl, text);
+    return button;
+}
+
+/* welke knoppen een route krijgt:
+   - bewerken: iedereen met toegang, maar niet in het archief (dat blijft zoals het was)
+   - archiveren / terugzetten: alleen de routebeheerder
+   - verwijderen: alleen de routebeheerder, en alleen als de server zegt dat het mag
+     (nog niet gelopen en geen inschrijvingen), anders blijft archiveren over */
+function makeActions(route) {
+    const actions = makeElement("div", "routebeheer__acties-cel");
+
+    if (!route.gearchiveerd) actions.append(makeActionButton(route, "edit", "✎", "Bewerken"));
+    if (isRoutebeheerder) {
+        actions.append(route.gearchiveerd
+            ? makeActionButton(route, "restore", "↺", "Terugzetten")
+            : makeActionButton(route, "archive", "🗄", "Archiveren"));
+        if (route.kanVerwijderen) {
+            actions.append(makeActionButton(route, "delete", "✕", "Verwijderen", "routebeheer__knop--gevaar"));
+        }
+    }
+
+    return actions.childElementCount > 0 ? actions : "Geen";
+}
+
 function renderRoutes(routes) {
     tableEl.hidden = routes.length === 0;
     emptyEl.hidden = routes.length > 0;
-    emptyEl.textContent = allRoutes.length === 0 ? "Nog geen routes." : "Geen routes voor deze selectie.";
+    emptyEl.textContent = filterEl.value === "archief"
+        ? "Het archief is leeg."
+        : allRoutes.length === 0 ? "Nog geen routes." : "Geen routes voor deze selectie.";
 
     listEl.replaceChildren(...routes.map((route) => {
         let pdf = "Geen";
@@ -115,16 +159,6 @@ function renderRoutes(routes) {
             pdf.target = "_blank";
             pdf.rel = "noopener";
         }
-
-        // het potlood is alleen decoratie; schermlezers horen "Bewerken: <naam>"
-        const editButton = makeElement("button", "routebeheer__knop routebeheer__knop--licht routebeheer__knop--klein");
-        editButton.type = "button";
-        editButton.dataset.action = "edit";
-        editButton.dataset.id = route.id;
-        editButton.setAttribute("aria-label", `Bewerken: ${route.naam}`);
-        const pencil = makeElement("span", "", "✎ ");
-        pencil.setAttribute("aria-hidden", "true");
-        editButton.append(pencil, "Bewerken");
 
         const row = makeElement("tr");
         row.append(
@@ -136,29 +170,49 @@ function renderRoutes(routes) {
             makeCell("Routebeschrijving", route.beschrijving || "Geen"),
             makeCell("PDF", pdf),
             makeCell("Laatst gewijzigd", formatDateTime(route.laatstGewijzigd)),
-            makeCell("Acties", editButton)
+            makeCell("Acties", makeActions(route))
         );
         return row;
     }));
 }
 
-/* filterwaarden: "alle", "geen" (niet gekoppeld) of "dag-<id>" voor één evenementdag.
-   Op id en niet op datum, zodat dagen van verschillende evenementen niet door elkaar lopen. */
+/* filterwaarden: "alle", "geen" (niet gekoppeld), "dag-<id>" voor één evenementdag of "archief".
+   Gearchiveerde routes staan alleen onder "archief"; de andere filters tonen de actieve routes.
+   Dagen op id en niet op datum, zodat dagen van verschillende evenementen niet door elkaar lopen. */
 function applyFilter() {
     const filter = filterEl.value;
-    let routes = allRoutes;
+    const activeRoutes = allRoutes.filter((route) => !route.gearchiveerd);
+    let routes = activeRoutes;
 
-    if (filter === "geen") {
-        routes = allRoutes.filter((route) => route.dagen.length === 0);
+    if (filter === "archief") {
+        routes = allRoutes.filter((route) => route.gearchiveerd);
+    } else if (filter === "geen") {
+        routes = activeRoutes.filter((route) => route.dagen.length === 0);
     } else if (filter.startsWith("dag-")) {
         const dayId = Number(filter.slice(4));
-        routes = allRoutes.filter((route) => route.dagen.some((day) => day.id === dayId));
+        routes = activeRoutes.filter((route) => route.dagen.some((day) => day.id === dayId));
     }
 
     renderRoutes(routes);
-    countEl.textContent = filter === "alle"
-        ? `${allRoutes.length} ${allRoutes.length === 1 ? "route" : "routes"}`
-        : `${routes.length} van ${allRoutes.length} routes`;
+    if (filter === "archief") {
+        countEl.textContent = `${routes.length} ${routes.length === 1 ? "route" : "routes"} in het archief`;
+    } else if (filter === "alle") {
+        countEl.textContent = `${activeRoutes.length} ${activeRoutes.length === 1 ? "route" : "routes"}`;
+    } else {
+        countEl.textContent = `${routes.length} van ${activeRoutes.length} routes`;
+    }
+}
+
+// rol ophalen, zodat archiveren en verwijderen alleen bij de routebeheerder in beeld komen
+async function loadRole() {
+    try {
+        const response = await fetch("/api/huidige-gebruiker");
+        const user = await response.json();
+        isRoutebeheerder = (user.rol ?? "").toLowerCase() === "routebeheerder";
+        applyFilter();
+    } catch (error) {
+        // zonder rol geen knoppen voor archiveren en verwijderen
+    }
 }
 
 // een groep per evenement in het filter, tussen "Alle dagen" en "Niet gekoppeld"
@@ -351,12 +405,82 @@ function openForm(route = null) {
     dialog.showModal();
 }
 
-// "Bewerken"-knoppen in de tabel (1 listener, want de rijen worden steeds opnieuw opgebouwd)
+/* eigen vervanger voor confirm(): toont de bevestigingsdialoog en geeft een Promise die true
+   (bevestigd) of false oplevert. De knoppen staan in een <form method="dialog">, dus de gekozen
+   knop zet zijn value in returnValue; eerst leegmaken, zodat Escape niet een oude "ja" oplevert. */
+function confirmAction(text, buttonText, dangerous) {
+    confirmText.textContent = text;
+    confirmYes.textContent = buttonText;
+    confirmYes.classList.toggle("routebeheer__knop--gevaar", dangerous);
+    confirmDialog.returnValue = "";
+    confirmDialog.showModal();
+    return new Promise((resolve) => {
+        confirmDialog.addEventListener("close", () => resolve(confirmDialog.returnValue === "ja"), { once: true });
+    });
+}
+
+// per actie: de bevestigingsvraag (archiveren en verwijderen, DoD), het verzoek en de melding achteraf
+const routeActions = {
+    archive: {
+        question: (route) => `Route "${route.naam}" archiveren? Deelnemers zien de route dan niet meer; in het archief blijft hij bewaard.`,
+        confirmButton: "Archiveren",
+        request: (route) => fetch(`/api/routes/${route.id}/archiveren`, { method: "POST" }),
+        done: (route) => `Route "${route.naam}" is gearchiveerd.`,
+    },
+    restore: {
+        request: (route) => fetch(`/api/routes/${route.id}/herstellen`, { method: "POST" }),
+        done: (route) => `Route "${route.naam}" is teruggezet uit het archief.`,
+    },
+    delete: {
+        question: (route) => `Route "${route.naam}" definitief verwijderen? Dit kan niet ongedaan worden gemaakt.`,
+        confirmButton: "Verwijderen",
+        dangerous: true,
+        request: (route) => fetch(`/api/routes/${route.id}`, { method: "DELETE" }),
+        done: (route) => `Route "${route.naam}" is verwijderd.`,
+    },
+};
+
+async function runRouteAction(action, route) {
+    const settings = routeActions[action];
+    if (settings.question) {
+        const confirmed = await confirmAction(settings.question(route), settings.confirmButton, settings.dangerous ?? false);
+        if (!confirmed) return;
+    }
+
+    try {
+        const response = await settings.request(route);
+        if (response.ok) {
+            await loadRoutes();
+            showMessage(settings.done(route));
+        } else if (response.status === 409) {
+            // bijv. verwijderen van een route van een afgelopen evenement
+            const problem = await response.json();
+            showMessage(problem.melding);
+        } else if (response.status === 404) {
+            await loadRoutes();
+            showMessage("Deze route bestaat niet meer.");
+        } else if (response.status === 401 || response.status === 403) {
+            showMessage("Alleen de routebeheerder kan routes archiveren of verwijderen.");
+        } else {
+            showMessage("Dat is niet gelukt. Probeer het later opnieuw.");
+        }
+    } catch (error) {
+        showMessage("Geen verbinding met de server.");
+    }
+
+    // de rij is weg of verplaatst, dus de focus naar het filter boven de tabel
+    filterEl.focus();
+}
+
+// knoppen in de tabel (1 listener, want de rijen worden steeds opnieuw opgebouwd)
 listEl.addEventListener("click", (e) => {
-    const button = e.target.closest('button[data-action="edit"]');
+    const button = e.target.closest("button[data-action]");
     if (!button) return;
     const route = allRoutes.find((r) => r.id === Number(button.dataset.id));
-    if (route) openForm(route);
+    if (!route) return;
+
+    if (button.dataset.action === "edit") openForm(route);
+    else runRouteAction(button.dataset.action, route);
 });
 
 form.addEventListener("submit", async (e) => {
@@ -386,7 +510,7 @@ form.addEventListener("submit", async (e) => {
             await loadRoutes();
             showMessage(`Route "${route.naam}" is ${editing ? "bijgewerkt" : "toegevoegd"}.`);
             // de tabel is opnieuw opgebouwd, dus de focus terug op de knop van deze route
-            if (editing) listEl.querySelector(`button[data-id="${route.id}"]`)?.focus();
+            if (editing) listEl.querySelector(`button[data-action="edit"][data-id="${route.id}"]`)?.focus();
         } else if (response.status === 404) {
             dialog.close();
             await loadRoutes();
@@ -419,3 +543,4 @@ pdfRemoveButton.addEventListener("click", removePdf);
 // start
 loadRoutes();
 loadEvents();
+loadRole();
