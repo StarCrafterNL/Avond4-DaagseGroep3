@@ -332,6 +332,16 @@ $focus: #f4c95d;
             background: $tint;
             border-color: $brand;
         }
+
+        // gekoppelde dag die al voorbij is: kan niet meer uitgevinkt worden
+        &--vast {
+            opacity: 0.7;
+            cursor: not-allowed;
+
+            input {
+                cursor: not-allowed;
+            }
+        }
     }
 
     &__hint,

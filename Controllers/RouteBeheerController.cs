@@ -151,6 +151,17 @@ namespace Avond4Daagse.Controllers
                 return NotFound();
             }
 
+            // dagen die al voorbij zijn blijven gekoppeld: anders kun je een gelopen route
+            // eerst ontkoppelen en daarna alsnog verwijderen, en is de historie weg
+            var verlopenDagIds = route.EvenementDagen
+                .Where(d => d.Datum < DateTime.Today)
+                .Select(d => d.Id);
+            if (verlopenDagIds.Except(invoer.DagIds).Any())
+            {
+                ModelState.AddModelError(nameof(RouteInvoer.DagIds), "Dagen die al voorbij zijn kun je niet ontkoppelen.");
+            }
+
+            // ValideerAsync geeft ook null als de controle hierboven al een fout gaf
             var geldig = await ValideerAsync(invoer);
             if (geldig == null)
             {

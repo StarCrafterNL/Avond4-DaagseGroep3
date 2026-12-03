@@ -280,6 +280,27 @@ function renderDayOptions() {
     }));
 }
 
+/* gekoppelde dagen die al voorbij zijn vastzetten, net als op de server (historie blijft intact).
+   Niet met "disabled": een uitgeschakeld vakje wordt niet meegestuurd, en dan zou de server
+   denken dat de dag ontkoppeld wordt. Daarom de klik tegenhouden. */
+function lockPastDays(route) {
+    const today = new Date().toLocaleDateString("sv-SE"); // "jjjj-mm-dd" in lokale tijd
+    const pastIds = route.dagen
+        .filter((day) => day.datum.slice(0, 10) < today)
+        .map((day) => String(day.id));
+
+    daysEl.querySelectorAll('input[name="DagIds"]').forEach((checkbox) => {
+        if (!pastIds.includes(checkbox.value)) return;
+
+        checkbox.setAttribute("aria-disabled", "true");
+        checkbox.addEventListener("click", (event) => event.preventDefault());
+
+        const label = checkbox.closest("label");
+        label.classList.add("veld__vakje--vast");
+        label.title = "Deze dag is al voorbij en blijft gekoppeld";
+    });
+}
+
 /* zet automatisch een ":" na de uren, dus 1830 typen geeft 18:30.
    Een 0 ervoor als het uur maar één cijfer kan zijn: "830" (een uur begint nooit met 3-9)
    of "8:" (zelf de dubbele punt getypt) wordt 08:30. */
@@ -395,6 +416,7 @@ function openForm(route = null) {
         daysEl.querySelectorAll('input[name="DagIds"]').forEach((checkbox) => {
             checkbox.checked = dayIds.includes(checkbox.value);
         });
+        lockPastDays(route);
     }
 
     // reset() zet een verborgen veld niet terug, dus zelf doen

@@ -268,6 +268,13 @@
   background: #edf2ec;
   border-color: #2f6b45;
 }
+.veld__vakje--vast {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.veld__vakje--vast input {
+  cursor: not-allowed;
+}
 .veld__hint, .veld__fout {
   margin: 0;
   font-size: 13px;
