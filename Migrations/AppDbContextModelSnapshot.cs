@@ -494,28 +494,6 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.ToTable("EvenementDagRoute");
                 });
 
-            modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementAfstand", b =>
-                {
-                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
-                        .WithMany("Afstanden")
-                        .HasForeignKey("EvenementId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Evenement");
-                });
-
-            modelBuilder.Entity("Avond4DaagseEfCore.Models.ContactVraag", b =>
-                {
-                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
-                        .WithMany()
-                        .HasForeignKey("EvenementId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Evenement");
-                });
-
             modelBuilder.Entity("Avond4Daagse.Models.VerkeersregelaarCertificaat", b =>
                 {
                     b.HasOne("Avond4DaagseEfCore.Data.Gebruiker", "Gebruiker")
@@ -571,6 +549,28 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Navigation("Gebruiker");
 
                     b.Navigation("Tijdvak");
+                });
+
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.ContactVraag", b =>
+                {
+                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
+                        .WithMany()
+                        .HasForeignKey("EvenementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Evenement");
+                });
+
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementAfstand", b =>
+                {
+                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
+                        .WithMany("Afstanden")
+                        .HasForeignKey("EvenementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Evenement");
                 });
 
             modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementDag", b =>
