@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vrijwilligersportaal | Avond4daagse</title>
+  <link rel="stylesheet" href="../../../css/info-pages.css">
+  <link rel="stylesheet" href="../../../css/site-nav.css">
+  <script src="mobile-nav.js" defer></script>
+</head>
+<body class="info-page finance-page">
+
+  <header class="site-header">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
+      <div class="nav-top">
+        <a href="../../../index.html" class="logo">Avond4daagse</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
+      </div>
+      <ul class="nav-links" id="main-menu">
+        <li><a href="vrijwilligersportaal.html" class="active" aria-current="page">Vrijwilligersportaal</a></li>
+        <li><a href="routes.html">Routes</a></li>
+        <li><a href="handboek.html">Handboek</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="inlogpagina.html">Login</a></li>
+        <li><a href="../../../index.html">Home</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="finance-container">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Vrijwilligersportaal · Avond4daagse</p>
+        <h1>Mijn Beschikbaarheid &amp; Certificaat</h1>
+        <p class="subheading">Meld je aan als vrijwilliger, geef je beschikbaarheid door en upload je verkeersregelaar-certificaat.</p>
+      </div>
+    </div>
+
+    <!-- SECTIE 1: Registreren of Inloggen (zichtbaar als je nog NIET bent ingelogd) -->
+    <section id="authSection" class="overview-grid" hidden>
+      <article class="card">
+        <h2>Nieuw als vrijwilliger? Maak een account aan</h2>
+        <p class="small-muted" style="margin-bottom: 1rem;">Na registratie kun je direct je beschikbare dagen en tijdvakken aanvinken.</p>
+        
+        <form id="registerForm" class="dialog-form" style="padding: 0;">
+          <label class="field" style="margin-bottom: 0.75rem;">Volledige naam
+            <input type="text" id="regNaam" placeholder="Bijv. Jan de Vries" required>
+          </label>
+          <label class="field" style="margin-bottom: 0.75rem;">E-mailadres
+            <input type="email" id="regEmail" placeholder="jan@voorbeeld.nl" required>
+          </label>
+          <label class="field" style="margin-bottom: 1rem;">Wachtwoord (minimaal 8 tekens)
+            <input type="password" id="regWachtwoord" minlength="8" placeholder="Kies een sterk wachtwoord" required>
+          </label>
+          <p id="regError" class="form-error" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Account aanmaken &amp; doorgaan →</button>
+        </form>
+      </article>
+
+      <article class="card">
+        <h2>Al een vrijwilligersaccount?</h2>
+        <p class="small-muted" style="margin-bottom: 1rem;">Log in met je bestaande e-mailadres en wachtwoord om je rooster of certificaat te beheren.</p>
+        <a href="inlogpagina.html" class="btn btn-secondary" style="display: inline-block; text-decoration: none;">Naar inlogpagina →</a>
+      </article>
+    </section>
+
+    <!-- SECTIE 2: Beschikbaarheid & Certificaat (zichtbaar zodra je bent ingelogd) -->
+    <section id="portalSection" hidden>
+      <div class="overview-grid" style="margin-bottom: 1.5rem;">
+        <article class="card balance-card">
+          <h2>Geselecteerde tijdvakken</h2>
+          <p class="balance-amount" id="selectedCounter">0</p>
+          <p class="small-muted">Aantal momenten waarop je beschikbaar bent</p>
+        </article>
+        <article class="card event-card">
+          <h2>Welkom, <span id="volunteerName">Vrijwilliger</span>!</h2>
+          <p class="small-muted">Vink hieronder de tijdvakken aan of uit en klik op <strong>Beschikbaarheid opslaan</strong>. Je kunt dit later altijd wijzigen.</p>
+        </article>
+      </div>
+
+      <!-- Beschikbaarheid per datum en tijdvak -->
+      <article class="card transactions-card">
+        <div class="section-heading">
+          <div>
+            <h2>Beschikbare datums en tijdvakken</h2>
+            <p>Kies per dag en tijdslot wanneer je kunt helpen.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="saveAvailabilityBtn">✓ Beschikbaarheid opslaan</button>
+        </div>
+
+        <p id="statusMessage" role="status" style="margin-bottom: 1rem; font-weight: 600;"></p>
+
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" style="width: 90px;">Beschikbaar</th>
+                <th scope="col">Datum &amp; Dag</th>
+                <th scope="col">Tijdvak</th>
+                <th scope="col">Ondersteuning / Post</th>
+              </tr>
+            </thead>
+            <tbody id="slotsBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- Certificaat uploaden voor Verkeersregelaars -->
+      <article class="card invoices-card" style="margin-top: 1.5rem;">
+        <div class="section-heading">
+          <div>
+            <h2>Verkeersregelaar Certificaat</h2>
+            <p>Upload het bewijs van je afgeronde e-learning / cursus om verkeerstaken te mogen uitvoeren.</p>
+          </div>
+        </div>
+
+        <!-- Statusbalk na upload (met kleur per status en eventuele afkeuringsreden) -->
+        <div id="certStatusBox" hidden style="padding: 1rem; border-radius: 8px; background: #fef9c3; border: 1px solid #fde047; margin-bottom: 1rem;">
+          <p id="certStatusLine" style="margin: 0; font-weight: 600; color: #854d0e;">
+            Status: <span id="certStatusText">In afwachting</span>
+          </p>
+          <p class="small-muted" style="margin: 0.25rem 0 0 0;">
+            Ingediend bestand: <strong id="certFileName"></strong> (<span id="certDate"></span>)
+          </p>
+          <p id="certRejectReason" hidden style="margin: 0.5rem 0 0 0; color: #b91c1c; font-weight: 600;"></p>
+        </div>
+
+        <!-- Uploadformulier -->
+        <form id="certUploadForm" style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
+          <div class="field" style="flex: 1; min-width: 240px;">
+            <label for="certFileInput">Kies bestand (PDF, JPG of PNG · max. 5 MB)</label>
+            <input type="file" id="certFileInput" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+          </div>
+          <button type="submit" class="btn btn-primary" id="uploadCertBtn">↑ Certificaat uploaden</button>
+        </form>
+
+        <p id="certFeedback" role="alert" style="margin-top: 0.75rem; font-weight: 600;"></p>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    // Mobiel menu staat in mobile-nav.js
+
+    const authSection = document.getElementById("authSection");
+    const portalSection = document.getElementById("portalSection");
+    const slotsBody = document.getElementById("slotsBody");
+    const selectedCounter = document.getElementById("selectedCounter");
+    const statusMessage = document.getElementById("statusMessage");
+
+    // 1. Controleer sessie bij laden
+    fetch("/api/huidige-gebruiker")
+      .then(res => res.json())
+      .then(user => {
+        if (!user.ingelogd) {
+          authSection.hidden = false;
+          portalSection.hidden = true;
+        } else {
+          authSection.hidden = true;
+          portalSection.hidden = false;
+          document.getElementById("volunteerName").textContent = user.naam;
+          laadTijdvakken();
+          laadCertificaatStatus();
+        }
+      })
+      .catch(err => {
+        console.error("Sessie fout:", err);
+        authSection.hidden = false;
+      });
+
+    // 2. Registratieformulier verwerken
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const regError = document.getElementById("regError");
+      const submitBtn = e.target.querySelector("button[type='submit']");
+
+      regError.hidden = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Bezig met aanmaken...";
+
+      const payload = {
+        naam: document.getElementById("regNaam").value,
+        email: document.getElementById("regEmail").value,
+        wachtwoord: document.getElementById("regWachtwoord").value
+      };
+
+      try {
+        const res = await fetch("/api/vrijwilliger/registreer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const tekst = await res.text();
+        let data = {};
+        try { data = JSON.parse(tekst); } catch {}
+
+        if (!res.ok) {
+          regError.textContent = data.melding || `Fout bij registreren (HTTP ${res.status}).`;
+          regError.hidden = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Account aanmaken & doorgaan →";
+          return;
+        }
+
+        window.location.reload();
+      } catch (err) {
+        regError.textContent = "Kan geen verbinding maken met de server. Draait 'dotnet run'?";
+        regError.hidden = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Account aanmaken & doorgaan →";
+      }
+    });
+
+    // 3. Tijdvakken uit database laden
+    async function laadTijdvakken() {
+      const res = await fetch("/api/vrijwilliger/beschikbaarheid");
+      if (!res.ok) return;
+
+      const tijdvakken = await res.json();
+      slotsBody.innerHTML = tijdvakken.map(t => `
+        <tr>
+          <td style="text-align: center;">
+            <input type="checkbox" class="slot-checkbox" value="${t.id}" ${t.isBeschikbaar ? "checked" : ""} style="width: 20px; height: 20px; cursor: pointer;">
+          </td>
+          <td><strong>${t.dagNaam}</strong></td>
+          <td>${t.tijdslot}</td>
+          <td class="small-muted">${t.taakOmschrijving}</td>
+        </tr>
+      `).join("");
+
+      updateCounter();
+      document.querySelectorAll(".slot-checkbox").forEach(cb => {
+        cb.addEventListener("change", updateCounter);
+      });
+    }
+
+    function updateCounter() {
+      const aantal = document.querySelectorAll(".slot-checkbox:checked").length;
+      selectedCounter.textContent = aantal;
+    }
+
+    // 4. Gekozen beschikbaarheid opslaan in database
+    document.getElementById("saveAvailabilityBtn").addEventListener("click", async () => {
+      const geselecteerdeIds = Array.from(document.querySelectorAll(".slot-checkbox:checked"))
+        .map(cb => Number(cb.value));
+
+      const res = await fetch("/api/vrijwilliger/beschikbaarheid", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ geselecteerdeTijdvakIds: geselecteerdeIds })
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        statusMessage.style.color = "#166534";
+        statusMessage.textContent = "✓ " + data.melding;
+      } else {
+        statusMessage.style.color = "#b91c1c";
+        statusMessage.textContent = "✕ " + (data.melding || "Opslaan mislukt.");
+      }
+    });
+
+    // 5. Certificaatstatus ophalen en uploaden (inclusief afkeuringsreden)
+    async function laadCertificaatStatus() {
+      const res = await fetch("/api/vrijwilliger/certificaat");
+      if (!res.ok) return;
+
+      const data = await res.json();
+      if (data.ingediend) {
+        toonCertificaatStatus(data.bestandsnaam, data.status, data.datum, data.afkeurReden);
+      }
+    }
+
+    function toonCertificaatStatus(bestandsnaam, status, datum, afkeurReden) {
+      const box = document.getElementById("certStatusBox");
+      const statusLine = document.getElementById("certStatusLine");
+      const reasonEl = document.getElementById("certRejectReason");
+
+      document.getElementById("certStatusText").textContent = status;
+      document.getElementById("certFileName").textContent = bestandsnaam;
+      document.getElementById("certDate").textContent = datum || "Zojuist";
+
+      if (status === "Goedgekeurd") {
+        box.style.background = "#dcfce7";
+        box.style.borderColor = "#86efac";
+        statusLine.style.color = "#166534";
+      } else if (status === "Afgekeurd") {
+        box.style.background = "#fee2e2";
+        box.style.borderColor = "#fca5a5";
+        statusLine.style.color = "#991b1b";
+      } else {
+        box.style.background = "#fef9c3";
+        box.style.borderColor = "#fde047";
+        statusLine.style.color = "#854d0e";
+      }
+
+      if (afkeurReden) {
+        reasonEl.textContent = "Reden van afkeuring: " + afkeurReden + " — Upload hieronder een nieuw geldig certificaat.";
+        reasonEl.hidden = false;
+      } else {
+        reasonEl.hidden = true;
+      }
+
+      box.hidden = false;
+    }
+
+    document.getElementById("certUploadForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById("certFileInput");
+      const feedback = document.getElementById("certFeedback");
+      const uploadBtn = document.getElementById("uploadCertBtn");
+      feedback.textContent = "";
+
+      const bestand = fileInput.files[0];
+      if (!bestand) {
+        feedback.style.color = "#b91c1c";
+        feedback.textContent = "✕ Kies eerst een bestand.";
+        return;
+      }
+
+      const toegestaneTypes = ["application/pdf", "image/jpeg", "image/png"];
+      const toegestaneExt = [".pdf", ".jpg", ".jpeg", ".png"];
+      const naamLower = bestand.name.toLowerCase();
+      const geldigeExt = toegestaneExt.some(ext => naamLower.endsWith(ext));
+
+      if (!toegestaneTypes.includes(bestand.type) && !geldigeExt) {
+        feedback.style.color = "#b91c1c";
+        feedback.textContent = "✕ Ongeldig formaat: upload alleen een PDF-, JPG- of PNG-bestand.";
+        return;
+      }
+
+      const maxBytes = 5 * 1024 * 1024;
+      if (bestand.size > maxBytes) {
+        feedback.style.color = "#b91c1c";
+        feedback.textContent = "✕ Het bestand is te groot (maximaal 5 MB toegestaan).";
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("bestand", bestand);
+
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = "Bezig met uploaden...";
+
+      try {
+        const res = await fetch("/api/vrijwilliger/certificaat", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          feedback.style.color = "#b91c1c";
+          feedback.textContent = "✕ " + (data.melding || "Uploaden mislukt.");
+        } else {
+          feedback.style.color = "#166534";
+          feedback.textContent = "✓ " + data.melding;
+          toonCertificaatStatus(data.bestandsnaam, data.status, "Zojuist", null);
+          fileInput.value = "";
+        }
+      } catch (err) {
+        feedback.style.color = "#b91c1c";
+        feedback.textContent = "✕ Fout bij uploaden (mogelijk is het bestand groter dan de serverlimiet van 5 MB).";
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "↑ Certificaat uploaden";
+      }
+    });
+  </script>
+
+  <script src="/js/sessie.js"></script>
+</body>
+</html>
