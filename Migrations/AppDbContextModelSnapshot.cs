@@ -366,7 +366,7 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("GebruikerId")
+                    b.Property<int>("DeelnemerId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("InschrijfDatum")
@@ -443,17 +443,6 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.ToTable("EvenementDagRoute");
                 });
 
-            modelBuilder.Entity("Avond4DaagseEfCore.Models.ContactVraag", b =>
-                {
-                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
-                        .WithMany()
-                        .HasForeignKey("EvenementId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Evenement");
-                });
-
             modelBuilder.Entity("Avond4Daagse.Models.VerkeersregelaarCertificaat", b =>
                 {
                     b.HasOne("Avond4DaagseEfCore.Data.Gebruiker", "Gebruiker")
@@ -510,6 +499,18 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     b.Navigation("Tijdvak");
                 });
+
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.ContactVraag", b =>
+                {
+                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
+                        .WithMany()
+                        .HasForeignKey("EvenementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Evenement");
+                });
+
             modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementDag", b =>
                 {
                     b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
