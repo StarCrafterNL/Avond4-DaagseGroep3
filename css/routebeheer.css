@@ -2,41 +2,42 @@
    Los bestand omdat die pagina style.css gebruikt en niet main.css.
    _variables.scss importeren we hier niet: die bevat ook een globale html-regel
    (lettertype, line-height) die de rest van de pagina zou veranderen. */
-.routebeheer {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 32px 30px 60px;
+.veld input,
+.veld select,
+.veld textarea, .routebeheer__filter select {
+  padding: 9px 10px;
+  background: #fff;
+  border: 1px solid #b9c4b9;
+  border-radius: 7px;
+  font: inherit;
 }
-.routebeheer h1 {
-  margin: 0 0 6px;
-  color: #2f6b45;
-  font-size: 32px;
+.veld input:focus-visible,
+.veld select:focus-visible,
+.veld textarea:focus-visible, .routebeheer__filter select:focus-visible {
+  outline: 3px solid #2f6b45;
+  outline-offset: 1px;
 }
-.routebeheer__kop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 20px;
+
+.veld__fout, .routebeheer__fout {
+  color: #9b2c2c;
+  font-weight: 600;
 }
-.routebeheer__intro {
-  margin: 0;
-  color: #667069;
+.veld__fout:empty, .routebeheer__fout:empty {
+  display: none;
 }
-.routebeheer__titel {
-  margin: 0 0 12px;
-  color: #26332b;
-  font-size: 20px;
-}
+
 .routebeheer__melding {
   min-height: 1.5em;
   margin: 0 0 12px;
   color: #2f6b45;
   font-weight: 600;
 }
-.routebeheer__leeg {
+.routebeheer__leeg, .routebeheer__aantal {
   color: #667069;
+}
+.routebeheer__aantal {
+  margin: 0;
+  font-size: 14px;
 }
 .routebeheer__filter {
   display: flex;
@@ -50,20 +51,6 @@
 }
 .routebeheer__filter select {
   min-width: 240px;
-  padding: 8px 10px;
-  background: #fff;
-  border: 1px solid #b9c4b9;
-  border-radius: 7px;
-  font: inherit;
-}
-.routebeheer__filter select:focus-visible {
-  outline: 3px solid #2f6b45;
-  outline-offset: 1px;
-}
-.routebeheer__aantal {
-  margin: 0;
-  color: #667069;
-  font-size: 14px;
 }
 .routebeheer__knop {
   padding: 10px 18px;
@@ -104,7 +91,6 @@
 .routebeheer__knop--gevaar {
   background: #9b2c2c;
   border-color: #9b2c2c;
-  color: #fff;
 }
 .routebeheer__knop--gevaar:hover {
   background: #7f2222;
@@ -173,14 +159,7 @@
 }
 .routebeheer__fout {
   margin: 0 0 12px;
-  color: #9b2c2c;
-  font-weight: 600;
 }
-.routebeheer__fout:empty {
-  display: none;
-}
-
-/* Formulier in de dialoog */
 .routebeheer__dialog {
   width: min(560px, 100% - 32px);
   padding: 24px;
@@ -197,6 +176,7 @@
   color: #2f6b45;
 }
 
+/* Formulier in de dialoog */
 .veld {
   flex: 1;
   display: flex;
@@ -213,16 +193,6 @@
 .veld select,
 .veld textarea {
   width: 100%;
-  padding: 9px 10px;
-  border: 1px solid #b9c4b9;
-  border-radius: 7px;
-  font: inherit;
-}
-.veld input:focus-visible,
-.veld select:focus-visible,
-.veld textarea:focus-visible {
-  outline: 3px solid #2f6b45;
-  outline-offset: 1px;
 }
 .veld input[aria-invalid=true],
 .veld select[aria-invalid=true],
@@ -231,9 +201,6 @@
 }
 .veld textarea {
   resize: vertical;
-}
-.veld select {
-  background: #fff;
 }
 .veld--groep {
   min-width: 0;
@@ -270,8 +237,8 @@
 }
 .veld__vakje--vast {
   opacity: 0.7;
-  cursor: not-allowed;
 }
+.veld__vakje--vast,
 .veld__vakje--vast input {
   cursor: not-allowed;
 }
@@ -282,14 +249,6 @@
 .veld__hint {
   color: #667069;
 }
-.veld__fout {
-  color: #9b2c2c;
-  font-weight: 600;
-}
-.veld__fout:empty {
-  display: none;
-}
-
 .veld-rij {
   display: flex;
   gap: 14px;
@@ -379,15 +338,6 @@
 
 /* Telefoon: tabel wordt een lijst met kaarten */
 @media (max-width: 700px) {
-  .routebeheer {
-    padding: 24px 16px 40px;
-  }
-  .routebeheer h1 {
-    font-size: 26px;
-  }
-  .routebeheer__kop .routebeheer__knop {
-    width: 100%;
-  }
   .routebeheer__filter select {
     flex: 1;
     min-width: 0;
