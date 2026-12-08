@@ -103,6 +103,32 @@ using (var scope = app.Services.CreateScope())
         db.SaveChanges();
     }
 
+    // Testaccounts ook in de database (alleen lokaal), zodat je taken aan ze kunt toewijzen (US 11.2).
+    // De eerste vier staan ook hardcoded in AccountController; wachtwoord overal Test1234!
+    if (app.Environment.IsDevelopment())
+    {
+        var testAccounts = new[]
+        {
+            new { Naam = "Piet Penningmeester", Email = "penningmeester@test.nl", Rol = "Penningmeester" },
+            new { Naam = "Rik Routebeheerder", Email = "route@test.nl", Rol = "Routebeheerder" },
+            new { Naam = "Bram Voorzitter", Email = "bestuur@test.nl", Rol = "Voorzitter" },
+            new { Naam = "Bea Beheerder", Email = "beheerder@test.nl", Rol = "Beheerder" },
+            new { Naam = "Vera Vrijwilliger", Email = "vrijwilliger@test.nl", Rol = "Vrijwilliger" }
+        };
+
+        foreach (var account in testAccounts.Where(a => !db.Gebruikers.Any(g => g.Email == a.Email)))
+        {
+            db.Gebruikers.Add(new Gebruiker
+            {
+                Naam = account.Naam,
+                Email = account.Email,
+                WachtwoordHash = PasswordService.Hash("Test1234!"),
+                Rol = account.Rol
+            });
+        }
+        db.SaveChanges();
+    }
+
     if (!db.Evenementen.Any())
     {
         var start = new DateTime(2026, 6, 2);
