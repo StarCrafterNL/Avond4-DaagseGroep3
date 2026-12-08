@@ -403,14 +403,14 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("GebruikerId")
+                    b.Property<int>("DeelnemerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EvenementAfstandId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("InschrijfDatum")
                         .HasColumnType("datetime2");
-
-                    b.Property<int>("RouteId")
-                        .HasColumnType("int");
 
                     b.Property<string>("Status")
                         .IsRequired()

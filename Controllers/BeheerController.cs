@@ -135,6 +135,7 @@ namespace Avond4Daagse.Controllers
                     r.StartLocatie,
                     r.Beschrijving,
                     r.RouteBestandPad,
+                    EvenementId = r.EvenementDagen.Select(d => d.EvenementId).FirstOrDefault(),
                     Evenement = r.EvenementDagen.Select(d => d.Evenement!.Naam).FirstOrDefault(),
                     Dagen = r.EvenementDagen.OrderBy(d => d.DagNummer).Select(d => new { d.DagNummer, d.Datum })
                 })

@@ -55,7 +55,41 @@ public class EvenementenController : ControllerBase
 
         return Ok(evenementen);
     }
+// Eén evenement ophalen voor bezoekers
+[HttpGet("{id:int}")]
+[AllowAnonymous]
+public async Task<IActionResult> GetEvenement(int id)
+{
+    var evenement = await _context.Evenementen
+        .Where(e => e.Id == id)
+        .Select(e => new
+        {
+            e.Id,
+            e.Naam,
+            e.Organisatie,
+            e.Locatie,
+            e.StartDatum,
+            e.EindDatum,
+            e.InschrijvingOpen,
+            e.InschrijvingSluit,
+            e.IsGepubliceerd,
+            Afstanden = e.Afstanden.Select(a => new
+            {
+                a.Id,
+                a.AfstandKm,
+                a.Prijs,
+                a.Starttijd
+            }).ToList()
+        })
+        .FirstOrDefaultAsync();
 
+    if (evenement == null)
+    {
+        return NotFound();
+    }
+
+    return Ok(evenement);
+}
     // Nieuw evenement aanmaken
     [HttpPost]
     [ValidateAntiForgeryToken]

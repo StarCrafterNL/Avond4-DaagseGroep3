@@ -76,7 +76,10 @@ namespace Avond4Daagse.Controllers
                     Gearchiveerd = r.GearchiveerdOp != null,
                     // zelfde regel als in DeleteRoute, zodat de knop alleen staat waar verwijderen mag
                     KanVerwijderen = !r.EvenementDagen.Any(d => d.Datum < vandaag)
-                        && !_context.Inschrijvingen.Any(i => i.RouteId == r.Id),
+                        && !_context.Inschrijvingen.Any(i => i.Status != "Geannuleerd"
+                            && _context.EvenementAfstanden.Any(a => a.Id == i.EvenementAfstandId
+                                && a.AfstandKm == r.AfstandKm
+                                && r.EvenementDagen.Any(d => d.EvenementId == a.EvenementId))),
                     Naam = r.Titel,
                     r.AfstandKm,
                     StartTijd = r.StartTijd.ToString("HH:mm"),
@@ -233,9 +236,16 @@ namespace Avond4Daagse.Controllers
 
             if (route == null) return NotFound();
 
-            // Inschrijving.RouteId heeft geen foreign key, dus zelf controleren
-            if (route.EvenementDagen.Any(d => d.Datum < DateTime.Today)
-                || await _context.Inschrijvingen.AnyAsync(i => i.RouteId == id))
+            /* Deelnemers schrijven zich in voor een afstand van een evenement (EvenementAfstand), niet
+               voor een route. Een route telt als "met inschrijvingen" als iemand actief is ingeschreven
+               voor dezelfde afstand bij een evenement waar de route aan gekoppeld is. */
+            var evenementIds = route.EvenementDagen.Select(d => d.EvenementId).Distinct().ToList();
+            var heeftInschrijvingen = await _context.Inschrijvingen.AnyAsync(i => i.Status != "Geannuleerd"
+                && _context.EvenementAfstanden.Any(a => a.Id == i.EvenementAfstandId
+                    && a.AfstandKm == route.AfstandKm
+                    && evenementIds.Contains(a.EvenementId)));
+
+            if (route.EvenementDagen.Any(d => d.Datum < DateTime.Today) || heeftInschrijvingen)
             {
                 return Conflict(new { melding = "Deze route hoort bij een afgelopen evenement of heeft inschrijvingen. Archiveer de route in plaats van hem te verwijderen." });
             }

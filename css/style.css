@@ -2278,3 +2278,47 @@ button {
     }
 }
 
+/* Evenement afstanden */
+.afstand-cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.afstand-card {
+    padding: 20px;
+    background: #f8faf7;
+    border: 1px solid #dfe5df;
+    border-radius: 12px;
+}
+
+.afstand-km {
+    margin-bottom: 14px;
+    color: #2f6b45;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.afstand-info {
+    display: flex;
+    gap: 35px;
+}
+
+.afstand-info span {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #26332b;
+}
+
+.afstand-info strong {
+    color: #667069;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    .afstand-cards {
+        grid-template-columns: 1fr;
+    }
+}
