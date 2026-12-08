@@ -343,3 +343,69 @@
         padding: 24px 20px;
     }
 }
+
+/* Inklapbare kolom-kop (stond eerst alleen in main.css en verdween bij elke hercompilatie)
+   Standaard: kop-knop opmaak */
+.column__toggle {
+    width: 100%;
+    display: block;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    cursor: default;
+}
+
+.column__title {
+    margin: 0;
+    color: $brand;
+    font-size: 21px;
+}
+
+/* Boven 420px: kolommen zijn ALTIJD open en er is geen pijltje */
+@media (min-width: 421px) {
+    .column.is-collapsed .tasks,
+    .column.is-collapsed .column__empty {
+        display: flex;
+    }
+
+    .column.is-collapsed .column__empty,
+    .column.is-collapsed .column__add {
+        display: block;
+    }
+
+    .column.is-collapsed .column__count {
+        margin-bottom: 16px;
+    }
+}
+
+/* Op 420px of smaller: standaard dichtgeklapt en klikbaar met pijltje */
+@media (max-width: 420px) {
+    .column__toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+    }
+
+    .column__toggle::after {
+        content: "▼";
+        font-size: 13px;
+        color: $brand;
+        transition: transform 0.2s ease;
+    }
+
+    .column.is-collapsed .column__toggle::after {
+        transform: rotate(-90deg);
+    }
+
+    .column.is-collapsed .tasks,
+    .column.is-collapsed .column__empty,
+    .column.is-collapsed .column__add {
+        display: none;
+    }
+
+    .column.is-collapsed .column__count {
+        margin-bottom: 0;
+    }
+}

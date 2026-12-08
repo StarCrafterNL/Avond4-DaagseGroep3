@@ -5,11 +5,16 @@
 namespace Avond4_DaagseGroep3.Migrations
 {
     /// <inheritdoc />
-    public partial class UpdateInschrijvingForUS74 : Migration
+    public partial class InschrijvingPerEvenementAfstand : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.RenameColumn(
+                name: "RouteId",
+                table: "Inschrijvingen",
+                newName: "EvenementAfstandId");
+
             migrationBuilder.RenameColumn(
                 name: "GebruikerId",
                 table: "Inschrijvingen",
@@ -19,6 +24,11 @@ namespace Avond4_DaagseGroep3.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.RenameColumn(
+                name: "EvenementAfstandId",
+                table: "Inschrijvingen",
+                newName: "RouteId");
+
             migrationBuilder.RenameColumn(
                 name: "DeelnemerId",
                 table: "Inschrijvingen",

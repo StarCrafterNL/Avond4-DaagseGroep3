@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Avond4_DaagseGroep3.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261201100151_VoegAfkeurRedenToe")]
-    partial class VoegAfkeurRedenToe
+    [Migration("20261203104845_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -213,6 +213,9 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Property<DateTime>("AangemaaktOp")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Contactpersoon")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -268,22 +271,37 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Antwoord")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Bericht")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<DateTime>("Datum")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("EvenementId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Naam")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EvenementId");
 
                     b.ToTable("ContactVragen");
                 });
@@ -298,6 +316,15 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     b.Property<DateTime>("EindDatum")
                         .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("InschrijvingOpen")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("InschrijvingSluit")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsGepubliceerd")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Locatie")
                         .IsRequired()
@@ -317,6 +344,34 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Evenementen");
+                });
+
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementAfstand", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AfstandKm")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EvenementId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Prijs")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<TimeSpan>("Starttijd")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvenementId");
+
+                    b.ToTable("EvenementAfstanden");
                 });
 
             modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementDag", b =>
@@ -394,8 +449,19 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AfstandKm")
-                        .HasColumnType("int");
+                    b.Property<decimal>("AfstandKm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Beschrijving")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("LaatstGewijzigd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RouteBestandNaam")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("RouteBestandPad")
                         .HasColumnType("nvarchar(max)");
@@ -403,6 +469,9 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Property<string>("StartLocatie")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<TimeOnly>("StartTijd")
+                        .HasColumnType("time");
 
                     b.Property<string>("Titel")
                         .IsRequired()
@@ -485,6 +554,28 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Navigation("Tijdvak");
                 });
 
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.ContactVraag", b =>
+                {
+                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
+                        .WithMany()
+                        .HasForeignKey("EvenementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Evenement");
+                });
+
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementAfstand", b =>
+                {
+                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
+                        .WithMany("Afstanden")
+                        .HasForeignKey("EvenementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Evenement");
+                });
+
             modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementDag", b =>
                 {
                     b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
@@ -513,6 +604,8 @@ namespace Avond4_DaagseGroep3.Migrations
 
             modelBuilder.Entity("Avond4DaagseEfCore.Models.Evenement", b =>
                 {
+                    b.Navigation("Afstanden");
+
                     b.Navigation("Dagen");
                 });
 #pragma warning restore 612, 618

@@ -1,19 +1,20 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace Avond4_DaagseGroep3.Migrations
 {
     /// <inheritdoc />
-    public partial class AddAntwoordToContactVraag : Migration
+    public partial class RouteArchief : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "Antwoord",
-                table: "ContactVragen",
-                type: "nvarchar(max)",
+            migrationBuilder.AddColumn<DateTime>(
+                name: "GearchiveerdOp",
+                table: "Routes",
+                type: "datetime2",
                 nullable: true);
         }
 
@@ -21,8 +22,8 @@ namespace Avond4_DaagseGroep3.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "Antwoord",
-                table: "ContactVragen");
+                name: "GearchiveerdOp",
+                table: "Routes");
         }
     }
 }

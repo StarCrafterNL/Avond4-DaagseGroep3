@@ -20,6 +20,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 "admin.html": ["admin"],
                 "profiel.html": ["deelnemer", "vrijwilliger", "penningmeester", "routebeheerder", "voorzitter", "beheerder", "admin"],
                 "penningmeester.html": ["penningmeester", "voorzitter", "beheerder"],
+                // gelijk aan RouteBeheerController; certificaten openen blijft alleen voor de routebeheerder (US 8.4, in de backend)
                 "routebeheerder.html": ["routebeheerder", "voorzitter", "beheerder"],
                 "dashboard.html": ["voorzitter", "beheerder"],
                 "draaiboek.html": ["voorzitter", "beheerder", "routebeheerder"],
@@ -85,11 +86,14 @@ document.addEventListener("DOMContentLoaded", function () {
                         { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "voorzitter": [
-                        { tekst: "Dashboard", url: "/clientapp/src/pages/Dashboard.html" },
+                        { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" },
+                        // voorzitter en beheerder mogen ook routes beheren (zie paginaRechten hierboven)
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
                         { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "beheerder": [
                         { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" },
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
                         { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ]
                 };

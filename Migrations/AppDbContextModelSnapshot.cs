@@ -491,8 +491,22 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AfstandKm")
-                        .HasColumnType("int");
+                    b.Property<decimal>("AfstandKm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Beschrijving")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("GearchiveerdOp")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("LaatstGewijzigd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RouteBestandNaam")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("RouteBestandPad")
                         .HasColumnType("nvarchar(max)");
@@ -500,6 +514,9 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Property<string>("StartLocatie")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<TimeOnly>("StartTijd")
+                        .HasColumnType("time");
 
                     b.Property<string>("Titel")
                         .IsRequired()
