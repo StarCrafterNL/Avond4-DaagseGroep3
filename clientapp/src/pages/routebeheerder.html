@@ -141,7 +141,7 @@
       <div class="section-heading">
         <div>
           <h2>Verkeersregelaars Inplannen op Routeposten</h2>
-          <p>Alleen vrijwilligers met een <strong>goedgekeurd</strong> certificaat zijn selecteerbaar. Dubbele inplanning op hetzelfde tijdvak wordt geblokkeerd.</p>
+          <p>Alleen vrijwilligers met een <strong>goedgekeurd</strong> certificaat en opgegeven beschikbaarheid zijn selecteerbaar. Dubbele inplanning op hetzelfde tijdvak wordt geblokkeerd.</p>
         </div>
       </div>
 
@@ -152,9 +152,9 @@
           </select>
         </label>
 
-        <label class="field">Tijdvak (Datum &amp; Tijd)
+        <label class="field">Beschikbaar tijdvak (Datum &amp; Tijd)
           <select id="selectTijdvak" required>
-            <option value="">-- Kies tijdvak --</option>
+            <option value="">-- Kies eerst een verkeersregelaar --</option>
           </select>
         </label>
 
@@ -453,15 +453,44 @@
       return rij;
     }
 
+    // alleen de tijdvakken waarin de gekozen verkeersregelaar beschikbaar is (zonder keuze: alle tijdvakken)
+    function updateTijdvakkenVoorRegelaar() {
+      const regId = Number(document.getElementById("selectRegelaar").value);
+      let gefilterdeTijdvakken = planningData.tijdvakken;
+
+      if (regId) {
+        const regelaar = planningData.goedgekeurdeRegelaars.find(r => r.gebruikerId === regId);
+        const ids = regelaar ? regelaar.beschikbareTijdvakIds : [];
+        gefilterdeTijdvakken = planningData.tijdvakken.filter(t => ids.includes(t.id));
+      }
+
+      const eersteOptie = gefilterdeTijdvakken.length === 0
+        ? "-- Geen beschikbare tijdvakken --"
+        : `-- Kies tijdvak (${gefilterdeTijdvakken.length} beschikbaar) --`;
+      vulKeuzelijst(document.getElementById("selectTijdvak"), eersteOptie,
+        gefilterdeTijdvakken, t => t.id, t => `${t.dagNaam} · ${t.tijdslot}`);
+    }
+
     async function laadVerkeersregelaarsPlanning() {
+      const feedback = document.getElementById("planningFeedback");
       const res = await fetch("/api/planning/overzicht");
-      if (!res.ok) return;
+
+      // bijv. geen actief evenement gekozen: melding met een link naar het profiel
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const profielLink = maakEl("a", "Ga naar Mijn Profiel om een Avond4daagse actief te zetten.");
+        profielLink.href = "profiel.html";
+        profielLink.style.textDecoration = "underline";
+        feedback.style.color = "#b91c1c";
+        feedback.replaceChildren(`✕ ${err.melding || "Geen actief evenement geselecteerd."} `, profielLink);
+        return;
+      }
 
       planningData = await res.json();
 
       // 1. Tabel met ingediende certificaten (beveiligde backend-link + statusbadges + afkeuringsreden)
       document.getElementById("certVerifyBody").replaceChildren(...(planningData.certificaten.length === 0
-        ? [legeRij("Nog geen certificaten ingediend.", 5)]
+        ? [legeRij("Nog geen certificaten ingediend voor dit evenement.", 5)]
         : planningData.certificaten.map(maakCertificaatRij)));
 
       // 2. Dropdown met alleen GOEDGEKEURDE verkeersregelaars
@@ -473,9 +502,8 @@
         r => `${r.naam} (${r.beschikbareTijdvakIds.length} tijdvakken beschikbaar)`
       );
 
-      // 3. Tijdvakken en routeposten
-      vulKeuzelijst(document.getElementById("selectTijdvak"), "-- Kies tijdvak --",
-        planningData.tijdvakken, t => t.id, t => `${t.dagNaam} · ${t.tijdslot}`);
+      // 3. Tijdvakken (gefilterd op de gekozen verkeersregelaar) en routeposten
+      updateTijdvakkenVoorRegelaar();
       vulKeuzelijst(document.getElementById("selectRoutepost"), "-- Kies routepost --",
         planningData.routeposten, p => p.id, p => p.naam);
 
@@ -546,9 +574,10 @@
       if (res.ok) laadVerkeersregelaarsPlanning();
     }
 
+    document.getElementById("selectRegelaar").addEventListener("change", updateTijdvakkenVoorRegelaar);
     document.addEventListener("DOMContentLoaded", laadVerkeersregelaarsPlanning);
   </script>
 
-  <script src="/js/sessie.js?v=3"></script>
+  <script src="/js/sessie.js?v=8"></script>
 </body>
 </html>
