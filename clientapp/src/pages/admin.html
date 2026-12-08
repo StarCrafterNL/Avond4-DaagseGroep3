@@ -4,26 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Portaal | Avond4daagse</title>
-  <link rel="stylesheet" href="../../../css/info-pages.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/site-nav.css">
 </head>
 <body class="info-page finance-page">
 
   <header class="site-header">
-    <div class="nav">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
       <div class="nav-top">
-        <a href="../../../index.html" class="logo">Avond4daagse</a>
+        <a href="/index.html" class="logo">Avond4daagse</a>
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="admin-main-menu" aria-label="Menu openen">
           ☰
         </button>
       </div>
 
-      <nav class="main-nav" id="admin-main-menu" aria-label="Hoofdnavigatie">
-        <a href="../../../index.html">Home</a>
-        <a href="routes.html">Routes</a>
-        <a href="reglement.html">Reglement</a>
-        <a href="inlogpagina.html">Login</a>
-      </nav>
-    </div>
+      <ul class="nav-links" id="admin-main-menu">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/clientapp/src/pages/routes.html">Routes</a></li>
+        <li><a href="/clientapp/src/pages/reglement.html">Reglement</a></li>
+        <li><a href="/clientapp/src/pages/inlogpagina.html">Login</a></li>
+      </ul>
+    </nav>
   </header>
 
   <main class="finance-container">
@@ -159,11 +160,12 @@
   </main>
 
   <script>
+    // Mobiel menu (geactualiseerd voor .nav-links in site-nav.css)
     const navToggle = document.querySelector(".nav-toggle");
-    const mainNav = document.querySelector(".main-nav");
-    if (navToggle && mainNav) {
+    const navLinks = document.querySelector(".nav-links");
+    if (navToggle && navLinks) {
       navToggle.addEventListener("click", () => {
-        const isOpen = mainNav.classList.toggle("open");
+        const isOpen = navLinks.classList.toggle("open");
         navToggle.setAttribute("aria-expanded", isOpen);
         navToggle.textContent = isOpen ? "✕" : "☰";
       });
@@ -210,7 +212,7 @@
             <td>${k.gebruikerNaam}</td>
             <td>${k.gebruikerEmail}</td>
             <td>
-              <span style="padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; background: #e0e7ff; color: #1e40af;">
+              <span style="padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; background: #dcfce7; color: #166534;">
                 ${k.rol}
               </span>
             </td>
