@@ -5,27 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Routebeheer | Avond4daagse</title>
   <link rel="stylesheet" href="../../../css/info-pages.css">
+  <link rel="stylesheet" href="../../../css/site-nav.css">
+  <script src="mobile-nav.js" defer></script>
 </head>
 <body class="info-page finance-page">
 
   <header class="site-header">
-    <div class="nav">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
       <div class="nav-top">
         <a href="../../../index.html" class="logo">Avond4daagse</a>
-        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="route-main-menu" aria-label="Menu openen">
-          ☰
-        </button>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
       </div>
-
-      <nav class="main-nav" id="route-main-menu" aria-label="Hoofdnavigatie">
-        <a href="routebeheerder.html" aria-current="page">Routebeheer</a>
-        <a href="routes.html">Publieke Routes</a>
-        <a href="reglement.html">Reglement</a>
-        <a href="handboek.html">Handboek</a>
-        <a href="inlogpagina.html">Login</a>
-        <a href="../../../index.html">Home</a>
-      </nav>
-    </div>
+      <ul class="nav-links" id="main-menu">
+        <li><a href="routebeheerder.html" class="active" aria-current="page">Routebeheer</a></li>
+        <li><a href="routes.html">Publieke Routes</a></li>
+        <li><a href="reglement.html">Reglement</a></li>
+        <li><a href="handboek.html">Handboek</a></li>
+        <li><a href="inlogpagina.html">Login</a></li>
+        <li><a href="../../../index.html">Home</a></li>
+      </ul>
+    </nav>
   </header>
 
   <main class="finance-container">
@@ -267,16 +266,7 @@
   </dialog>
 
   <script>
-    // Mobiel menu
-    const navToggle = document.querySelector(".nav-toggle");
-    const mainNav = document.querySelector(".main-nav");
-    if (navToggle && mainNav) {
-      navToggle.addEventListener("click", () => {
-        const isOpen = mainNav.classList.toggle("open");
-        navToggle.setAttribute("aria-expanded", isOpen);
-        navToggle.textContent = isOpen ? "✕" : "☰";
-      });
-    }
+    // Mobiel menu staat in mobile-nav.js
 
     // Standaard voorbeelddata (localStorage) voor routes & veiligheid
     const ROUTE_KEY = "a4d_routes_data";

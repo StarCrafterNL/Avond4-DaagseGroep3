@@ -9,12 +9,14 @@
 
     <link rel="stylesheet" href="../../../css/style.css">
     <link rel="stylesheet" href="../../../css/inschrijven.css">
+    <link rel="stylesheet" href="../../../css/site-nav.css">
+    <script src="mobile-nav.js" defer></script>
 </head>
 
 <body>
 
 <header class="site-header">
-    <nav class="main-nav">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
         <div class="nav-top">
             <a href="../../../index.html" class="logo">
                 Avond4daagse
@@ -23,20 +25,17 @@
             <button type="button"
                     class="nav-toggle"
                     aria-expanded="false"
+                    aria-controls="main-menu"
                     aria-label="Menu openen">
                 ☰
             </button>
         </div>
 
         <select id="active-event">
-            <option value="1">Den Haag Centrum</option>
-            <option value="2">Den Haag Scheveningen</option>
-            <option value="3">Leiden</option>
-            <option value="4">Rotterdam</option>
-            <option value="5">Delft</option>
-        </select>
+    <option value="">Evenement laden...</option>
+</select>
 
-        <ul class="nav-links">
+        <ul class="nav-links" id="main-menu">
             <li><a href="../../../index.html">Home</a></li>
             <li><a href="routes.html">Routes</a></li>
             <li><a href="aanmeldpagina.html">Inschrijven</a></li>
@@ -97,15 +96,7 @@
                 <span id="email-error"></span>
             </div>
 
-            <div>
-                <label>
-                    <input
-                        type="checkbox"
-                        id="nieuwsbrief"
-                        name="nieuwsbrief">
-                    Ik wil de nieuwsbrief ontvangen
-                </label>
-            </div>
+           
 
             <p>
                 Lees onze
@@ -125,29 +116,199 @@
 </main>
 
 <script>
-    const parameters = new URLSearchParams(window.location.search);
-    const evenementId = Number(parameters.get("evenementId"));
+const parameters = new URLSearchParams(window.location.search);
+const evenementId = Number(parameters.get("evenementId"));
 
-    const backLink = document.getElementById("back-link");
-
-    if (evenementId > 0) {
-        backLink.href = `evenement.html?id=${evenementId}`;
-    }
-
-    const contactLink = document.getElementById("contact-link");
+const backLink = document.getElementById("back-link");
+const contactLink = document.getElementById("contact-link");
+const actieveEvenementSelectie = document.getElementById("active-event");
+const inschrijfForm = document.getElementById("inschrijf-form");
+const resultaat = document.getElementById("inschrijf-resultaat");
 
 if (evenementId > 0) {
+    backLink.href = `evenement.html?id=${evenementId}`;
     contactLink.href = `contact.html?id=${evenementId}`;
+    actieveEvenementSelectie.value = evenementId;
 }
-const actieveEvenementSelectie = document.getElementById("active-event");
-
-actieveEvenementSelectie.value = evenementId;
 
 actieveEvenementSelectie.addEventListener("change", function () {
     const nieuwEvenementId = actieveEvenementSelectie.value;
 
     window.location.href =
         `inschrijven.html?evenementId=${nieuwEvenementId}`;
+});
+async function laadEvenement() {
+    const eventName = document.getElementById("event-name");
+
+    try {
+        const response = await fetch(`/api/evenementen/${evenementId}`);
+
+        if (!response.ok) {
+            throw new Error("Evenement kon niet worden geladen.");
+        }
+
+        const evenement = await response.json();
+
+        eventName.textContent = evenement.naam;
+    } catch (error) {
+        eventName.textContent = "Evenement niet beschikbaar";
+    }
+}
+
+async function laadEvenementenSelectie() {
+    try {
+        const response = await fetch("/api/evenementen/publiek");
+
+        if (!response.ok) {
+            throw new Error("Evenementen konden niet worden geladen.");
+        }
+
+        const evenementen = await response.json();
+
+        actieveEvenementSelectie.innerHTML = "";
+
+        evenementen.forEach(evenement => {
+            const option = document.createElement("option");
+            option.value = evenement.id;
+            option.textContent = evenement.naam;
+
+            if (evenement.id === evenementId) {
+                option.selected = true;
+            }
+
+            actieveEvenementSelectie.appendChild(option);
+        });
+
+    } catch (error) {
+        actieveEvenementSelectie.innerHTML =
+            '<option value="">Evenementen niet beschikbaar</option>';
+    }
+}
+async function laadRoutes() {
+    const routeSelect = document.getElementById("route");
+
+    try {
+        const response = await fetch(`/api/evenementen/${evenementId}`);
+
+        if (!response.ok) {
+            throw new Error("Afstanden konden niet worden geladen.");
+        }
+
+        const evenement = await response.json();
+
+        routeSelect.innerHTML =
+            '<option value="">Kies een afstand</option>';
+
+        (evenement.afstanden || []).forEach(afstand => {
+            const option = document.createElement("option");
+
+            option.value = afstand.id;
+
+            const prijs = Number(afstand.prijs).toLocaleString("nl-NL", {
+                style: "currency",
+                currency: "EUR"
+            });
+
+            const starttijd =
+                String(afstand.starttijd).substring(0, 5);
+
+            option.textContent =
+                `${afstand.afstandKm} km - ${prijs} - start ${starttijd}`;
+
+            routeSelect.appendChild(option);
+        });
+
+       } catch (error) {
+        routeSelect.innerHTML =
+            '<option value="">Geen afstanden beschikbaar</option>';
+    }
+}
+
+if (evenementId > 0) {
+    laadEvenementenSelectie();
+    laadEvenement();
+    laadRoutes();
+}
+
+
+
+inschrijfForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+const evenementAfstandId = Number(document.getElementById("route").value);    const naam = document.getElementById("naam").value.trim();
+    const email = document.getElementById("email").value.trim();
+
+    document.getElementById("route-error").textContent = "";
+    document.getElementById("naam-error").textContent = "";
+    document.getElementById("email-error").textContent = "";
+
+    let geldig = true;
+
+    if (!evenementAfstandId) {
+        document.getElementById("route-error").textContent =
+            "Kies een afstand.";
+        geldig = false;
+    }
+
+    if (!naam) {
+        document.getElementById("naam-error").textContent =
+            "Naam is verplicht.";
+        geldig = false;
+    }
+
+    if (!email) {
+        document.getElementById("email-error").textContent =
+            "E-mailadres is verplicht.";
+        geldig = false;
+    }
+
+    if (!geldig) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/inschrijvingen", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                evenementId: evenementId,
+                evenementAfstandId: evenementAfstandId,
+                naam: naam,
+                email: email
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            resultaat.hidden = false;
+            resultaat.textContent =
+                data.message || "Inschrijven is niet gelukt.";
+            return;
+        }
+
+        const gekozenRoute =
+            document.getElementById("route")
+                .selectedOptions[0].textContent;
+
+        inschrijfForm.hidden = true;
+        resultaat.hidden = false;
+
+        resultaat.innerHTML = `
+            <h2>Inschrijving gelukt</h2>
+            <p>Je bent succesvol ingeschreven.</p>
+            <p><strong>Naam:</strong> ${naam}</p>
+            <p><strong>Afstand:</strong> ${gekozenRoute}</p>
+            <p><strong>Status:</strong> ${data.status}</p>
+        `;
+
+    } catch (error) {
+        resultaat.hidden = false;
+        resultaat.textContent =
+            "Er ging iets mis. Probeer het opnieuw.";
+    }
 });
 </script>
 
