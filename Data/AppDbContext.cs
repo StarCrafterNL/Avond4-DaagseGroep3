@@ -34,4 +34,5 @@ public class AppDbContext : DbContext
     public DbSet<VerkeersregelaarCertificaat> VerkeersregelaarCertificaten { get; set; }
     public DbSet<Routepost> Routeposten { get; set; }
     public DbSet<VerkeersregelaarInplanning> VerkeersregelaarInplanningen { get; set; }
-}
+    public DbSet<EvenementGebruiker> EvenementGebruikers { get; set; }
+}

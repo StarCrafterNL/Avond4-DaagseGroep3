@@ -17,6 +17,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Exacte rechten op basis van de rollen in de database
             const paginaRechten = {
+                "admin.html": ["admin"],
+                "profiel.html": ["deelnemer", "vrijwilliger", "penningmeester", "routebeheerder", "voorzitter", "beheerder", "admin"],
                 "penningmeester.html": ["penningmeester", "voorzitter", "beheerder"],
                 // gelijk aan RouteBeheerController; certificaten openen blijft alleen voor de routebeheerder (US 8.4, in de backend)
                 "routebeheerder.html": ["routebeheerder", "voorzitter", "beheerder"],
@@ -46,7 +48,9 @@ document.addEventListener("DOMContentLoaded", function () {
             if (data.ingelogd) {
                 // Stuur ingelogde gebruiker vanaf inlogpagina door naar zijn rolpagina
                 if (huidigePagina === "inlogpagina.html") {
-                    if (schoneRol === "penningmeester") {
+                    if (schoneRol === "admin") {
+                        window.location.replace("/clientapp/src/pages/admin.html");
+                    } else if (schoneRol === "penningmeester") {
                         window.location.replace("/clientapp/src/pages/penningmeester.html");
                     } else if (schoneRol === "routebeheerder") {
                         window.location.replace("/clientapp/src/pages/routebeheerder.html");
@@ -60,22 +64,34 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                // 1 compacte hoofdknop per rol zodat de top-nav nooit te breed wordt
+                // compacte hoofdknop per rol zodat de top-nav nooit te breed wordt
                 const rolConfig = {
+                    "admin": [
+                        { tekst: "Admin", url: "/clientapp/src/pages/admin.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
+                    ],
                     "vrijwilliger": [
-                        { tekst: "Vrijwilligers", url: "/clientapp/src/pages/vrijwilligersportaal.html" }
+                        { tekst: "Vrijwilligers", url: "/clientapp/src/pages/vrijwilligersportaal.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
+                    ],
+                    "deelnemer": [
+                        { tekst: "Mijn Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "routebeheerder": [
-                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" }
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "penningmeester": [
-                        { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" }
+                        { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "voorzitter": [
-                        { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" }
+                        { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "beheerder": [
-                        { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" }
+                        { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" },
+                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ]
                 };
 
@@ -172,4 +188,4 @@ document.addEventListener("DOMContentLoaded", function () {
         .catch(function (error) {
             console.error("Fout bij ophalen van sessie:", error);
         });
-});
+});
