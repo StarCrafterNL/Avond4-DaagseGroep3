@@ -636,6 +636,17 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Navigation("Evenement");
                 });
 
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementAfstand", b =>
+                {
+                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
+                        .WithMany("Afstanden")
+                        .HasForeignKey("EvenementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Evenement");
+                });
+
             modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementDag", b =>
                 {
                     b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
