@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="../../../css/main.css" />
     <script src="draaiboek.js" defer></script>
     <script src="mobile-nav.js" defer></script>
-    <script src="/js/sessie.js?v=2" defer></script>
+    <script src="/js/sessie.js?v=3" defer></script>
   </head>
   <body class="info-page">
     <header class="site-header">
@@ -41,14 +41,17 @@
       </aside>
 
       <div class="draaiboek-wrapper">
-        <h1>Draaiboek</h1>
+        <h1 id="board-titel">Draaiboek</h1>
 
         <div class="board-intro">
-          <p class="draaiboek-description">
+          <p class="draaiboek-description" id="board-uitleg">
             Het takenbord van de Avond4daagse: voeg taken toe, wijs ze toe aan
             bestuursleden en vrijwilligers en houd de voortgang bij.
           </p>
         </div>
+
+        <!-- totaaloverzicht: aantal taken per status (gevuld door draaiboek.js) -->
+        <dl class="board-summary" id="board-summary" aria-label="Aantal taken per status"></dl>
 
         <p class="board-status" id="board-status" role="status"></p>
 

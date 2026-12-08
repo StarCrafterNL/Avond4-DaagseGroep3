@@ -21,7 +21,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 // gelijk aan RouteBeheerController; certificaten openen blijft alleen voor de routebeheerder (US 8.4, in de backend)
                 "routebeheerder.html": ["routebeheerder", "voorzitter", "beheerder"],
                 "dashboard.html": ["voorzitter", "beheerder"],
-                "draaiboek.html": ["voorzitter", "beheerder", "routebeheerder"],
+                // iedereen die taken kan krijgen; de voorzitter ziet het hele bord, de rest de eigen taken (US 11.3)
+                "draaiboek.html": ["voorzitter", "beheerder", "routebeheerder", "penningmeester", "vrijwilliger"],
                 "gebruikersbeheer.html": ["voorzitter", "beheerder"],
                 "beheerder.html": ["voorzitter", "beheerder"],
                 "vrijwilligersportaal.html": ["vrijwilliger", "voorzitter", "beheerder"]
@@ -60,22 +61,28 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                // 1 compacte hoofdknop per rol zodat de top-nav nooit te breed wordt
+                // hoofdknop per rol, plus de takenpagina (draaiboek); kort gehouden zodat de top-nav niet te breed wordt
+                const takenLink = { tekst: "Mijn taken", url: "/clientapp/src/pages/draaiboek.html" };
                 const rolConfig = {
                     "vrijwilliger": [
-                        { tekst: "Vrijwilligers", url: "/clientapp/src/pages/vrijwilligersportaal.html" }
+                        { tekst: "Vrijwilligers", url: "/clientapp/src/pages/vrijwilligersportaal.html" },
+                        takenLink
                     ],
                     "routebeheerder": [
-                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" }
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
+                        takenLink
                     ],
                     "penningmeester": [
-                        { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" }
+                        { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" },
+                        takenLink
                     ],
                     "voorzitter": [
-                        { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" }
+                        { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" },
+                        { tekst: "Draaiboek", url: "/clientapp/src/pages/draaiboek.html" }
                     ],
                     "beheerder": [
-                        { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" }
+                        { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" },
+                        takenLink
                     ]
                 };
 

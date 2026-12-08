@@ -1,6 +1,6 @@
 "use strict";
 
-/* Draaiboek: takenbord (US 11.2)
+/* Draaiboek: takenbord (US 11.2 en 11.3)
    - Statussen
    - Gegevens ophalen en opslaan via de API (/api/taken)
    - Weergave
@@ -18,10 +18,17 @@ const STATUS = [
 // taken zoals de server ze teruggeeft: { id, titel, omschrijving, deadline, status, verantwoordelijke, evenement, ... }
 let tasks = [];
 
+/* true voor de voorzitter (komt van de server): die ziet alle taken en mag ze toevoegen, wijzigen en verwijderen.
+   Anders zie je alleen je eigen taken en kun je alleen de status bijwerken (US 11.3). */
+let canManage = false;
+
 // elementen
 const openColumns = new Set();
 const boardEl = document.getElementById("board");
 const boardStatusEl = document.getElementById("board-status");
+const boardTitleEl = document.getElementById("board-titel");
+const boardIntroEl = document.getElementById("board-uitleg");
+const summaryEl = document.getElementById("board-summary");
 
 const taskDialog = document.getElementById("taak-dialog");
 const taskForm = document.getElementById("taak-form");
@@ -101,6 +108,17 @@ function getInitials(name) {
     return (first + last).toUpperCase();
 }
 
+// "2026-12-08T09:31:14Z" (UTC van de server) wordt "8 dec 2026, 10:31" in de tijd van de gebruiker
+function formatDateTime(isoDateTime) {
+    return new Date(isoDateTime).toLocaleString("nl-NL", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
 // "2026-12-01" wordt "1 dec 2026" (zelf opknippen, want new Date("2026-12-01") leest het als UTC)
 function formatDate(isoDate) {
     const [year, month, day] = isoDate.split("-").map(Number);
@@ -114,12 +132,20 @@ function formatDate(isoDate) {
 function makeTask(task) {
     const item = makeElement("li", "task");
     if (task.status === "klaar") item.classList.add("task--done");
+    // verlopen = deadline voorbij en nog niet klaar (berekent de server)
+    if (task.verlopen) item.classList.add("task--overdue");
 
-    // deadline is optioneel
+    // deadline is optioneel; bij een verlopen taak staat er ook het woord "Verlopen", dus niet alleen een kleur
     if (task.deadline) {
         const deadline = makeElement("time", "task__deadline", `Deadline: ${formatDate(task.deadline)}`);
         deadline.dateTime = task.deadline;
-        item.append(deadline);
+        if (task.verlopen) {
+            const overdue = makeElement("p", "task__overdue");
+            overdue.append(makeElement("span", "task__overdue-label", "Verlopen"), deadline);
+            item.append(overdue);
+        } else {
+            item.append(deadline);
+        }
     } else {
         item.append(makeElement("p", "task__deadline", "Geen deadline"));
     }
@@ -141,6 +167,11 @@ function makeTask(task) {
     badge.setAttribute("aria-hidden", "true");
     member.append(badge, makeElement("span", "hidden", "Verantwoordelijke: "), makeElement("span", "", name));
 
+    const changed = makeElement("p", "task__changed", "Laatst gewijzigd: ");
+    const changedTime = makeElement("time", "", formatDateTime(task.laatstGewijzigd));
+    changedTime.dateTime = task.laatstGewijzigd;
+    changed.append(changedTime);
+
     // snel van status wisselen zonder het formulier te openen
     const statusSelect = makeElement("select");
     statusSelect.id = `status-${task.id}`;
@@ -153,14 +184,17 @@ function makeTask(task) {
     statusLabel.htmlFor = statusSelect.id;
     statusLabel.append("Status", statusSelect);
 
+    // bewerken en verwijderen alleen voor de voorzitter; de status mag iedereen bij de eigen taken wijzigen
     const actions = makeElement("div", "task__actions");
-    actions.append(
-        statusLabel,
-        makeButton("Bewerken", "text-button", { action: "edit", id: task.id }, `Bewerken: ${task.titel}`),
-        makeButton("Verwijderen", "text-button text-button--danger", { action: "delete", id: task.id }, `Verwijderen: ${task.titel}`)
-    );
+    actions.append(statusLabel);
+    if (canManage) {
+        actions.append(
+            makeButton("Bewerken", "text-button", { action: "edit", id: task.id }, `Bewerken: ${task.titel}`),
+            makeButton("Verwijderen", "text-button text-button--danger", { action: "delete", id: task.id }, `Verwijderen: ${task.titel}`)
+        );
+    }
 
-    item.append(member, actions);
+    item.append(member, changed, actions);
     return item;
 }
 
@@ -213,14 +247,36 @@ function makeColumn(status) {
         column.append(makeElement("p", "column__empty", "Nog geen taken."));
     }
 
-    column.append(
-        makeButton("+ Taak toevoegen", "column__add", { action: "add", status: status.id }, `Taak toevoegen in kolom ${status.name}`)
-    );
+    if (canManage) {
+        column.append(
+            makeButton("+ Taak toevoegen", "column__add", { action: "add", status: status.id }, `Taak toevoegen in kolom ${status.name}`)
+        );
+    }
     return column;
+}
+
+/* totaaloverzicht boven het bord: aantal taken per status, en hoeveel er verlopen zijn.
+   Een <dl> met per status een <div> met <dt> (naam) en <dd> (aantal) */
+function renderSummary() {
+    const items = [
+        ...STATUS.map((status) => ({
+            name: status.name,
+            count: tasks.filter((task) => task.status === status.id).length,
+        })),
+        { name: "Verlopen", count: tasks.filter((task) => task.verlopen).length, overdue: true },
+    ];
+
+    summaryEl.replaceChildren(...items.map(({ name, count, overdue }) => {
+        const item = makeElement("div", "board-summary__item");
+        if (overdue && count > 0) item.classList.add("board-summary__item--overdue");
+        item.append(makeElement("dt", "", name), makeElement("dd", "", String(count)));
+        return item;
+    }));
 }
 
 // tekent het hele bord opnieuw; focusSelector legt de focus op een element na de aanpassing
 function render(focusSelector) {
+    renderSummary();
     boardEl.replaceChildren(...STATUS.map(makeColumn));
     if (focusSelector) {
         const el = document.querySelector(focusSelector);
@@ -415,15 +471,27 @@ taskForm.addEventListener("submit", async (e) => {
 
 cancelButton.addEventListener("click", () => taskDialog.close());
 
-// start: taken en keuzelijsten ophalen
+// andere roltekst bovenaan voor wie alleen de eigen taken ziet
+function showOwnTasksMode() {
+    document.title = "Mijn taken";
+    boardTitleEl.textContent = "Mijn taken";
+    boardIntroEl.textContent =
+        "Hier staan de taken die aan jou zijn toegewezen. Werk de status bij, dan ziet de voorzitter hoe het ervoor staat.";
+}
+
+/* start: eerst de taken ophalen; de server zegt of je de voorzitter bent (magBeheren).
+   Alleen dan de keuzelijsten van het formulier ophalen, de rest krijgt daar een 403. */
 async function start() {
     try {
-        const [taskData, options] = await Promise.all([
-            api("/api/taken"),
-            api("/api/taken/opties"),
-        ]);
+        const taskData = await api("/api/taken");
         tasks = taskData.taken;
-        fillSelects(options);
+        canManage = taskData.magBeheren;
+
+        if (canManage) {
+            fillSelects(await api("/api/taken/opties"));
+        } else {
+            showOwnTasksMode();
+        }
     } catch (error) {
         boardStatusEl.textContent = error.message;
     }
