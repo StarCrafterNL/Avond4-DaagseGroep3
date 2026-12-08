@@ -87,10 +87,13 @@ document.addEventListener("DOMContentLoaded", function () {
                     ],
                     "voorzitter": [
                         { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" },
+                        // voorzitter en beheerder mogen ook routes beheren (zie paginaRechten hierboven)
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
                         { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ],
                     "beheerder": [
                         { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" },
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
                         { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
                     ]
                 };
