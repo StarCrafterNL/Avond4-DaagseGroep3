@@ -513,6 +513,15 @@ html {
   line-height: 1.4;
 }
 
+.form-error {
+  margin: 0 0 12px;
+  color: #9b2c2c;
+  font-weight: 700;
+}
+.form-error:empty {
+  display: none;
+}
+
 .field {
   margin-bottom: 16px;
 }

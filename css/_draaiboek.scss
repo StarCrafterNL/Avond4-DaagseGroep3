@@ -297,6 +297,17 @@
     }
 }
 
+// melding van de server bovenaan het taakformulier (bijv. geen rechten)
+.form-error {
+    margin: 0 0 12px;
+    color: $danger;
+    font-weight: 700;
+
+    &:empty {
+        display: none;
+    }
+}
+
 .field {
     margin-bottom: 16px;
 

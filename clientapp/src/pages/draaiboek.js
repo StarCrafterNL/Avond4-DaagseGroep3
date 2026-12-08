@@ -1,103 +1,32 @@
 "use strict";
 
-/* Draaiboek: takenbord
-   - Template en lijsten (statussen, bestuursleden, evenementen)
-   - Opslag
+/* Draaiboek: takenbord (US 11.2)
+   - Statussen
+   - Gegevens ophalen en opslaan via de API (/api/taken)
    - Weergave
-   - Acties: toevoegen, wijzigen, verwijderen, verplaatsen, template herstellen
-   Elke actie past eerst `tasks` aan, slaat op en tekent daarna het bord opnieuw met render(). */
+   - Acties: toevoegen, wijzigen, verwijderen, verplaatsen
+   Elke actie gaat eerst naar de server; pas als die het goedkeurt wordt `tasks` aangepast
+   en het bord opnieuw getekend met render(). */
 
-// template en lijsten
+// de id's zijn gelijk aan de statussen op de server
 const STATUS = [
     { id: "te_doen", name: "Te doen" },
     { id: "bezig", name: "Bezig" },
     { id: "klaar", name: "Klaar" },
 ];
 
-// dit moet eventueel vervangen worden door een lijst van bestaande bestuursleden
-const BOARD_MEMBERS = [
-    "Voorzitter",
-    "Secretaris",
-    "Penningmeester",
-    "Routecoördinator",
-    "Vrijwilligerscoördinator",
-];
-
-// vervang door de echte evenementen
-const EVENTS = ["Avond4daagse", "Vrijwilligersavond", "Sponsorbijeenkomst"];
-
-// daysUntilDeadline: het aantal dagen vanaf vandaag (zo blijft de template actueel)
-const TEMPLATE_TASKS = [
-    { status: "te_doen", daysUntilDeadline: 14, title: "Vrijwilligers ontvangen", description: "Vrijwilligers melden zich bij de organisatie." },
-    { status: "te_doen", daysUntilDeadline: 14, title: "Start- en finishpoort plaatsen", description: "Poorten plaatsen en routebordjes controleren." },
-    { status: "te_doen", daysUntilDeadline: 14, title: "Inschrijfbalie en EHBO-post inrichten", description: "Balie en EHBO-post klaarzetten." },
-    { status: "bezig", daysUntilDeadline: 7, title: "Inschrijfbalie openen", description: "Deelnemers ontvangen hun startkaart." },
-    { status: "bezig", daysUntilDeadline: 7, title: "Start korte en uitdagende route", description: "Start van de korte en de uitdagende route." },
-    { status: "bezig", daysUntilDeadline: 7, title: "Start standaard- en lange route", description: "Start van de standaard- en de lange route." },
-    { status: "klaar", daysUntilDeadline: 3, title: "Rustposten bemannen", description: "Rustposten bij 5 en 10 km met water en fruit." },
-    { status: "klaar", daysUntilDeadline: 3, title: "Verkeersregelaars neerzetten", description: "Bij alle oversteekplaatsen." },
-    { status: "klaar", daysUntilDeadline: 3, title: "Bezemwagen laten vertrekken", description: "Achter de laatste deelnemers." },
-];
-
-/* geeft de datum van vandaag + dagen als "jjjj-mm-dd" (het formaat van <input type="date">).
-   setDate() rolt vanzelf door naar de volgende maand (30 jan + 5 = 4 feb).
-   pad() maakt van 4 -> "04". Geen toISOString(), want die rekent in UTC en kan een dag verschuiven. */
-function dateFromToday(days) {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-    const pad = (number) => String(number).padStart(2, "0");
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/* maakt van elke template-taak een echte taak.
-   { daysUntilDeadline, ...task } haalt daysUntilDeadline eruit en stopt de rest in `task`,
-   zodat het niet wordt opgeslagen. ...task staat als laatste, zodat de template-waarden
-   de standaardwaarden overschrijven. */
-function createTemplate() {
-    return TEMPLATE_TASKS.map(({ daysUntilDeadline, ...task }, index) => ({
-        id: index + 1,
-        assignedTo: "",
-        event: EVENTS[0],
-        deadline: dateFromToday(daysUntilDeadline),
-        ...task,
-    }));
-}
-
-// opslag (voor nu localStorage, met fallback indien niet beschikbaar)
-const STORAGE_KEY = "draaiboek-tasks-v3";
-
-// taken met een onbekende status worden weggefilterd, die zouden in geen enkele kolom verschijnen
-function loadTasks() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (Array.isArray(saved)) {
-            return saved.filter((task) => STATUS.some((status) => status.id === task.status));
-        }
-    } catch (error) {
-        // geen opslag of corrupte data, de template wordt gebruikt
-    }
-    return createTemplate();
-}
-
-function saveTasks() {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-    } catch (error) {
-        // opslaan mislukt (zoals in een incognitovenster), het bord werkt nog wel
-    }
-}
-
-let tasks = loadTasks();
+// taken zoals de server ze teruggeeft: { id, titel, omschrijving, deadline, status, verantwoordelijke, evenement, ... }
+let tasks = [];
 
 // elementen
 const openColumns = new Set();
 const boardEl = document.getElementById("board");
 const boardStatusEl = document.getElementById("board-status");
-const resetButton = document.getElementById("reset-template");
 
 const taskDialog = document.getElementById("taak-dialog");
 const taskForm = document.getElementById("taak-form");
 const taskHeading = document.getElementById("taak-dialog-titel");
+const formErrorEl = document.getElementById("taak-fout");
 const idEl = document.getElementById("taak-id"); // leeg = nieuwe taak, gevuld = bewerken
 const titleEl = document.getElementById("taak-titel");
 const descriptionEl = document.getElementById("taak-omschrijving");
@@ -111,11 +40,41 @@ const confirmDialog = document.getElementById("bevestig-dialog");
 const confirmText = document.getElementById("bevestig-tekst");
 const confirmYes = document.getElementById("bevestig-ja");
 
-// tekstvelden die niet leeg of alleen spaties mogen zijn (`required` keurt alleen spaties goed)
-const requiredTextFields = [
-    { el: titleEl, message: "Vul een titel in." },
-    { el: descriptionEl, message: "Vul een omschrijving in." },
-];
+// welk formulierveld hoort bij welke foutmelding van de server
+const serverFields = {
+    titel: titleEl,
+    omschrijving: descriptionEl,
+    deadline: deadlineEl,
+    verantwoordelijkeid: memberEl,
+    evenementid: eventEl,
+    status: statusEl,
+};
+
+/* communicatie met de server.
+   Geeft de JSON terug (of null bij 204). Bij een fout wordt er een Error gegooid met een
+   leesbare melding; bij een 400 zitten de meldingen per veld in error.fields. */
+async function api(url, method = "GET", body) {
+    const response = await fetch(url, {
+        method,
+        headers: body ? { "Content-Type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined,
+    });
+
+    if (response.ok) {
+        return response.status === 204 ? null : response.json();
+    }
+
+    const messages = {
+        401: "Je bent niet (meer) ingelogd. Log opnieuw in.",
+        403: "Je hebt geen rechten voor deze actie.",
+        404: "Deze taak bestaat niet meer. Ververs de pagina.",
+    };
+    const error = new Error(messages[response.status] ?? "Er ging iets mis. Probeer het opnieuw.");
+    if (response.status === 400) {
+        error.fields = (await response.json()).errors ?? {};
+    }
+    throw error;
+}
 
 // weergave van de taken en kolommen
 function makeElement(tag, className, text) {
@@ -156,37 +115,38 @@ function makeTask(task) {
     const item = makeElement("li", "task");
     if (task.status === "klaar") item.classList.add("task--done");
 
-    const deadline = makeElement("time", "task__deadline", `Deadline: ${formatDate(task.deadline)}`);
-    deadline.dateTime = task.deadline;
-    const title = makeElement("h3", "task__title", task.title);
-    const description = makeElement("p", "task__description", task.description);
-    item.append(deadline, title, description);
+    // deadline is optioneel
+    if (task.deadline) {
+        const deadline = makeElement("time", "task__deadline", `Deadline: ${formatDate(task.deadline)}`);
+        deadline.dateTime = task.deadline;
+        item.append(deadline);
+    } else {
+        item.append(makeElement("p", "task__deadline", "Geen deadline"));
+    }
 
-    if (task.event) {
+    item.append(makeElement("h3", "task__title", task.titel));
+    if (task.omschrijving) {
+        item.append(makeElement("p", "task__description", task.omschrijving));
+    }
+
+    if (task.evenement) {
         const eventTag = makeElement("p", "task__event");
-        eventTag.append(makeElement("span", "hidden", "Evenement: "), task.event);
+        eventTag.append(makeElement("span", "hidden", "Evenement: "), task.evenement.naam);
         item.append(eventTag);
     }
 
     const member = makeElement("div", "task__member");
-    if (task.assignedTo) {
-        const badge = makeElement("span", "badge", getInitials(task.assignedTo));
-        badge.setAttribute("aria-hidden", "true");
-        member.append(
-            badge,
-            makeElement("span", "hidden", "Verantwoordelijke: "),
-            makeElement("span", "", task.assignedTo)
-        );
-    } else {
-        member.append(makeElement("span", "task__nobody", "Geen verantwoordelijke"));
-    }
+    const name = task.verantwoordelijke.naam;
+    const badge = makeElement("span", "badge", getInitials(name));
+    badge.setAttribute("aria-hidden", "true");
+    member.append(badge, makeElement("span", "hidden", "Verantwoordelijke: "), makeElement("span", "", name));
 
     // snel van status wisselen zonder het formulier te openen
     const statusSelect = makeElement("select");
     statusSelect.id = `status-${task.id}`;
     statusSelect.dataset.action = "status";
     statusSelect.dataset.id = task.id;
-    statusSelect.setAttribute("aria-label", `Status van: ${task.title}`);
+    statusSelect.setAttribute("aria-label", `Status van: ${task.titel}`);
     STATUS.forEach((status) => statusSelect.append(new Option(status.name, status.id)));
     statusSelect.value = task.status;
     const statusLabel = makeElement("label", "task__status");
@@ -196,8 +156,8 @@ function makeTask(task) {
     const actions = makeElement("div", "task__actions");
     actions.append(
         statusLabel,
-        makeButton("Bewerken", "text-button", { action: "edit", id: task.id }, `Bewerken: ${task.title}`),
-        makeButton("Verwijderen", "text-button text-button--danger", { action: "delete", id: task.id }, `Verwijderen: ${task.title}`)
+        makeButton("Bewerken", "text-button", { action: "edit", id: task.id }, `Bewerken: ${task.titel}`),
+        makeButton("Verwijderen", "text-button text-button--danger", { action: "delete", id: task.id }, `Verwijderen: ${task.titel}`)
     );
 
     item.append(member, actions);
@@ -205,11 +165,13 @@ function makeTask(task) {
 }
 
 /* sorteert op deadline; "jjjj-mm-dd" sorteert als tekst ook op datum.
+   Taken zonder deadline komen onderaan ("9999" sorteert na elke datum).
    Bij gelijke deadline geeft localeCompare 0, dan beslist || op id */
 function makeColumn(status) {
+    const sortKey = (task) => task.deadline ?? "9999";
     const columnTasks = tasks
         .filter((task) => task.status === status.id)
-        .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.id - b.id);
+        .sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || a.id - b.id);
 
     const isOpen = openColumns.has(status.id);
 
@@ -278,48 +240,65 @@ function showMessage(text) {
 
 // acties
 const findTask = (id) => tasks.find((task) => task.id === id);
-// hoogste id + 1; de 0 zorgt dat een leeg bord bij id 1 begint
-const nextId = () => Math.max(0, ...tasks.map((task) => task.id)) + 1;
 
-function fillSelects() {
-    memberEl.append(new Option("Geen verantwoordelijke", ""));
-    BOARD_MEMBERS.forEach((name) => memberEl.append(new Option(name, name)));
-    EVENTS.forEach((name) => eventEl.append(new Option(name, name)));
-    STATUS.forEach((status) => statusEl.append(new Option(status.name, status.id)));
+// vervangt een taak in `tasks` door de versie die de server terugstuurt (of voegt hem toe)
+function storeTask(saved) {
+    const index = tasks.findIndex((task) => task.id === saved.id);
+    if (index === -1) tasks.push(saved);
+    else tasks[index] = saved;
 }
 
-/* kiest een waarde in een keuzelijst; staat de waarde er niet (meer) in,
-   dan wordt die tijdelijk toegevoegd zodat er bij opslaan niets verloren gaat.
-   Tijdelijke opties van een vorige keer worden eerst verwijderd. */
-function setSelectValue(select, value) {
-    select.querySelectorAll("option[data-temporary]").forEach((option) => option.remove());
-    if (value && !Array.from(select.options).some((option) => option.value === value)) {
-        const option = new Option(value, value);
-        option.dataset.temporary = "true";
-        select.append(option);
+// keuzelijsten van het formulier vullen met de bestuursleden/vrijwilligers en evenementen uit de database
+function fillSelects({ verantwoordelijken, evenementen }) {
+    memberEl.replaceChildren(new Option("Kies een verantwoordelijke", ""));
+    verantwoordelijken.forEach((person) => memberEl.append(new Option(`${person.naam} (${person.rol})`, person.id)));
+
+    eventEl.replaceChildren(new Option("Geen evenement", ""));
+    evenementen.forEach((event) => eventEl.append(new Option(event.naam, event.id)));
+
+    statusEl.replaceChildren(...STATUS.map((status) => new Option(status.name, status.id)));
+}
+
+function clearFormErrors() {
+    formErrorEl.textContent = "";
+    Object.values(serverFields).forEach((el) => el.setCustomValidity(""));
+}
+
+/* foutmeldingen van de server bij het juiste veld zetten.
+   errors ziet eruit als { "Titel": ["Vul een titel in."], ... }; meldingen zonder veld komen bovenaan */
+function showFormErrors(errors) {
+    let firstInvalid;
+    for (const [key, messages] of Object.entries(errors)) {
+        const field = serverFields[key.toLowerCase()];
+        if (field) {
+            field.setCustomValidity(messages.join(" "));
+            firstInvalid ??= field;
+        } else {
+            formErrorEl.textContent = messages.join(" ");
+        }
     }
-    select.value = value;
+    if (firstInvalid) firstInvalid.reportValidity();
 }
 
 // bij toevoegen wordt alleen { status } meegegeven, de rest krijgt de standaardwaarden
 function openForm({
     id = "",
-    title = "",
-    description = "",
+    titel = "",
+    omschrijving = "",
     deadline = "",
-    assignedTo = "",
-    event = EVENTS[0],
+    verantwoordelijke = null,
+    evenement = null,
     status = STATUS[0].id,
 }) {
     taskHeading.textContent = id === "" ? "Taak toevoegen" : "Taak bewerken";
     idEl.value = id;
-    titleEl.value = title;
-    descriptionEl.value = description;
-    deadlineEl.value = deadline;
-    setSelectValue(memberEl, assignedTo);
-    setSelectValue(eventEl, event);
+    titleEl.value = titel;
+    descriptionEl.value = omschrijving ?? "";
+    deadlineEl.value = deadline ?? "";
+    memberEl.value = verantwoordelijke?.id ?? "";
+    eventEl.value = evenement?.id ?? "";
     statusEl.value = status;
-    requiredTextFields.forEach(({ el }) => el.setCustomValidity(""));
+    clearFormErrors();
     taskDialog.showModal();
 }
 
@@ -342,23 +321,34 @@ function confirmAction(text, buttonText) {
 // verwijdert na bevestiging; de focus gaat daarna naar de toevoegknop van dezelfde kolom
 async function deleteTask(id) {
     const task = findTask(id);
-    const confirmed = await confirmAction(`Taak "${task.title}" verwijderen?`, "Verwijderen");
+    const confirmed = await confirmAction(`Taak "${task.titel}" verwijderen?`, "Verwijderen");
     if (!confirmed) return;
 
+    try {
+        await api(`/api/taken/${id}`, "DELETE");
+    } catch (error) {
+        showMessage(error.message);
+        return;
+    }
+
     tasks = tasks.filter((t) => t.id !== id);
-    saveTasks();
     render(`[data-action="add"][data-status="${task.status}"]`);
-    showMessage(`Taak "${task.title}" verwijderd.`);
+    showMessage(`Taak "${task.titel}" verwijderd.`);
 }
 
 // zet de taak in een andere kolom; de focus blijft op de status-keuzelijst van die taak
-function moveTask(id, statusId) {
-    const task = findTask(id);
-    task.status = statusId;
-    saveTasks();
+async function moveTask(id, statusId) {
+    try {
+        storeTask(await api(`/api/taken/${id}/status`, "PUT", { status: statusId }));
+    } catch (error) {
+        showMessage(error.message);
+        render(`#status-${id}`); // keuzelijst terugzetten naar de oude status
+        return;
+    }
+
     render(`#status-${id}`);
     const statusName = STATUS.find((status) => status.id === statusId).name;
-    showMessage(`Taak "${task.title}" verplaatst naar ${statusName}.`);
+    showMessage(`Taak "${findTask(id).titel}" verplaatst naar ${statusName}.`);
 }
 
 /* kliks op het bord (1 listener voor alle knoppen, omdat render() de knoppen steeds vervangt).
@@ -379,64 +369,65 @@ boardEl.addEventListener("change", (e) => {
     }
 });
 
-// foutmelding wissen zodra er getypt wordt, anders blijft het veld ongeldig
-requiredTextFields.forEach(({ el }) => {
+// foutmelding van een veld wissen zodra het verandert, anders blijft het veld ongeldig
+Object.values(serverFields).forEach((el) => {
     el.addEventListener("input", () => el.setCustomValidity(""));
 });
 
-// slaat het formulier op (toevoegen of wijzigen)
-taskForm.addEventListener("submit", (e) => {
+// slaat het formulier op (toevoegen of wijzigen); de server controleert alles nog een keer
+taskForm.addEventListener("submit", async (e) => {
     e.preventDefault();
+    clearFormErrors();
 
-    for (const { el, message } of requiredTextFields) {
-        if (el.value.trim() === "") {
-            el.setCustomValidity(message);
-            el.reportValidity();
-            return;
-        }
+    // `required` keurt een titel met alleen spaties goed, dus zelf controleren
+    if (titleEl.value.trim() === "") {
+        titleEl.setCustomValidity("Vul een titel in.");
+        titleEl.reportValidity();
+        return;
     }
 
     const data = {
-        title: titleEl.value.trim(),
-        description: descriptionEl.value.trim(),
-        deadline: deadlineEl.value,
-        assignedTo: memberEl.value,
-        event: eventEl.value,
+        titel: titleEl.value.trim(),
+        omschrijving: descriptionEl.value.trim(),
+        deadline: deadlineEl.value || null,
+        verantwoordelijkeId: Number(memberEl.value) || null,
+        evenementId: Number(eventEl.value) || null,
         status: statusEl.value,
     };
 
-    let id;
-    if (idEl.value === "") {
-        id = nextId();
-        tasks.push({ id, ...data });
-        showMessage(`Taak "${data.title}" toegevoegd.`);
-    } else {
-        id = Number(idEl.value);
-        Object.assign(findTask(id), data);
-        showMessage(`Taak "${data.title}" gewijzigd.`);
+    const isNew = idEl.value === "";
+    let saved;
+    try {
+        saved = isNew
+            ? await api("/api/taken", "POST", data)
+            : await api(`/api/taken/${idEl.value}`, "PUT", data);
+    } catch (error) {
+        if (error.fields) showFormErrors(error.fields);
+        else formErrorEl.textContent = error.message;
+        return;
     }
 
-    saveTasks();
+    storeTask(saved);
     taskDialog.close();
-    render(`[data-action="edit"][data-id="${id}"]`);
+    render(`[data-action="edit"][data-id="${saved.id}"]`);
+    showMessage(`Taak "${saved.titel}" ${isNew ? "toegevoegd" : "gewijzigd"}.`);
 });
 
 cancelButton.addEventListener("click", () => taskDialog.close());
 
-// herstelt de template (alle taken terugzetten naar de template)
-resetButton.addEventListener("click", async () => {
-    const confirmed = await confirmAction(
-        "Alle taken terugzetten naar de template? Je wijzigingen gaan verloren.",
-        "Template herstellen"
-    );
-    if (!confirmed) return;
-
-    tasks = createTemplate();
-    saveTasks();
+// start: taken en keuzelijsten ophalen
+async function start() {
+    try {
+        const [taskData, options] = await Promise.all([
+            api("/api/taken"),
+            api("/api/taken/opties"),
+        ]);
+        tasks = taskData.taken;
+        fillSelects(options);
+    } catch (error) {
+        boardStatusEl.textContent = error.message;
+    }
     render();
-    showMessage("Template hersteld.");
-});
+}
 
-// start
-fillSelects();
-render();
+start();
