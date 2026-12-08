@@ -160,7 +160,6 @@
   </main>
 
   <script>
-    // Mobiel menu (geactualiseerd voor .nav-links in site-nav.css)
     const navToggle = document.querySelector(".nav-toggle");
     const navLinks = document.querySelector(".nav-links");
     if (navToggle && navLinks) {
@@ -186,12 +185,10 @@
         : "";
       const sorteerWijze = sorteerSelect ? sorteerSelect.value : "naam-asc";
 
-      // Filter uitsluitend op het gekozen evenement in de dropdown
       let lijst = gekozenEvId
         ? alleAdminKoppelingen.filter(k => k.evenementId === gekozenEvId)
         : [...alleAdminKoppelingen];
 
-      // Sorteer de gefilterde lijst
       if (sorteerWijze === "naam-asc") {
         lijst.sort((a, b) => a.gebruikerNaam.localeCompare(b.gebruikerNaam, "nl"));
       } else if (sorteerWijze === "naam-desc") {
@@ -241,7 +238,6 @@
       const evSelect = document.getElementById("adminSelectEvenement");
       const eerderGekozen = behoudGekozenEvId || Number(evSelect.value) || null;
 
-      // Dropdown evenementen
       evSelect.innerHTML = data.evenementen.map(e =>
         `<option value="${e.id}">${e.naam} (${e.locatie})</option>`
       ).join("");
@@ -250,14 +246,12 @@
         evSelect.value = String(eerderGekozen);
       }
 
-      // Dropdown gebruikers (filter overkoepelende Admin-accounts eruit)
       const gebSelect = document.getElementById("adminSelectGebruiker");
       const koppelbareGebruikers = data.gebruikers.filter(g => (g.rol || "").toLowerCase() !== "admin");
       gebSelect.innerHTML = koppelbareGebruikers.map(g =>
         `<option value="${g.id}">${g.naam} (${g.email})</option>`
       ).join("");
 
-      // Tabel evenementen
       document.getElementById("adminEvenementenBody").innerHTML = data.evenementen.map(e => `
         <tr>
           <td>#${e.id}</td>
@@ -268,7 +262,6 @@
         </tr>
       `).join("");
 
-      // Tabel koppelingen (gefilterd op het geselecteerde evenement)
       alleAdminKoppelingen = data.koppelingen || [];
       renderGefilterdeKoppelingen();
     }

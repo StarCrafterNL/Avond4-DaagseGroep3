@@ -34,7 +34,8 @@ namespace Avond4Daagse.Controllers
             var gebruiker = await _context.Gebruikers.FindAsync(gebruikerId);
             string naam = gebruiker?.Naam ?? User.FindFirstValue(ClaimTypes.Name) ?? "Onbekend";
             string email = gebruiker?.Email ?? User.FindFirstValue(ClaimTypes.Email) ?? "";
-            string actieveRol = User.FindFirstValue(ClaimTypes.Role) ?? gebruiker?.Rol ?? "Deelnemer";
+            string systeemRol = gebruiker?.Rol ?? User.FindFirstValue(ClaimTypes.Role) ?? "Deelnemer";
+            string actieveRol = User.FindFirstValue(ClaimTypes.Role) ?? systeemRol;
 
             var alleEvenementen = await _context.Evenementen
                 .OrderBy(e => e.StartDatum)
@@ -50,7 +51,7 @@ namespace Avond4Daagse.Controllers
                 .ToListAsync();
 
             var mijnDeelnames = await _context.EvenementGebruikers
-                .Where(eg => eg.GebruikerId == gebruikerId)
+                .Where(eg => eg.GebruikerId == gebruikerId && eg.Rol != "Admin")
                 .Include(eg => eg.Evenement)
                 .OrderByDescending(eg => eg.GekoppeldOp)
                 .Select(eg => new
@@ -71,6 +72,7 @@ namespace Avond4Daagse.Controllers
                 naam,
                 email,
                 hoofdRol = actieveRol,
+                systeemRol,
                 alleEvenementen,
                 mijnDeelnames
             });
@@ -167,6 +169,44 @@ namespace Avond4Daagse.Controllers
                 evenementNaam = koppeling.Evenement?.Naam,
                 rol = koppeling.Rol.Trim(),
                 melding = $"Actief gezet op: {koppeling.Evenement?.Naam} als {koppeling.Rol.Trim()}"
+            });
+        }
+
+        [HttpPost("/api/profiel/herstel-admin")]
+        public async Task<IActionResult> HerstelOverkoepelendeAdminRol()
+        {
+            if (User.Identity == null || !User.Identity.IsAuthenticated)
+                return Unauthorized(new { melding = "Niet ingelogd." });
+
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdStr, out int gebruikerId))
+                return BadRequest();
+
+            var gebruiker = await _context.Gebruikers.FindAsync(gebruikerId);
+            if (gebruiker == null || !string.Equals(gebruiker.Rol?.Trim(), "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                return StatusCode(403, new { melding = "Je account heeft geen overkoepelende Admin-rechten." });
+            }
+
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, gebruiker.Id.ToString()),
+                new Claim(ClaimTypes.Name, gebruiker.Naam),
+                new Claim(ClaimTypes.Email, gebruiker.Email),
+                new Claim(ClaimTypes.Role, "Admin")
+            };
+
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identity),
+                new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow.AddDays(30) });
+
+            return Ok(new
+            {
+                succes = true,
+                rol = "Admin",
+                melding = "Je bent weer actief als overkoepelende systeem-Admin."
             });
         }
 

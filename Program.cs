@@ -5,14 +5,13 @@ using Avond4DaagseEfCore.Data;
 using Avond4DaagseEfCore.Models;
 using Avond4Daagse.Models;
 
-// Stelt de hoofdmap in als webmap (voor GitHub Pages compatibiliteit)
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
     WebRootPath = "."
 });
 
-// 1. Add services to the container.
+// 1. Services registreren
 builder.Services.AddControllersWithViews();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -40,60 +39,44 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-// Standaard rollen, evenementen, tijdvakken, routeposten en koppeltabel seeden in de database
+// 4. Database migraties & initiële data seeden
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (!db.Rollen.Any())
-    {
-        db.Rollen.AddRange(
-            new Rol { Naam = "Deelnemer" },
-            new Rol { Naam = "Beheerder" },
-            new Rol { Naam = "Penningmeester" },
-            new Rol { Naam = "Routebeheerder" },
-            new Rol { Naam = "Voorzitter" },
-            new Rol { Naam = "Scholen" },
-            new Rol { Naam = "Vrijwilliger" },
-            new Rol { Naam = "Admin" }
-        );
-        db.SaveChanges();
-    }
-    else
-    {
-        if (!db.Rollen.Any(r => r.Naam == "Vrijwilliger"))
-            db.Rollen.Add(new Rol { Naam = "Vrijwilliger" });
-        if (!db.Rollen.Any(r => r.Naam == "Admin"))
-            db.Rollen.Add(new Rol { Naam = "Admin" });
-        db.SaveChanges();
-    }
+    db.Database.Migrate();
 
-    // Ruim eventuele oude koppelingen met rol 'Admin' in EvenementGebruikers op (Admin is overkoepelend)
-    var oudeAdminKoppelingen = db.EvenementGebruikers.Where(eg => eg.Rol == "Admin").ToList();
-    if (oudeAdminKoppelingen.Any())
+    // Rollen aanvullen indien nodig
+    string[] vereisteRollen = ["Deelnemer", "Beheerder", "Penningmeester", "Routebeheerder", "Voorzitter", "Scholen", "Vrijwilliger", "Admin"];
+    foreach (var rolNaam in vereisteRollen)
     {
-        db.EvenementGebruikers.RemoveRange(oudeAdminKoppelingen);
-        db.SaveChanges();
+        if (!db.Rollen.Any(r => r.Naam == rolNaam))
+            db.Rollen.Add(new Rol { Naam = rolNaam });
     }
+    db.SaveChanges();
 
-    // Zorg dat het overkoepelende Admin-account bestaat in Gebruikers (zonder koppeling aan een los evenement)
-    if (!db.Gebruikers.Any(g => g.Email == "admin@test.nl"))
+    // Zorg dat het Admin-account bestaat in Gebruikers
+    var adminGebruiker = db.Gebruikers.FirstOrDefault(g => g.Email == "admin@test.nl");
+    if (adminGebruiker == null)
     {
-        db.Gebruikers.Add(new Gebruiker
+        adminGebruiker = new Gebruiker
         {
             Naam = "Sanne Admin",
             Email = "admin@test.nl",
             WachtwoordHash = Avond4Daagse.Services.PasswordService.Hash("Test1234!"),
             Rol = "Admin"
-        });
+        };
+        db.Gebruikers.Add(adminGebruiker);
         db.SaveChanges();
     }
 
+    // Standaard evenement aanmaken indien leeg
     if (!db.Evenementen.Any())
     {
         var start = new DateTime(2026, 6, 2);
@@ -115,7 +98,6 @@ using (var scope = app.Services.CreateScope())
         db.SaveChanges();
     }
 
-    // Gebruik voor initiële seeding altijd het eerste (standaard) evenement, nooit nieuw aangemaakte edities
     var standaardEvenement = db.Evenementen.OrderBy(e => e.Id).FirstOrDefault();
     int? standaardEvenementId = standaardEvenement?.Id;
 
@@ -144,7 +126,6 @@ using (var scope = app.Services.CreateScope())
         db.SaveChanges();
     }
 
-    // Seed routeposten / kruispunten voor verkeersregelaars
     if (!db.Routeposten.Any())
     {
         db.Routeposten.AddRange(
@@ -159,7 +140,6 @@ using (var scope = app.Services.CreateScope())
 
     if (standaardEvenement != null)
     {
-        // Koppel alleen records die nog GEEN EvenementId hebben (overschrijf nooit bestaande evenementen!)
         foreach (var tv in db.Tijdvakken.Where(t => t.EvenementId == null))
             tv.EvenementId = standaardEvenement.Id;
 
@@ -169,10 +149,19 @@ using (var scope = app.Services.CreateScope())
         foreach (var cert in db.VerkeersregelaarCertificaten.Where(c => c.EvenementId == null))
             cert.EvenementId = standaardEvenement.Id;
 
-        db.SaveChanges();
+        // Zorg dat ook de Admin gekoppeld is aan het standaard evenement zodat hij zichtbaar is in het overzicht
+        if (!db.EvenementGebruikers.Any(eg => eg.EvenementId == standaardEvenement.Id && eg.GebruikerId == adminGebruiker.Id && eg.Rol == "Admin"))
+        {
+            db.EvenementGebruikers.Add(new EvenementGebruiker
+            {
+                EvenementId = standaardEvenement.Id,
+                GebruikerId = adminGebruiker.Id,
+                Rol = "Admin"
+            });
+        }
 
-        // Seed de standaard test-rollen ALLEEN als EvenementGebruikers nog helemaal leeg is
-        if (!db.EvenementGebruikers.Any())
+        // Seed de overige test-rollen indien EvenementGebruikers verder nog leeg is
+        if (!db.EvenementGebruikers.Any(eg => eg.Rol != "Admin"))
         {
             var seedAccounts = new[]
             {
@@ -206,12 +195,13 @@ using (var scope = app.Services.CreateScope())
                     Rol = acc.Rol
                 });
             }
-            db.SaveChanges();
         }
+
+        db.SaveChanges();
     }
 }
 
-// Configure the HTTP request pipeline.
+// 5. HTTP request pipeline configureren
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -220,10 +210,14 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Blokkeer directe HTTP-toegang tot afgeschermde serverbestanden (zoals certificaten in App_Data)
+// Blokkeer directe toegang tot gevoelige servermappen en bronbestanden
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments("/App_Data", StringComparison.OrdinalIgnoreCase))
+    var path = context.Request.Path.Value ?? "";
+    if (path.StartsWith("/App_Data", StringComparison.OrdinalIgnoreCase) ||
+        path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ||
+        path.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) ||
+        path.Contains("appsettings", StringComparison.OrdinalIgnoreCase))
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return;
@@ -232,11 +226,9 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// Load default index.html and static files from the root
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-// Serve clientapp files
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(
@@ -244,7 +236,6 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = "/clientapp"
 });
 
-// Serve CSS files
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(
@@ -254,7 +245,6 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.UseRouting();
 
-// 4. Eerst authenticatie (wie ben je?), daarna autorisatie (wat mag je?)
 app.UseAuthentication();
 app.UseAuthorization();
 
