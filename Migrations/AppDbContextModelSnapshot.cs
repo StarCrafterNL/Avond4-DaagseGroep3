@@ -470,10 +470,17 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("DeelnemerEmail")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("DeelnemerId")
                         .HasColumnType("int");
 
                     b.Property<int>("EvenementAfstandId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EvenementId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("InschrijfDatum")
@@ -488,6 +495,9 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.HasIndex("DeelnemerId");
 
                     b.HasIndex("EvenementAfstandId");
+
+                    b.HasIndex("EvenementId", "DeelnemerEmail")
+                        .IsUnique();
 
                     b.ToTable("Inschrijvingen");
                 });

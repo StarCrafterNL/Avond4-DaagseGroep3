@@ -197,10 +197,16 @@ public class InschrijvingenController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            // Als twee identieke requests op exact dezelfde milliseconde binnenkomen,
-            // blokkeert de unique index (EvenementId, DeelnemerEmail) de tweede insert.
-            _context.Deelnemers.Remove(deelnemer);
-            await _context.SaveChangesAsync();
+            // Maak de ChangeTracker eerst leeg zodat de mislukte Inschrijving
+            // niet opnieuw wordt meegestuurd bij het opruimen van de Deelnemer.
+            _context.ChangeTracker.Clear();
+
+            var opgeslagenDeelnemer = await _context.Deelnemers.FindAsync(deelnemer.Id);
+            if (opgeslagenDeelnemer != null)
+            {
+                _context.Deelnemers.Remove(opgeslagenDeelnemer);
+                await _context.SaveChangesAsync();
+            }
 
             return BadRequest(new { message = "Je bent al ingeschreven voor dit evenement." });
         }
