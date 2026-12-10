@@ -1,0 +1,20 @@
+@model Avond4DaagseEfCore.Models.Inschrijving
+
+@{
+    ViewData["Title"] = "Leerlingdetails";
+}
+
+<div class="container mt-4">
+    <h2>Leerlinggegevens (AVG-afgeschermd)</h2>
+    <div class="card mt-3">
+        <div class="card-body">
+            <p><strong>Inschrijvings-ID:</strong> @Model.Id</p>
+            <p><strong>Naam leerling:</strong> @Model.LeerlingNaam</p>
+            <p><strong>Groep:</strong> @Model.Groep</p>
+            <p><strong>Route:</strong> @(Model.Route?.Titel ?? "-") (@(Model.Route?.AfstandKm ?? 0) km)</p>
+            <p><strong>Status:</strong> @Model.Status</p>
+            <p><strong>Ingeschreven op:</strong> @Model.InschrijfDatum.ToString("dd-MM-yyyy HH:mm")</p>
+            <a href="/School" class="btn btn-secondary">← Terug naar schooloverzicht</a>
+        </div>
+    </div>
+</div>
