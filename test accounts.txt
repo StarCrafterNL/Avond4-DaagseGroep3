@@ -1,6 +1,19 @@
-Deelnemer: test@test.nl Test1234!
-Penningmeester: penningmeester@test.nl Test1234!
-Routebeheerder: route@test.nl Test1234!
-Hoofdbeheerder: bestuur@test.nl Test1234!
-vrijwilliger: test2@test.nl Welkom123!
-admin: admin@test.nl Welkom123!
+Rol: Deelnemer
+Email: test@test.nl
+Wachtwoord: Test1234!
+
+Rol: Penningmeester
+Email: penningmeester@test.nl
+Wachtwoord: Test1234!
+
+Rol: Routebeheerder
+Email: route@test.nl
+Wachtwoord: Test1234!
+
+Rol: Voorzitter
+Email: bestuur@test.nl
+Wachtwoord: Test1234!
+
+Rol: Beheerder
+Email: beheerder@test.nl
+Wachtwoord: Test1234!
