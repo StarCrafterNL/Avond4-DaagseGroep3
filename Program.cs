@@ -110,6 +110,20 @@ using (var scope = app.Services.CreateScope())
         db.SaveChanges();
     }
 
+    // Testvrijwilliger (alleen lokaal), zodat je draaiboektaken aan een vrijwilliger kunt toewijzen (US 11.2).
+    // De andere testaccounts worden verderop aangemaakt; wachtwoord overal Test1234!
+    if (app.Environment.IsDevelopment() && !db.Gebruikers.Any(g => g.Email == "vrijwilliger@test.nl"))
+    {
+        db.Gebruikers.Add(new Gebruiker
+        {
+            Naam = "Vera Vrijwilliger",
+            Email = "vrijwilliger@test.nl",
+            WachtwoordHash = PasswordService.Hash("Test1234!"),
+            Rol = "Vrijwilliger"
+        });
+        db.SaveChanges();
+    }
+
     // Standaard evenement aanmaken indien leeg
     if (!db.Evenementen.Any())
     {
