@@ -7,4 +7,7 @@ public class Inschrijving
     public int EvenementAfstandId { get; set; }
     public DateTime InschrijfDatum { get; set; } = DateTime.UtcNow;
     public string Status { get; set; } = "Openstaand"; // openstaand,betaald, Geannuleerd
+
+    public int EvenementId { get; set; }
+    public string DeelnemerEmail { get; set; } = string.Empty;
 }
