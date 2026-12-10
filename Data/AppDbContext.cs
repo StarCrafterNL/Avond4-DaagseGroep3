@@ -48,7 +48,7 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        // Performance-indexen voor snelle zoekopdrachten onder piekdrukte (DOR)
+        // Performance-indexen & unique constraint tegen dubbele gelijktijdige inschrijvingen
         modelBuilder.Entity<Deelnemer>()
             .HasIndex(d => d.Email);
 
@@ -57,6 +57,10 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Inschrijving>()
             .HasIndex(i => i.EvenementAfstandId);
+
+        modelBuilder.Entity<Inschrijving>()
+            .HasIndex(i => new { i.EvenementId, i.DeelnemerEmail })
+            .IsUnique();
 
         modelBuilder.Entity<Evenement>()
             .HasIndex(e => e.IsGepubliceerd);

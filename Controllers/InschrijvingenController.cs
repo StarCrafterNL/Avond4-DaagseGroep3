@@ -63,7 +63,7 @@ public class InschrijvingenController : ControllerBase
         return Ok(inschrijvingen);
     }
 
-    // Publieke inschrijving (geoptimaliseerd voor piekbelasting)
+    // Publieke inschrijving (geoptimaliseerd voor piekbelasting & race-condition-veilig)
     [HttpPost]
     [AllowAnonymous]
     public async Task<IActionResult> Inschrijven([FromBody] InschrijvingInput input)
@@ -147,15 +147,14 @@ public class InschrijvingenController : ControllerBase
         }
 
         var email = input.Email.Trim();
+        var genormaliseerdEmail = email.ToLowerInvariant();
 
-        // Snelle INNER JOIN controle op dubbele inschrijving (schaalt goed bij duizenden records)
-        var bestaatAl = await (
-            from i in _context.Inschrijvingen.AsNoTracking()
-            join d in _context.Deelnemers.AsNoTracking() on i.DeelnemerId equals d.Id
-            join a in _context.EvenementAfstanden.AsNoTracking() on i.EvenementAfstandId equals a.Id
-            where d.Email == email && a.EvenementId == input.EvenementId
-            select i.Id
-        ).AnyAsync();
+        // Snelle geïndexeerde controle op dubbele inschrijving
+        var bestaatAl = await _context.Inschrijvingen
+            .AsNoTracking()
+            .AnyAsync(i =>
+                i.EvenementId == input.EvenementId &&
+                i.DeelnemerEmail == genormaliseerdEmail);
 
         if (bestaatAl)
         {
@@ -180,17 +179,31 @@ public class InschrijvingenController : ControllerBase
         _context.Deelnemers.Add(deelnemer);
         await _context.SaveChangesAsync();
 
-        // Inschrijving opslaan
+        // Inschrijving opslaan met database-level unique constraint tegen race conditions
         var inschrijving = new Inschrijving
         {
             DeelnemerId = deelnemer.Id,
+            EvenementId = input.EvenementId,
+            DeelnemerEmail = genormaliseerdEmail,
             EvenementAfstandId = afstand.Id,
             InschrijfDatum = DateTime.UtcNow,
             Status = "Openstaand"
         };
 
-        _context.Inschrijvingen.Add(inschrijving);
-        await _context.SaveChangesAsync();
+        try
+        {
+            _context.Inschrijvingen.Add(inschrijving);
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Als twee identieke requests op exact dezelfde milliseconde binnenkomen,
+            // blokkeert de unique index (EvenementId, DeelnemerEmail) de tweede insert.
+            _context.Deelnemers.Remove(deelnemer);
+            await _context.SaveChangesAsync();
+
+            return BadRequest(new { message = "Je bent al ingeschreven voor dit evenement." });
+        }
 
         return Ok(new
         {
