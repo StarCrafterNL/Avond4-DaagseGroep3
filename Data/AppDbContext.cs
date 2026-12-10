@@ -42,6 +42,7 @@ public class AppDbContext : DbContext
     public DbSet<Routepost> Routeposten { get; set; }
     public DbSet<VerkeersregelaarInplanning> VerkeersregelaarInplanningen { get; set; }
     public DbSet<EvenementGebruiker> EvenementGebruikers { get; set; }
+    public DbSet<Taak> Taken { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
