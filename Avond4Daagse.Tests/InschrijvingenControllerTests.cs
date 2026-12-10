@@ -7,6 +7,8 @@ namespace Avond4Daagse.Tests
 {
     public class InschrijvingenControllerTests
     {
+        // Test voor de situatie dat een deelnemer zich inschrijft voor een evenement met geldige gegevens,
+        // en dat de inschrijving correct wordt opgeslagen in de database
         [Fact]
         public async Task Inschrijven_SlaatDeelnemerEnInschrijvingOp_BijGeldigeGegevens()
         {
@@ -52,6 +54,7 @@ namespace Avond4Daagse.Tests
             Assert.Equal(1, db.Inschrijvingen.Count());
         }
 
+        // Test voor de situatie dat een deelnemer probeert zich twee keer in te schrijven voor hetzelfde evenement
         [Fact]
         public async Task Inschrijven_BlokkeertDubbeleInschrijvingVoorZelfdeEvenement()
         {
