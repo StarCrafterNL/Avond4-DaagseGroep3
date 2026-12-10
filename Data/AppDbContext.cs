@@ -5,7 +5,6 @@ using Avond4Daagse.Models;
 
 namespace Avond4DaagseEfCore.Data;
 
-
 public class Deelnemer
 {
     public int Id { get; set; }
@@ -14,7 +13,6 @@ public class Deelnemer
     public int AfstandKm { get; set; }
     public DateTime InschrijfDatum { get; set; } = DateTime.UtcNow;
 
-
     // Gegevens inschrijfformulier
     public string? Basisschool { get; set; }
     public int Groep { get; set; }
@@ -22,7 +20,6 @@ public class Deelnemer
     public int AantalBegeleiders { get; set; }
     public string? Herkenningsinformatie { get; set; }
     public string? Telefoonnummer { get; set; }
-
 }
 
 public class AppDbContext : DbContext
@@ -44,5 +41,23 @@ public class AppDbContext : DbContext
     public DbSet<VerkeersregelaarCertificaat> VerkeersregelaarCertificaten { get; set; }
     public DbSet<Routepost> Routeposten { get; set; }
     public DbSet<VerkeersregelaarInplanning> VerkeersregelaarInplanningen { get; set; }
-public DbSet<EvenementGebruiker> EvenementGebruikers { get; set; }
+    public DbSet<EvenementGebruiker> EvenementGebruikers { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        // Performance-indexen voor snelle zoekopdrachten onder piekdrukte (DOR)
+        modelBuilder.Entity<Deelnemer>()
+            .HasIndex(d => d.Email);
+
+        modelBuilder.Entity<Inschrijving>()
+            .HasIndex(i => i.DeelnemerId);
+
+        modelBuilder.Entity<Inschrijving>()
+            .HasIndex(i => i.EvenementAfstandId);
+
+        modelBuilder.Entity<Evenement>()
+            .HasIndex(e => e.IsGepubliceerd);
+    }
 }

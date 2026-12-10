@@ -17,16 +17,16 @@ public class InschrijvingenController : ControllerBase
         _context = context;
     }
 
-    // Inschrijvingen bekijken van één specifiek evenement
+    // Inschrijvingen bekijken van één specifiek evenement (geoptimaliseerd met AsNoTracking)
     [HttpGet("evenement/{evenementId:int}")]
     [Authorize(Roles = "Beheerder,Voorzitter,Hoofdbeheerder")]
     public async Task<IActionResult> GetInschrijvingenVoorEvenement(int evenementId)
     {
         var inschrijvingen = await (
-            from inschrijving in _context.Inschrijvingen
-            join deelnemer in _context.Deelnemers
+            from inschrijving in _context.Inschrijvingen.AsNoTracking()
+            join deelnemer in _context.Deelnemers.AsNoTracking()
                 on inschrijving.DeelnemerId equals deelnemer.Id
-            join afstand in _context.EvenementAfstanden
+            join afstand in _context.EvenementAfstanden.AsNoTracking()
                 on inschrijving.EvenementAfstandId equals afstand.Id
             where afstand.EvenementId == evenementId
             orderby inschrijving.InschrijfDatum descending
@@ -63,145 +63,103 @@ public class InschrijvingenController : ControllerBase
         return Ok(inschrijvingen);
     }
 
-    // Publieke inschrijving
+    // Publieke inschrijving (geoptimaliseerd voor piekbelasting)
     [HttpPost]
     [AllowAnonymous]
     public async Task<IActionResult> Inschrijven([FromBody] InschrijvingInput input)
     {
         if (input.EvenementId <= 0)
         {
-            return BadRequest(new
-            {
-                message = "Geen geldig evenement geselecteerd."
-            });
+            return BadRequest(new { message = "Geen geldig evenement geselecteerd." });
         }
 
         if (input.EvenementAfstandId <= 0)
         {
-            return BadRequest(new
-            {
-                message = "Kies een afstand."
-            });
+            return BadRequest(new { message = "Kies een afstand." });
         }
 
         if (string.IsNullOrWhiteSpace(input.Naam))
         {
-            return BadRequest(new
-            {
-                message = "Naam is verplicht."
-            });
+            return BadRequest(new { message = "Naam is verplicht." });
         }
 
         if (string.IsNullOrWhiteSpace(input.Email))
         {
-            return BadRequest(new
-            {
-                message = "E-mailadres is verplicht."
-            });
+            return BadRequest(new { message = "E-mailadres is verplicht." });
         }
 
-        if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute()
-            .IsValid(input.Email))
+        if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(input.Email))
         {
-            return BadRequest(new
-            {
-                message = "Vul een geldig e-mailadres in."
-            });
+            return BadRequest(new { message = "Vul een geldig e-mailadres in." });
         }
 
-        // Schoolgegevens zijn alleen verplicht als iemand via een school meeloopt
         if (input.ViaBasisschool)
         {
             if (string.IsNullOrWhiteSpace(input.Basisschool))
             {
-                return BadRequest(new
-                {
-                    message = "Kies een basisschool."
-                });
+                return BadRequest(new { message = "Kies een basisschool." });
             }
 
             if (input.Groep < 1 || input.Groep > 8)
             {
-                return BadRequest(new
-                {
-                    message = "Vul een geldige groep in."
-                });
+                return BadRequest(new { message = "Vul een geldige groep in." });
             }
         }
 
         if (input.AantalKeerMeegelopen <= 0)
         {
-            return BadRequest(new
-            {
-                message = "Vul in voor de hoeveelste keer je meeloopt."
-            });
+            return BadRequest(new { message = "Vul in voor de hoeveelste keer je meeloopt." });
         }
 
-        // Evenement ophalen
+        // Evenement ophalen zonder EF ChangeTracker-overhead
         var evenement = await _context.Evenementen
+            .AsNoTracking()
             .FirstOrDefaultAsync(e => e.Id == input.EvenementId);
 
         if (evenement == null)
         {
-            return BadRequest(new
-            {
-                message = "Evenement bestaat niet."
-            });
+            return BadRequest(new { message = "Evenement bestaat niet." });
         }
 
         // Controleer inschrijfperiode
         var nu = DateTime.Now;
 
-        if (evenement.InschrijvingOpen.HasValue &&
-            nu < evenement.InschrijvingOpen.Value)
+        if (evenement.InschrijvingOpen.HasValue && nu < evenement.InschrijvingOpen.Value)
         {
-            return BadRequest(new
-            {
-                message = "De inschrijving voor dit evenement is nog niet geopend."
-            });
+            return BadRequest(new { message = "De inschrijving voor dit evenement is nog niet geopend." });
         }
 
-        if (evenement.InschrijvingSluit.HasValue &&
-            nu > evenement.InschrijvingSluit.Value)
+        if (evenement.InschrijvingSluit.HasValue && nu > evenement.InschrijvingSluit.Value)
         {
-            return BadRequest(new
-            {
-                message = "De inschrijving voor dit evenement is gesloten."
-            });
+            return BadRequest(new { message = "De inschrijving voor dit evenement is gesloten." });
         }
 
         // Gekozen afstand moet bij dit evenement horen
         var afstand = await _context.EvenementAfstanden
+            .AsNoTracking()
             .FirstOrDefaultAsync(a =>
                 a.Id == input.EvenementAfstandId &&
                 a.EvenementId == input.EvenementId);
 
         if (afstand == null)
         {
-            return BadRequest(new
-            {
-                message = "Deze afstand hoort niet bij het geselecteerde evenement."
-            });
+            return BadRequest(new { message = "Deze afstand hoort niet bij het geselecteerde evenement." });
         }
 
         var email = input.Email.Trim();
 
-        // Dezelfde deelnemer mag maar één keer per evenement inschrijven
-        var bestaatAl = await _context.Inschrijvingen
-            .AnyAsync(i =>
-                _context.Deelnemers.Any(d =>
-                    d.Id == i.DeelnemerId &&
-                    d.Email == email) &&
-                _context.EvenementAfstanden.Any(a =>
-                    a.Id == i.EvenementAfstandId &&
-                    a.EvenementId == input.EvenementId));
+        // Snelle INNER JOIN controle op dubbele inschrijving (schaalt goed bij duizenden records)
+        var bestaatAl = await (
+            from i in _context.Inschrijvingen.AsNoTracking()
+            join d in _context.Deelnemers.AsNoTracking() on i.DeelnemerId equals d.Id
+            join a in _context.EvenementAfstanden.AsNoTracking() on i.EvenementAfstandId equals a.Id
+            where d.Email == email && a.EvenementId == input.EvenementId
+            select i.Id
+        ).AnyAsync();
 
         if (bestaatAl)
         {
-            return BadRequest(new
-            {
-                message = "Je bent al ingeschreven voor dit evenement."
-            });
+            return BadRequest(new { message = "Je bent al ingeschreven voor dit evenement." });
         }
 
         // Deelnemer opslaan
@@ -211,16 +169,8 @@ public class InschrijvingenController : ControllerBase
             Email = email,
             AfstandKm = afstand.AfstandKm,
             InschrijfDatum = DateTime.UtcNow,
-
-            // Alleen opslaan als deelnemer via basisschool meeloopt
-            Basisschool = input.ViaBasisschool
-                ? input.Basisschool?.Trim()
-                : null,
-
-            Groep = input.ViaBasisschool
-                ? input.Groep
-                : 0,
-
+            Basisschool = input.ViaBasisschool ? input.Basisschool?.Trim() : null,
+            Groep = input.ViaBasisschool ? input.Groep : 0,
             AantalKeerMeegelopen = input.AantalKeerMeegelopen,
             AantalBegeleiders = input.AantalBegeleiders,
             Herkenningsinformatie = input.Herkenningsinformatie?.Trim(),
@@ -262,9 +212,7 @@ public class InschrijvingInput
     public string Naam { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
 
-    // Ja/Nee: loopt deelnemer via een basisschool?
     public bool ViaBasisschool { get; set; }
-
     public string? Basisschool { get; set; }
     public int Groep { get; set; }
 

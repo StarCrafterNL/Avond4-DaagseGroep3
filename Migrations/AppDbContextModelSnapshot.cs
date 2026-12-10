@@ -239,7 +239,7 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<int>("Groep")
                         .HasColumnType("int");
@@ -258,6 +258,8 @@ namespace Avond4_DaagseGroep3.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Email");
 
                     b.ToTable("Deelnemers");
                 });
@@ -403,6 +405,8 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IsGepubliceerd");
+
                     b.ToTable("Evenementen");
                 });
 
@@ -480,6 +484,10 @@ namespace Avond4_DaagseGroep3.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DeelnemerId");
+
+                    b.HasIndex("EvenementAfstandId");
 
                     b.ToTable("Inschrijvingen");
                 });
