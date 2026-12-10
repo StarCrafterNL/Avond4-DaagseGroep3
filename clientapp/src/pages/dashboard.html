@@ -52,14 +52,9 @@
                     <span>Evenement:</span>
 
                     <select
-                        id="a4d-event-select"
-                        aria-label="Kies evenement">
-                        <option value="2027">
-                            2027 (huidig)
-                        </option>
-                        <option value="2026">2026</option>
-                        <option value="2025">2025</option>
-                    </select>
+    id="a4d-event-select"
+    aria-label="Kies evenement">
+</select>
                 </label>
 
                 <button
@@ -130,11 +125,14 @@
             class="a4d-stats"
             aria-label="Evenementstatistieken">
 
-            <article class="a4d-stat-card">
+            <article class="a4d-stat-card"
+                     id="a4d-deelnemers-card"
+                     role="button"
+                     tabindex="0">
                 <span class="a4d-stat-icon">👥</span>
                 <div>
                     <p>Deelnemers</p>
-                    <strong>320</strong>
+                    <strong id="a4d-deelnemers-count">0</strong>
                 </div>
             </article>
 
@@ -171,7 +169,7 @@
             </article>
 
         </section>
-
+        
         <!-- Website beheren en geschiedenis -->
         <div class="a4d-content-grid">
 
@@ -429,7 +427,60 @@
         </button>
 
     </dialog>
+   <!-- Popup: Inschrijvingen -->
+<dialog id="a4d-inschrijvingen-dialog"
+        class="a4d-tools-dialog a4d-inschrijvingen-dialog">
 
+    <h2>Inschrijvingen</h2>
+
+    <p>
+        Inschrijvingen voor het geselecteerde evenement.
+    </p>
+
+    <div class="a4d-inschrijvingen-filter">
+        <label for="a4d-inschrijvingen-filter">
+            Filter:
+        </label>
+
+        <select id="a4d-inschrijvingen-filter">
+            <option value="alle">Alle inschrijvingen</option>
+            <option value="individueel">Individueel</option>
+            <option value="school">Via basisschool</option>
+        </select>
+    </div>
+
+    <div class="a4d-table-wrapper">
+        <table class="a4d-history-table">
+            <thead id="a4d-inschrijvingen-head">
+                <tr>
+                    <th>Naam</th>
+                    <th>Type</th>
+                    <th>E-mail</th>
+                    <th>Telefoon</th>
+                    <th>Basisschool</th>
+                    <th>Groep</th>
+                    <th>Afstand</th>
+                    <th>Keer meegelopen</th>
+                    <th>Begeleiders</th>
+                    <th>Herkenningsinformatie</th>
+                    <th>Status</th>
+                    <th>Inschrijfdatum</th>
+                </tr>
+            </thead>
+
+            <tbody id="a4d-inschrijvingen-list">
+            </tbody>
+        </table>
+    </div>
+
+    <button
+        type="button"
+        id="a4d-inschrijvingen-close"
+        class="a4d-outline-button">
+        Sluiten
+    </button>
+
+</dialog>
     <!-- JavaScript staat in dezelfde pages-map -->
     <script src="dashboard.js"></script>
     <script src="/js/sessie.js?v=7"></script>

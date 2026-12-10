@@ -225,11 +225,26 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AantalBegeleiders")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AantalKeerMeegelopen")
+                        .HasColumnType("int");
+
                     b.Property<int>("AfstandKm")
                         .HasColumnType("int");
 
+                    b.Property<string>("Basisschool")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Email")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Groep")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Herkenningsinformatie")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("InschrijfDatum")
@@ -237,6 +252,9 @@ namespace Avond4_DaagseGroep3.Migrations
 
                     b.Property<string>("Naam")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Telefoonnummer")
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
