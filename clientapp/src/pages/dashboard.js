@@ -56,7 +56,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const newButton = document.getElementById("a4d-new-event-btn");
     const editButton = document.getElementById("a4d-edit-event-btn");
     const distanceList = document.getElementById("a4d-distance-list");
+    const deelnemersCount = document.getElementById("a4d-deelnemers-count");
+    const deelnemersCard = document.getElementById("a4d-deelnemers-card");
+const inschrijvingenDialog = document.getElementById("a4d-inschrijvingen-dialog");
+const inschrijvingenClose = document.getElementById("a4d-inschrijvingen-close");
+    const inschrijvingenList = document.getElementById("a4d-inschrijvingen-list");
+    const inschrijvingenFilter =
+    document.getElementById("a4d-inschrijvingen-filter");
 
+let huidigeInschrijvingen = [];
     const field = id => document.getElementById(id);
 
     let evenementen = [];
@@ -80,7 +88,337 @@ document.addEventListener("DOMContentLoaded", function () {
     function formatRange(start, end) {
         return formatDate(start) + " t/m " + formatDate(end);
     }
+   async function loadInschrijvingen(evenementId) {
+    try {
+        const response = await fetch(
+            `/api/inschrijvingen/evenement/${evenementId}`,
+            {
+                credentials: "same-origin",
+                cache: "no-store"
+            }
+        );
 
+        if (!response.ok) {
+            throw new Error(
+                "Inschrijvingen konden niet worden geladen."
+            );
+        }
+
+        huidigeInschrijvingen = await response.json();
+
+        // Totaal aantal deelnemers van het geselecteerde evenement
+        deelnemersCount.textContent =
+            huidigeInschrijvingen.length;
+
+        // Bij wisselen van evenement weer alle inschrijvingen tonen
+        inschrijvingenFilter.value = "alle";
+
+        toonInschrijvingen();
+
+    } catch (error) {
+        deelnemersCount.textContent = "—";
+        huidigeInschrijvingen = [];
+
+        inschrijvingenList.replaceChildren();
+
+        const row = inschrijvingenList.insertRow();
+        const cell = row.insertCell();
+
+        cell.colSpan = 12;
+        cell.textContent =
+            "Inschrijvingen konden niet worden geladen.";
+    }
+}
+
+function toonInschrijvingen() {
+    const filter = inschrijvingenFilter.value;
+    const tableHead =
+        document.getElementById("a4d-inschrijvingen-head");
+
+    let gefilterdeInschrijvingen = huidigeInschrijvingen;
+
+    // ==========================================
+    // FILTER
+    // ==========================================
+
+    if (filter === "individueel") {
+        gefilterdeInschrijvingen =
+            huidigeInschrijvingen.filter(
+                inschrijving =>
+                    !inschrijving.deelnemer?.basisschool
+            );
+
+        // Alleen kolommen die relevant zijn
+        // voor individuele inschrijvingen
+        tableHead.innerHTML = `
+            <tr>
+                <th>Naam</th>
+                <th>E-mail</th>
+                <th>Telefoon</th>
+                <th>Afstand</th>
+                <th>Keer meegelopen</th>
+                <th>Status</th>
+                <th>Inschrijfdatum</th>
+            </tr>
+        `;
+    }
+
+    else if (filter === "school") {
+        gefilterdeInschrijvingen =
+            huidigeInschrijvingen.filter(
+                inschrijving =>
+                    Boolean(
+                        inschrijving.deelnemer?.basisschool
+                    )
+            );
+
+        // Alle relevante schoolkolommen
+        tableHead.innerHTML = `
+            <tr>
+                <th>Naam</th>
+                <th>E-mail</th>
+                <th>Telefoon</th>
+                <th>Basisschool</th>
+                <th>Groep</th>
+                <th>Afstand</th>
+                <th>Keer meegelopen</th>
+                <th>Begeleiders</th>
+                <th>Herkenningsinformatie</th>
+                <th>Status</th>
+                <th>Inschrijfdatum</th>
+            </tr>
+        `;
+    }
+
+    else {
+        // Alle inschrijvingen
+        tableHead.innerHTML = `
+            <tr>
+                <th>Naam</th>
+                <th>Type</th>
+                <th>E-mail</th>
+                <th>Telefoon</th>
+                <th>Basisschool</th>
+                <th>Groep</th>
+                <th>Afstand</th>
+                <th>Keer meegelopen</th>
+                <th>Begeleiders</th>
+                <th>Herkenningsinformatie</th>
+                <th>Status</th>
+                <th>Inschrijfdatum</th>
+            </tr>
+        `;
+    }
+
+    // ==========================================
+    // TABEL LEEGMAKEN
+    // ==========================================
+
+    inschrijvingenList.replaceChildren();
+
+    if (gefilterdeInschrijvingen.length === 0) {
+        const row = inschrijvingenList.insertRow();
+        const cell = row.insertCell();
+
+        cell.colSpan =
+            filter === "individueel"
+                ? 7
+                : filter === "school"
+                    ? 11
+                    : 12;
+
+        cell.textContent =
+            "Geen inschrijvingen gevonden.";
+
+        return;
+    }
+
+    // ==========================================
+    // RIJEN TONEN
+    // ==========================================
+
+    gefilterdeInschrijvingen.forEach(
+        inschrijving => {
+
+            const deelnemer = inschrijving.deelnemer;
+            const viaSchool =
+                Boolean(deelnemer?.basisschool);
+
+            const row = inschrijvingenList.insertRow();
+
+            // ----------------------------------
+            // INDIVIDUEEL
+            // ----------------------------------
+
+            if (filter === "individueel") {
+
+                row.insertCell().textContent =
+                    deelnemer?.naam || "—";
+
+                row.insertCell().textContent =
+                    deelnemer?.email || "—";
+
+                row.insertCell().textContent =
+                    deelnemer?.telefoonnummer || "—";
+
+                row.insertCell().textContent =
+                    inschrijving.afstand?.afstandKm != null
+                        ? `${inschrijving.afstand.afstandKm} km`
+                        : "—";
+
+                row.insertCell().textContent =
+                    deelnemer?.aantalKeerMeegelopen > 0
+                        ? deelnemer.aantalKeerMeegelopen
+                        : "—";
+
+                row.insertCell().textContent =
+                    inschrijving.status || "—";
+
+                row.insertCell().textContent =
+                    inschrijving.inschrijfDatum
+                        ? new Date(
+                            inschrijving.inschrijfDatum
+                        ).toLocaleDateString("nl-NL")
+                        : "—";
+
+                return;
+            }
+
+            // ----------------------------------
+            // VIA BASISSCHOOL
+            // ----------------------------------
+
+            if (filter === "school") {
+
+                row.insertCell().textContent =
+                    deelnemer?.naam || "—";
+
+                row.insertCell().textContent =
+                    deelnemer?.email || "—";
+
+                row.insertCell().textContent =
+                    deelnemer?.telefoonnummer || "—";
+
+                row.insertCell().textContent =
+                    deelnemer?.basisschool || "—";
+
+                row.insertCell().textContent =
+                    deelnemer?.groep > 0
+                        ? deelnemer.groep
+                        : "—";
+
+                row.insertCell().textContent =
+                    inschrijving.afstand?.afstandKm != null
+                        ? `${inschrijving.afstand.afstandKm} km`
+                        : "—";
+
+                row.insertCell().textContent =
+                    deelnemer?.aantalKeerMeegelopen > 0
+                        ? deelnemer.aantalKeerMeegelopen
+                        : "—";
+
+                row.insertCell().textContent =
+                    deelnemer?.aantalBegeleiders ?? 0;
+
+                row.insertCell().textContent =
+                    deelnemer?.herkenningsinformatie || "—";
+
+                row.insertCell().textContent =
+                    inschrijving.status || "—";
+
+                row.insertCell().textContent =
+                    inschrijving.inschrijfDatum
+                        ? new Date(
+                            inschrijving.inschrijfDatum
+                        ).toLocaleDateString("nl-NL")
+                        : "—";
+
+                return;
+            }
+
+            // ----------------------------------
+            // ALLE INSCHRIJVINGEN
+            // ----------------------------------
+
+            row.insertCell().textContent =
+                deelnemer?.naam || "—";
+
+            row.insertCell().textContent =
+                viaSchool
+                    ? "Via basisschool"
+                    : "Individueel";
+
+            row.insertCell().textContent =
+                deelnemer?.email || "—";
+
+            row.insertCell().textContent =
+                deelnemer?.telefoonnummer || "—";
+
+            row.insertCell().textContent =
+                viaSchool
+                    ? deelnemer.basisschool
+                    : "—";
+
+            row.insertCell().textContent =
+                viaSchool && deelnemer?.groep > 0
+                    ? deelnemer.groep
+                    : "—";
+
+            row.insertCell().textContent =
+                inschrijving.afstand?.afstandKm != null
+                    ? `${inschrijving.afstand.afstandKm} km`
+                    : "—";
+
+            row.insertCell().textContent =
+                deelnemer?.aantalKeerMeegelopen > 0
+                    ? deelnemer.aantalKeerMeegelopen
+                    : "—";
+
+            row.insertCell().textContent =
+                viaSchool
+                    ? deelnemer?.aantalBegeleiders ?? 0
+                    : "—";
+
+            row.insertCell().textContent =
+                viaSchool
+                    ? deelnemer?.herkenningsinformatie || "—"
+                    : "—";
+
+            row.insertCell().textContent =
+                inschrijving.status || "—";
+
+            row.insertCell().textContent =
+                inschrijving.inschrijfDatum
+                    ? new Date(
+                        inschrijving.inschrijfDatum
+                    ).toLocaleDateString("nl-NL")
+                    : "—";
+        }
+    );
+}
+
+// Filter wijzigen
+inschrijvingenFilter.addEventListener("change", function () {
+    toonInschrijvingen();
+});
+
+// Deelnemers popup openen
+deelnemersCard.addEventListener("click", function () {
+    inschrijvingenDialog.showModal();
+});
+
+// Popup openen met toetsenbord
+deelnemersCard.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        inschrijvingenDialog.showModal();
+    }
+});
+
+// Popup sluiten
+inschrijvingenClose.addEventListener("click", function () {
+    inschrijvingenDialog.close();
+});
     // Geselecteerd evenement tonen
     function showEvent(id) {
         const event = evenementen.find(
@@ -101,7 +439,7 @@ document.addEventListener("DOMContentLoaded", function () {
             eventEyebrow.textContent = "EVENEMENT";
             return;
         }
-
+        loadInschrijvingen(event.id);
         eventTitle.textContent = event.naam;
         eventDate.textContent = formatRange(
             event.startDatum, event.eindDatum
@@ -118,6 +456,8 @@ document.addEventListener("DOMContentLoaded", function () {
             "a4d-dashboard-selected-event",
             String(event.id)
         );
+
+        
     }
 
     // Eerdere edities tonen

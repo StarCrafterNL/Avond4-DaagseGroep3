@@ -13,6 +13,16 @@ public class Deelnemer
     public string Email { get; set; } = string.Empty;
     public int AfstandKm { get; set; }
     public DateTime InschrijfDatum { get; set; } = DateTime.UtcNow;
+
+
+    // Gegevens inschrijfformulier
+    public string? Basisschool { get; set; }
+    public int Groep { get; set; }
+    public int AantalKeerMeegelopen { get; set; }
+    public int AantalBegeleiders { get; set; }
+    public string? Herkenningsinformatie { get; set; }
+    public string? Telefoonnummer { get; set; }
+
 }
 
 public class AppDbContext : DbContext
@@ -34,5 +44,5 @@ public class AppDbContext : DbContext
     public DbSet<VerkeersregelaarCertificaat> VerkeersregelaarCertificaten { get; set; }
     public DbSet<Routepost> Routeposten { get; set; }
     public DbSet<VerkeersregelaarInplanning> VerkeersregelaarInplanningen { get; set; }
-    public DbSet<EvenementGebruiker> EvenementGebruikers { get; set; }
+public DbSet<EvenementGebruiker> EvenementGebruikers { get; set; }
 }
