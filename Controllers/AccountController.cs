@@ -144,11 +144,11 @@ namespace Avond4Daagse.Controllers
                 "Vrijwilliger" => Redirect("/clientapp/src/pages/vrijwilligersportaal.html"),
                 "Penningmeester" => Redirect("/clientapp/src/pages/penningmeester.html"),
                 "Routebeheerder" => Redirect("/clientapp/src/pages/routebeheerder.html"),
+                "Scholen" => Redirect("/School"),
                 "Voorzitter" or "Bestuurslid" or "Hoofdbeheerder" or "Beheerder" => Redirect("/clientapp/src/pages/dashboard.html"),
                 _ => Redirect("/index.html")
             };
         }
-
         private async Task SignInGebruikerAsync(Gebruiker gebruiker)
         {
             var claims = new List<Claim>

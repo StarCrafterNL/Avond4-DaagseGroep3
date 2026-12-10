@@ -1,0 +1,65 @@
+@using Avond4DaagseEfCore.Data
+@using Avond4DaagseEfCore.Models
+@using Route = Avond4DaagseEfCore.Models.Route
+@model IEnumerable<Inschrijving>
+
+@{
+    var school = ViewBag.School as Gebruiker;
+    var routes = ViewBag.Routes as IEnumerable<Route> ?? Enumerable.Empty<Route>();
+    ViewData["Title"] = "Schoolportaal - Leerlingen";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div>
+            <h2>Schoolportaal: @(school?.Naam ?? User.Identity?.Name)</h2>
+            <p class="text-muted mb-0">
+                Contactpersoon: <strong>@(school?.Contactpersoon ?? "-")</strong> |
+                AVG-isolatie actief (School-ID: <code>@school?.Id</code>)
+            </p>
+        </div>
+    </div>
+
+    @if (TempData["Succes"] != null)
+    {
+        <div class="alert alert-success mt-3">@TempData["Succes"]</div>
+    }
+    @if (TempData["Fout"] != null)
+    {
+        <div class="alert alert-danger mt-3">@TempData["Fout"]</div>
+    }
+
+    <div class="card my-4">
+        <div class="card-header"><strong>Nieuwe leerling inschrijven voor @(school?.Naam)</strong></div>
+        <div class="card-body">
+            <form method="post" action="/School/Inschrijven">
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label for="leerlingNaam" class="form-label">Naam leerling *</label>
+                        <input type="text" class="form-control" id="leerlingNaam" name="leerlingNaam" placeholder="Bijv. Emma Bakker" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="groep" class="form-label">Groep / Klas *</label>
+                        <input type="text" class="form-control" id="groep" name="groep" placeholder="Bijv. Groep 6A" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="routeId" class="form-label">Afstand / Route *</label>
+                        <select class="form-select" id="routeId" name="routeId" required>
+                            <option value="">Kies een route...</option>
+                            @foreach (var r in routes)
+                            {
+                                <option value="@r.Id">@r.Titel (@r.AfstandKm km)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">Leerling inschrijven</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="school-dashboard-root" data-school-naam="@(school?.Naam)"></div>
+</div>
+
+<script type="module" src="/dist/widgets.js"></script>
