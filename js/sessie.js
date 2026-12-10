@@ -20,20 +20,23 @@ document.addEventListener("DOMContentLoaded", function () {
                 "admin.html": ["admin"],
                 "profiel.html": ["deelnemer", "vrijwilliger", "penningmeester", "routebeheerder", "voorzitter", "beheerder", "admin"],
                 "penningmeester.html": ["penningmeester", "voorzitter", "beheerder"],
-                // gelijk aan RouteBeheerController; certificaten openen blijft alleen voor de routebeheerder (US 8.4, in de backend)
                 "routebeheerder.html": ["routebeheerder", "voorzitter", "beheerder"],
                 "dashboard.html": ["voorzitter", "beheerder"],
                 // iedereen die taken kan krijgen; de voorzitter ziet het hele bord, de rest de eigen taken (US 11.3)
                 "draaiboek.html": ["voorzitter", "beheerder", "routebeheerder", "penningmeester", "vrijwilliger"],
                 "gebruikersbeheer.html": ["voorzitter", "beheerder"],
                 "beheerder.html": ["voorzitter", "beheerder"],
-                "vrijwilligersportaal.html": ["vrijwilliger", "voorzitter", "beheerder"]
+                "vrijwilligersportaal.html": ["vrijwilliger", "voorzitter", "beheerder","penningmeester","routebeheerder"],
+                "mijn-planning.html": ["vrijwilliger", "voorzitter", "beheerder", "admin"]
             };
 
             // Controleer of de huidige pagina afgeschermd is (exacte bestandsnaam)
             for (const [pagina, toegestaneRollen] of Object.entries(paginaRechten)) {
                 if (huidigePagina === pagina.toLowerCase()) {
                     if (!data.ingelogd) {
+                        if (huidigePagina === "vrijwilligersportaal.html") {
+                            break;
+                        }
                         window.location.replace("/clientapp/src/pages/inlogpagina.html");
                         return;
                     }
@@ -65,55 +68,59 @@ document.addEventListener("DOMContentLoaded", function () {
                     return;
                 }
 
-                // compacte knoppen per rol (plus de takenpagina) zodat de top-nav niet te breed wordt
+                // Rol-specifieke beheerpagina's (Profiel zit nu op de naam van de gebruiker zelf)
                 const takenLink = { tekst: "Mijn taken", url: "/clientapp/src/pages/draaiboek.html" };
                 const rolConfig = {
                     "admin": [
-                        { tekst: "Admin", url: "/clientapp/src/pages/admin.html" },
-                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
+                        { tekst: "Admin", url: "/clientapp/src/pages/admin.html" }
                     ],
                     "vrijwilliger": [
-                        { tekst: "Vrijwilligers", url: "/clientapp/src/pages/vrijwilligersportaal.html" },
-                        takenLink,
-                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
+                        takenLink
                     ],
-                    "deelnemer": [
-                        { tekst: "Mijn Profiel", url: "/clientapp/src/pages/profiel.html" }
-                    ],
+                    "deelnemer": [],
                     "routebeheerder": [
                         { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
-                        takenLink,
-                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
+                        takenLink
                     ],
                     "penningmeester": [
                         { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" },
-                        takenLink,
-                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
+                        takenLink
                     ],
                     "voorzitter": [
                         { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" },
                         { tekst: "Draaiboek", url: "/clientapp/src/pages/draaiboek.html" },
-                        // voorzitter en beheerder mogen ook routes beheren (zie paginaRechten hierboven)
-                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
-                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" }
                     ],
                     "beheerder": [
                         { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" },
                         takenLink,
-                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
-                        { tekst: "Profiel", url: "/clientapp/src/pages/profiel.html" }
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" }
                     ]
                 };
 
                 const portaalLinks = rolConfig[schoneRol] || [];
                 const loginLink = document.querySelector('header nav a[href*="inlogpagina.html"], nav a[href*="inlogpagina.html"]');
 
-                if (loginLink && portaalLinks.length > 0) {
+                if (loginLink) {
                     const menuParent = loginLink.closest("ul") || loginLink.parentElement;
-
                     const voorbeeldLink = Array.from(menuParent.querySelectorAll("a"))
                         .find(a => !a.classList.contains("logo") && a !== loginLink) || loginLink;
 
+                    // 1. Verwijder 'Login' en 'Aanmelden' uit het midden van de navigatiebalk
+                    const loginItem = (menuParent.tagName === "UL" && loginLink.parentElement.tagName === "LI")
+                        ? loginLink.parentElement
+                        : loginLink;
+                    loginItem.remove();
+
+                    const aanmeldLink = menuParent.querySelector('a[href*="aanmeldpagina.html"]');
+                    if (aanmeldLink) {
+                        const aanmeldItem = (menuParent.tagName === "UL" && aanmeldLink.parentElement.tagName === "LI")
+                            ? aanmeldLink.parentElement
+                            : aanmeldLink;
+                        aanmeldItem.remove();
+                    }
+
+                    // 2. Voeg eventuele rol-links (zoals Routebeheer/Admin) toe achteraan na Home
                     portaalLinks.forEach(item => {
                         const bestandsnaam = item.url.split("/").pop().toLowerCase();
                         const bestaatAl = Array.from(menuParent.querySelectorAll("a"))
@@ -124,34 +131,40 @@ document.addEventListener("DOMContentLoaded", function () {
                             link.href = item.url;
                             link.textContent = item.tekst;
                             link.className = voorbeeldLink.className;
-                            // niet als "huidige pagina" onderstrepen als de voorbeeldlink dat toevallig is
                             link.classList.remove("active");
 
-                            if (menuParent.tagName === "UL" && loginLink.parentElement.tagName === "LI") {
+                            if (huidigePagina === bestandsnaam) {
+                                link.classList.add("active");
+                                link.setAttribute("aria-current", "page");
+                            }
+
+                            if (menuParent.tagName === "UL") {
                                 const li = document.createElement("li");
-                                li.className = loginLink.parentElement.className;
                                 li.appendChild(link);
-                                menuParent.insertBefore(li, loginLink.parentElement);
+                                menuParent.appendChild(li);
                             } else {
-                                menuParent.insertBefore(link, loginLink);
+                                menuParent.appendChild(link);
                             }
                         }
                     });
-                }
 
-                // Vervang 'Login' door eigen Uitloggen-knop + gebruikersnaam (US 1.5)
-                if (loginLink) {
+                    // 3. Gebruikersnaam als klikbare profiellink + Uitloggen-knop helemaal achteraan
                     const container = document.createElement("span");
                     container.style.display = "inline-flex";
                     container.style.alignItems = "center";
-                    container.style.gap = "8px";
+                    container.style.gap = "10px";
 
-                    const naamLabel = document.createElement("span");
-                    naamLabel.textContent = data.naam;
-                    naamLabel.title = "Ingelogd als " + data.naam + " (" + data.rol + ")";
-                    naamLabel.style.fontSize = "0.85rem";
-                    naamLabel.style.opacity = "0.9";
-                    naamLabel.style.color = "#ffffff"; // wit zoals de menulinks; "inherit" gaf donkergrijs op de groene balk
+                    const profielLink = document.createElement("a");
+                    profielLink.href = "/clientapp/src/pages/profiel.html";
+                    profielLink.textContent = data.naam;
+                    profielLink.title = "Mijn profiel bekijken (" + data.rol + ")";
+                    profielLink.className = voorbeeldLink.className;
+                    profielLink.classList.remove("active");
+
+                    if (huidigePagina === "profiel.html") {
+                        profielLink.classList.add("active");
+                        profielLink.setAttribute("aria-current", "page");
+                    }
 
                     const uitlogKnop = document.createElement("button");
                     uitlogKnop.type = "button";
@@ -179,18 +192,15 @@ document.addEventListener("DOMContentLoaded", function () {
                             });
                     });
 
-                    container.appendChild(naamLabel);
+                    container.appendChild(profielLink);
                     container.appendChild(uitlogKnop);
-                    loginLink.replaceWith(container);
-                }
 
-                // Verberg 'Aanmelden' in het menu
-                const aanmeldLink = document.querySelector('nav a[href*="aanmeldpagina.html"]');
-                if (aanmeldLink && aanmeldLink.textContent.trim().toLowerCase() === "aanmelden") {
-                    if (aanmeldLink.parentElement && aanmeldLink.parentElement.tagName === "LI") {
-                        aanmeldLink.parentElement.style.display = "none";
+                    if (menuParent.tagName === "UL") {
+                        const li = document.createElement("li");
+                        li.appendChild(container);
+                        menuParent.appendChild(li);
                     } else {
-                        aanmeldLink.style.display = "none";
+                        menuParent.appendChild(container);
                     }
                 }
             }

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mijn Verkeersplanning | Avond4daagse</title>
+  <link rel="stylesheet" href="../../../css/info-pages.css">
+  <link rel="stylesheet" href="../../../css/site-nav.css">
+  <link rel="stylesheet" href="../../../css/mijn-planning.css">
+  <script src="mobile-nav.js" defer></script>
+</head>
+<body class="info-page finance-page">
+
+  <header class="site-header">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
+      <div class="nav-top">
+        <a href="../../../index.html" class="logo">Avond4daagse</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
+      </div>
+      <ul class="nav-links" id="main-menu">
+        <li><a href="../../../index.html">Home</a></li>
+        <li><a href="routes.html">Routes</a></li>
+        <li><a href="handboek.html">Handboek</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="vrijwilligersportaal.html">Vrijwilligersportaal</a></li>
+        <li><a href="inlogpagina.html">Login</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="finance-container">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Vrijwilligersportaal · Verkeersplanning</p>
+        <h1>Mijn Verkeersplanning</h1>
+        <p class="subheading">Volledig overzicht van jouw ingedeelde dagen, tijdvakken en routeposten.</p>
+      </div>
+    </div>
+
+    <article class="card mijn-indeling-card">
+      <div class="section-heading planning-top-bar">
+        <div>
+          <h2>Persoonlijke indeling (<span id="regelaarNaam">Vrijwilliger</span>)</h2>
+          <p class="small-muted">Wijzigingen van de coördinator zijn hier direct zichtbaar.</p>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <a href="vrijwilligersportaal.html" class="btn btn-secondary refresh-btn" style="text-decoration: none;">
+            ← Terug naar portaal
+          </a>
+          <button type="button" class="btn btn-secondary refresh-btn" id="refreshPlanningBtn">
+            ↻ Ververs planning
+          </button>
+        </div>
+      </div>
+
+      <!-- Laadstatus -->
+      <p id="planningLoading" class="small-muted planning-loading">Planning ophalen...</p>
+
+      <!-- Melding indien nog niet ingedeeld -->
+      <div id="geenIndelingMelding" class="geen-indeling-box" hidden>
+        <p class="geen-indeling-titel">Je bent nog niet ingedeeld voor een routepost.</p>
+        <p class="small-muted geen-indeling-tekst">
+          Zodra de coördinator de verkeersplanning heeft gemaakt, verschijnen hier automatisch je evenementdagen, tijdvakken en routeposten.
+        </p>
+      </div>
+
+      <!-- Foutmelding -->
+      <div id="foutMelding" class="fout-box" hidden>
+        <p class="fout-titel">Kon je verkeersplanning niet ophalen.</p>
+        <p class="small-muted">Controleer je internetverbinding en klik op 'Ververs planning'.</p>
+      </div>
+
+      <!-- Overzicht per evenementdag -->
+      <div id="planningContainer" class="planning-grid"></div>
+    </article>
+  </main>
+
+  <script src="/js/sessie.js"></script>
+  <script src="mijn-planning.js"></script>
+</body>
+</html>

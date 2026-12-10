@@ -17,11 +17,13 @@
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
       </div>
       <ul class="nav-links" id="main-menu">
-        <li><a href="vrijwilligersportaal.html" class="active" aria-current="page">Vrijwilligersportaal</a></li>
         <li><a href="routes.html">Routes</a></li>
+        <li><a href="reglement.html">Reglement</a></li>
         <li><a href="handboek.html">Handboek</a></li>
         <li><a href="contact.html">Contact</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
         <li><a href="inlogpagina.html">Login</a></li>
+        <li><a href="vrijwilligersportaal.html" class="active" aria-current="page">Vrijwilligersportaal</a></li>
         <li><a href="../../../index.html">Home</a></li>
       </ul>
     </nav>
@@ -31,8 +33,8 @@
     <div class="page-heading">
       <div>
         <p class="eyebrow">Vrijwilligersportaal · Avond4daagse</p>
-        <h1>Mijn Beschikbaarheid &amp; Certificaat</h1>
-        <p class="subheading">Meld je aan als vrijwilliger, geef je beschikbaarheid door en upload je verkeersregelaar-certificaat.</p>
+        <h1>Mijn Planning, Beschikbaarheid &amp; Certificaat</h1>
+        <p class="subheading">Bekijk je persoonlijke verkeersplanning, geef je beschikbaarheid door en upload je verkeersregelaar-certificaat.</p>
       </div>
     </div>
 
@@ -64,7 +66,7 @@
       </article>
     </section>
 
-    <!-- SECTIE 2: Beschikbaarheid & Certificaat (zichtbaar zodra je bent ingelogd) -->
+    <!-- SECTIE 2: Planning, Beschikbaarheid & Certificaat (zichtbaar zodra je bent ingelogd) -->
     <section id="portalSection" hidden>
       <div class="overview-grid" style="margin-bottom: 1.5rem;">
         <article class="card balance-card">
@@ -74,9 +76,38 @@
         </article>
         <article class="card event-card">
           <h2>Welkom, <span id="volunteerName">Vrijwilliger</span>!</h2>
-          <p class="small-muted">Vink hieronder de tijdvakken aan of uit en klik op <strong>Beschikbaarheid opslaan</strong>. Je kunt dit later altijd wijzigen.</p>
+          <p class="small-muted">Hieronder vind je jouw persoonlijke indeling voor de verkeersplanning en kun je je beschikbaarheid en certificaat beheren.</p>
         </article>
       </div>
+
+      <!-- Persoonlijke Verkeersplanning (mobile-first) -->
+      <article class="card" id="mijnIndelingCard" style="margin-bottom: 1.5rem; border-left: 4px solid #2563eb;">
+        <div class="section-heading" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h2>Mijn Verkeersplanning</h2>
+            <p class="small-muted">Overzicht van jouw ingedeelde routeposten en tijdvakken per evenementdag.</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="mijn-planning.html" class="btn btn-primary" style="padding: 0.45rem 0.85rem; font-size: 0.9rem; text-decoration: none;">
+              Volledige planning bekijken →
+            </a>
+            <button type="button" class="btn btn-secondary" id="refreshPlanningBtn" style="padding: 0.45rem 0.85rem; font-size: 0.9rem;">
+              ↻ Ververs planning
+            </button>
+          </div>
+        </div>
+
+        <p id="planningLoading" class="small-muted" style="margin-top: 0.75rem;">Planning ophalen...</p>
+
+        <div id="geenIndelingMelding" hidden style="margin-top: 1rem; padding: 1rem; border-radius: 8px; background: #f8fafc; border: 1px solid #cbd5e1;">
+          <p style="margin: 0; font-weight: 600; color: #334155;">Je bent nog niet ingedeeld voor een routepost.</p>
+          <p class="small-muted" style="margin: 0.35rem 0 0 0;">
+            Zodra de coördinator de verkeersplanning heeft gemaakt, verschijnen hier automatisch je evenementdagen, tijdvakken en routeposten.
+          </p>
+        </div>
+
+        <div id="planningContainer" style="display: grid; gap: 1rem; margin-top: 1rem;"></div>
+      </article>
 
       <!-- Beschikbaarheid per datum en tijdvak -->
       <article class="card transactions-card">
@@ -140,8 +171,6 @@
   </main>
 
   <script>
-    // Mobiel menu staat in mobile-nav.js
-
     const authSection = document.getElementById("authSection");
     const portalSection = document.getElementById("portalSection");
     const slotsBody = document.getElementById("slotsBody");
@@ -159,6 +188,7 @@
           authSection.hidden = true;
           portalSection.hidden = false;
           document.getElementById("volunteerName").textContent = user.naam;
+          laadMijnIndeling();
           laadTijdvakken();
           laadCertificaatStatus();
         }
@@ -367,8 +397,87 @@
         uploadBtn.textContent = "↑ Certificaat uploaden";
       }
     });
+
+    // 6. Persoonlijke verkeersplanning ophalen (mobile-first weergave)
+    async function laadMijnIndeling() {
+      const loadingEl = document.getElementById("planningLoading");
+      const geenIndelingEl = document.getElementById("geenIndelingMelding");
+      const containerEl = document.getElementById("planningContainer");
+
+      loadingEl.hidden = false;
+      geenIndelingEl.hidden = true;
+      containerEl.innerHTML = "";
+
+      try {
+        const res = await fetch("/api/vrijwilliger/mijn-indeling", {
+          cache: "no-store"
+        });
+
+        loadingEl.hidden = true;
+
+        if (!res.ok) {
+          geenIndelingEl.hidden = false;
+          return;
+        }
+
+        const data = await res.json();
+
+        if (!data.heeftIndeling || !data.dagen || data.dagen.length === 0) {
+          geenIndelingEl.hidden = false;
+          return;
+        }
+
+        containerEl.innerHTML = data.dagen.map(dag => `
+          <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; background: #ffffff;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.5rem; margin-bottom: 0.75rem;">
+              <h3 style="margin: 0; font-size: 1.1rem; color: #0f172a;">${escapeHtml(dag.dagNaam)}</h3>
+              <span class="small-muted" style="font-weight: 600;">${escapeHtml(dag.datumWeergave)}</span>
+            </div>
+
+            <div style="display: grid; gap: 0.75rem;">
+              ${dag.diensten.map(dienst => `
+                <div style="background: #f8fafc; border-radius: 8px; padding: 0.75rem; border-left: 3px solid ${dienst.isGevaarlijkKruispunt ? '#dc2626' : '#16a34a'};">
+                  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;">
+                    <span style="font-weight: 700; color: #1e293b; font-size: 0.95rem;">
+                      🕒 ${escapeHtml(dienst.tijdvak)}
+                    </span>
+                    ${dienst.isGevaarlijkKruispunt
+                      ? '<span style="font-size: 0.75rem; font-weight: 600; background: #fee2e2; color: #991b1b; padding: 0.15rem 0.5rem; border-radius: 999px;">Let op: druk kruispunt</span>'
+                      : ''}
+                  </div>
+                  <p style="margin: 0.4rem 0 0.2rem 0; font-weight: 600; color: #0f172a;">
+                    📍 Post: ${escapeHtml(dienst.routepost)}
+                  </p>
+                  <p class="small-muted" style="margin: 0; line-height: 1.4;">
+                    ${escapeHtml(dienst.omschrijving || "Geen aanvullende omschrijving opgegeven.")}
+                  </p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+        console.error("Fout bij ophalen verkeersplanning:", err);
+        loadingEl.hidden = true;
+        geenIndelingEl.hidden = false;
+      }
+    }
+
+    function escapeHtml(tekst) {
+      if (!tekst) return "";
+      return String(tekst)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    document.getElementById("refreshPlanningBtn")?.addEventListener("click", () => {
+      laadMijnIndeling();
+    });
   </script>
 
   <script src="/js/sessie.js"></script>
 </body>
-</html>
+</html>
