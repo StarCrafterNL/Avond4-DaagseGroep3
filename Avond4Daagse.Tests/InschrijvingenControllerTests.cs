@@ -8,27 +8,33 @@ namespace Avond4Daagse.Tests
     public class InschrijvingenControllerTests
     {
         [Fact]
-        public async Task Inschrijven_SlaatDeelnemerEnInschrijvingOp_BijGeldigeGegevens() // test voor de situatie dat een deelnemer zich inschrijft voor een evenement met geldige gegevens, en dat de inschrijving correct wordt opgeslagen in de database
+        public async Task Inschrijven_SlaatDeelnemerEnInschrijvingOp_BijGeldigeGegevens()
         {
             using var db = TestHelpers.MaakInMemoryDb();
-            db.Evenementen.Add(new Evenement
+            var evenement = new Evenement
             {
                 Id = 1,
                 Naam = "Avond4Daagse 2026",
+                Organisatie = "Stichting Avond4Daagse",
                 Locatie = "Den Haag",
-                StartDatum = DateTime.Today.AddDays(10),
-                EindDatum = DateTime.Today.AddDays(13),
-                InschrijvingOpen = DateTime.Now.AddDays(-1),
-                InschrijvingSluit = DateTime.Now.AddDays(5)
-            });
-            db.EvenementAfstanden.Add(new EvenementAfstand
+                StartDatum = DateTime.UtcNow.AddDays(10),
+                EindDatum = DateTime.UtcNow.AddDays(13),
+                InschrijvingOpen = DateTime.UtcNow.AddDays(-5),
+                InschrijvingSluit = DateTime.UtcNow.AddDays(5),
+                IsGepubliceerd = true
+            };
+            var afstand = new EvenementAfstand
             {
                 Id = 1,
                 EvenementId = 1,
+                Evenement = evenement,
                 AfstandKm = 5,
                 Prijs = 7.50m,
                 Starttijd = new TimeSpan(18, 0, 0)
-            });
+            };
+
+            db.Evenementen.Add(evenement);
+            db.EvenementAfstanden.Add(afstand);
             await db.SaveChangesAsync();
 
             var controller = new InschrijvingenController(db);
@@ -38,7 +44,8 @@ namespace Avond4Daagse.Tests
                 EvenementId = 1,
                 EvenementAfstandId = 1,
                 Naam = "Jan Jansen",
-                Email = "jan@voorbeeld.nl"
+                Email = "jan@voorbeeld.nl",
+                AantalKeerMeegelopen = 1
             });
 
             Assert.IsType<OkObjectResult>(result);
@@ -46,11 +53,33 @@ namespace Avond4Daagse.Tests
         }
 
         [Fact]
-        public async Task Inschrijven_BlokkeertDubbeleInschrijvingVoorZelfdeEvenement() // test voor de situatie dat een deelnemer probeert zich twee keer in te schrijven voor hetzelfde evenement
+        public async Task Inschrijven_BlokkeertDubbeleInschrijvingVoorZelfdeEvenement()
         {
             using var db = TestHelpers.MaakInMemoryDb();
-            db.Evenementen.Add(new Evenement { Id = 1, Naam = "Avond4Daagse 2026", Locatie = "Den Haag" });
-            db.EvenementAfstanden.Add(new EvenementAfstand { Id = 1, EvenementId = 1, AfstandKm = 5, Prijs = 7.50m });
+            var evenement = new Evenement
+            {
+                Id = 1,
+                Naam = "Avond4Daagse 2026",
+                Organisatie = "Stichting Avond4Daagse",
+                Locatie = "Den Haag",
+                StartDatum = DateTime.UtcNow.AddDays(10),
+                EindDatum = DateTime.UtcNow.AddDays(13),
+                InschrijvingOpen = DateTime.UtcNow.AddDays(-5),
+                InschrijvingSluit = DateTime.UtcNow.AddDays(5),
+                IsGepubliceerd = true
+            };
+            var afstand = new EvenementAfstand
+            {
+                Id = 1,
+                EvenementId = 1,
+                Evenement = evenement,
+                AfstandKm = 5,
+                Prijs = 7.50m,
+                Starttijd = new TimeSpan(18, 0, 0)
+            };
+
+            db.Evenementen.Add(evenement);
+            db.EvenementAfstanden.Add(afstand);
             await db.SaveChangesAsync();
 
             var controller = new InschrijvingenController(db);
@@ -59,12 +88,14 @@ namespace Avond4Daagse.Tests
                 EvenementId = 1,
                 EvenementAfstandId = 1,
                 Naam = "Jan Jansen",
-                Email = "jan@voorbeeld.nl"
+                Email = "jan@voorbeeld.nl",
+                AantalKeerMeegelopen = 1
             };
 
-            await controller.Inschrijven(invoer);
-            var tweedeResult = await controller.Inschrijven(invoer);
+            var eersteResult = await controller.Inschrijven(invoer);
+            Assert.IsType<OkObjectResult>(eersteResult);
 
+            var tweedeResult = await controller.Inschrijven(invoer);
             Assert.IsType<BadRequestObjectResult>(tweedeResult);
         }
     }
