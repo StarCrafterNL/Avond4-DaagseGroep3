@@ -118,19 +118,22 @@ namespace Avond4Daagse.Controllers
             return Ok(data);
         }
 
-        // Publieke/Deelnemers API: filtert ongekoppelde routes weg (Acceptatiecriterium 4)
+        // Publieke/Deelnemers API: filtert ongekoppelde en gearchiveerde routes weg (Acceptatiecriterium 4)
         [HttpGet("/api/routes/deelnemer")]
         [AllowAnonymous]
         public async Task<IActionResult> GetDeelnemerRoutesApi()
         {
             var zichtbareRoutes = await _context.Routes
-                .Where(r => r.EvenementDagen.Any())
+                .Where(r => r.EvenementDagen.Any() && r.GearchiveerdOp == null)
+                .OrderBy(r => r.StartTijd).ThenBy(r => r.AfstandKm)
                 .Select(r => new
                 {
                     r.Id,
                     r.Titel,
                     r.AfstandKm,
+                    StartTijd = r.StartTijd.ToString("HH:mm"),
                     r.StartLocatie,
+                    r.Beschrijving,
                     r.RouteBestandPad,
                     EvenementId = r.EvenementDagen.Select(d => d.EvenementId).FirstOrDefault(),
                     Evenement = r.EvenementDagen.Select(d => d.Evenement!.Naam).FirstOrDefault(),
@@ -200,4 +203,4 @@ namespace Avond4Daagse.Controllers
             return RedirectToAction(nameof(Scholen));
         }
     }
-}
+}

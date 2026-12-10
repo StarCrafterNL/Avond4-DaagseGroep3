@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Routebeheer | Avond4daagse</title>
   <link rel="stylesheet" href="../../../css/info-pages.css">
+  <link rel="stylesheet" href="../../../css/routebeheer.css">
   <link rel="stylesheet" href="../../../css/site-nav.css">
   <script src="mobile-nav.js" defer></script>
+  <script src="routebeheerder.js" defer></script>
 </head>
 <body class="info-page finance-page">
 
@@ -35,56 +37,51 @@
         <p class="subheading">Beheer wandelroutes, rustlocaties, veiligheidsaanwijzingen en de inzet van gecertificeerde verkeersregelaars.</p>
       </div>
       <div class="heading-actions">
-        <button type="button" class="btn btn-primary" id="addRouteBtn">+ Nieuwe route</button>
+        <button type="button" class="btn btn-primary" id="route-toevoegen">+ Route toevoegen</button>
         <button type="button" class="btn btn-secondary" id="addSafetyBtn">+ Rustpost / Veiligheid</button>
       </div>
     </div>
 
-    <!-- Overzichtskaarten -->
-    <section class="overview-grid" aria-label="Route-overzicht">
-      <article class="card balance-card">
-        <h2>Gepubliceerde routes</h2>
-        <p class="balance-amount" id="publishedCount">3</p>
-        <p class="small-muted">Zichtbaar op de publieke routepagina</p>
-      </article>
-      <article class="card event-card">
-        <div class="event-title-row">
-          <h2>Filter op afstand</h2>
-        </div>
-        <div class="select-wrap">
-          <select id="distanceFilter" aria-label="Filter op afstand">
-            <option value="all">Alle afstanden (5, 10 &amp; 15 km)</option>
-            <option value="5 km">5 km (Gezinsroute)</option>
-            <option value="10 km">10 km (Standaardroute)</option>
-            <option value="15 km">15 km (Lange route)</option>
-          </select>
-        </div>
-        <p class="small-muted">Alleen routebeheer — geen toegang tot persoons- of betaalgegevens.</p>
-      </article>
-    </section>
+    <p class="routebeheer__melding" id="route-melding" role="status"></p>
 
-    <!-- Routes tabel -->
-    <section class="card transactions-card">
+    <!-- Routes (US 5.x): opgeslagen in de database via /api/routes (zie routebeheerder.js) -->
+    <section class="card transactions-card" aria-labelledby="overzicht-titel">
       <div class="section-heading">
         <div>
-          <h2>Wandelroutes per avond</h2>
-          <p>Upload GPX-bestanden, bewerk routebeschrijvingen of zet routes op Gepubliceerd.</p>
+          <h2 id="overzicht-titel">Routeoverzicht</h2>
+          <p>Routes die aan een evenementdag gekoppeld zijn, staan op de publieke routepagina.</p>
         </div>
       </div>
 
-      <div class="table-scroll">
-        <table>
+      <div class="routebeheer__filter">
+        <label for="routes-filter">Toon</label>
+        <!-- de evenementdagen worden door routebeheerder.js toegevoegd -->
+        <select id="routes-filter">
+          <option value="alle">Alle dagen</option>
+          <option value="geen">Niet gekoppeld</option>
+          <option value="archief">Archief</option>
+        </select>
+        <p class="routebeheer__aantal" id="routes-aantal" aria-live="polite"></p>
+      </div>
+
+      <p class="routebeheer__leeg" id="routes-leeg" hidden></p>
+      <!-- op een smal scherm (tablet) kan de brede tabel horizontaal scrollen -->
+      <div class="routebeheer__tabel-wrap">
+        <table class="routebeheer__tabel" id="routes-tabel">
           <thead>
             <tr>
-              <th scope="col">Avond</th>
+              <th scope="col">Naam</th>
+              <th scope="col">Evenement</th>
               <th scope="col">Afstand</th>
-              <th scope="col">Routenaam &amp; Start/Finish</th>
-              <th scope="col">GPX / Kaart</th>
-              <th scope="col">Status</th>
+              <th scope="col">Starttijd</th>
+              <th scope="col">Dagen</th>
+              <th scope="col">Routebeschrijving</th>
+              <th scope="col">PDF</th>
+              <th scope="col">Laatst gewijzigd</th>
               <th scope="col">Acties</th>
             </tr>
           </thead>
-          <tbody id="routesBody"></tbody>
+          <tbody id="routes-lijst"></tbody>
         </table>
       </div>
     </section>
@@ -144,7 +141,7 @@
       <div class="section-heading">
         <div>
           <h2>Verkeersregelaars Inplannen op Routeposten</h2>
-          <p>Alleen vrijwilligers met een <strong>goedgekeurd</strong> certificaat zijn selecteerbaar. Dubbele inplanning op hetzelfde tijdvak wordt geblokkeerd.</p>
+          <p>Alleen vrijwilligers met een <strong>goedgekeurd</strong> certificaat en opgegeven beschikbaarheid zijn selecteerbaar. Dubbele inplanning op hetzelfde tijdvak wordt geblokkeerd.</p>
         </div>
       </div>
 
@@ -155,9 +152,9 @@
           </select>
         </label>
 
-        <label class="field">Tijdvak (Datum &amp; Tijd)
+        <label class="field">Beschikbaar tijdvak (Datum &amp; Tijd)
           <select id="selectTijdvak" required>
-            <option value="">-- Kies tijdvak --</option>
+            <option value="">-- Kies eerst een verkeersregelaar --</option>
           </select>
         </label>
 
@@ -189,46 +186,85 @@
     </section>
   </main>
 
-  <!-- Dialog: Route toevoegen / bewerken -->
-  <dialog id="routeDialog" class="transaction-dialog" aria-labelledby="routeDialogTitle">
-    <form id="routeForm" class="dialog-form">
-      <div class="dialog-heading">
-        <h2 id="routeDialogTitle">Route toevoegen</h2>
-        <button type="button" class="close-btn" id="closeRouteDialog" aria-label="Sluiten">×</button>
+  <!-- Dialog: Route toevoegen / bewerken (routebeheerder.js) -->
+  <dialog class="routebeheer__dialog" id="route-dialog" aria-labelledby="route-dialog-titel">
+    <!-- novalidate: de server controleert de invoer en geeft de foutmeldingen terug -->
+    <form id="route-form" novalidate>
+      <h2 id="route-dialog-titel">Route toevoegen</h2>
+      <p class="routebeheer__fout" id="route-fout" role="alert"></p>
+
+      <div class="veld">
+        <label for="route-naam">Naam <span aria-hidden="true">*</span></label>
+        <input type="text" id="route-naam" name="Naam" maxlength="100" required aria-describedby="fout-Naam">
+        <p class="veld__fout" id="fout-Naam"></p>
       </div>
-      <input type="hidden" id="routeId">
-      <div class="form-grid">
-        <label class="field">Avond
-          <select id="routeNight" required>
-            <option value="Avond 1 (Dinsdag)">Avond 1 (Dinsdag)</option>
-            <option value="Avond 2 (Woensdag)">Avond 2 (Woensdag)</option>
-            <option value="Avond 3 (Donderdag)">Avond 3 (Donderdag)</option>
-            <option value="Avond 4 (Vrijdag - Intocht)">Avond 4 (Vrijdag - Intocht)</option>
-          </select>
-        </label>
-        <label class="field">Afstand
-          <select id="routeDistance" required>
-            <option value="5 km">5 km</option>
-            <option value="10 km">10 km</option>
-            <option value="15 km">15 km</option>
-          </select>
-        </label>
-        <label class="field full">Routenaam &amp; Omschrijving
-          <input type="text" id="routeName" placeholder="Bijv. Bos- en Parkroute (Start: Sportpark)" required>
-        </label>
-        <label class="field">GPX-bestandsnaam
-          <input type="text" id="routeGpx" placeholder="Bijv. avond1_5km.gpx" required>
-        </label>
-        <label class="field">Publicatiestatus
-          <select id="routeStatus" required>
-            <option value="Gepubliceerd">Gepubliceerd (zichtbaar)</option>
-            <option value="Concept">Concept (verborgen)</option>
-          </select>
-        </label>
+
+      <div class="veld-rij">
+        <div class="veld">
+          <label for="route-afstand">Afstand (km) <span aria-hidden="true">*</span></label>
+          <input type="number" id="route-afstand" name="AfstandKm" min="0.1" max="100" step="0.1" inputmode="decimal" required aria-describedby="fout-AfstandKm">
+          <p class="veld__fout" id="fout-AfstandKm"></p>
+        </div>
+
+        <div class="veld">
+          <label for="route-starttijd">Starttijd <span aria-hidden="true">*</span></label>
+          <!-- tekstveld i.p.v. type="time": dat toont AM/PM als de browser in het Engels staat -->
+          <input type="text" id="route-starttijd" name="StartTijd" placeholder="uu:mm" maxlength="5" inputmode="numeric" autocomplete="off" required aria-describedby="starttijd-hint fout-StartTijd">
+          <p class="veld__hint" id="starttijd-hint">24-uursnotatie, bijv. 1830 wordt 18:30</p>
+          <p class="veld__fout" id="fout-StartTijd"></p>
+        </div>
       </div>
-      <div class="dialog-actions">
-        <button type="button" class="btn btn-secondary" id="cancelRouteBtn">Annuleren</button>
-        <button type="submit" class="btn btn-primary">Route opslaan</button>
+
+      <div class="veld">
+        <label for="route-evenement">Evenement <span aria-hidden="true">*</span></label>
+        <select id="route-evenement" name="EvenementId" required aria-describedby="fout-EvenementId"></select>
+        <p class="veld__fout" id="fout-EvenementId"></p>
+      </div>
+
+      <!-- de vakjes worden door routebeheerder.js gevuld met de dagen van het gekozen evenement -->
+      <fieldset class="veld veld--groep" aria-describedby="fout-DagIds">
+        <legend>Evenementdagen <span aria-hidden="true">*</span></legend>
+        <div class="veld__vakjes" id="route-dagen"></div>
+        <p class="veld__fout" id="fout-DagIds"></p>
+      </fieldset>
+
+      <div class="veld">
+        <label for="route-beschrijving">Routebeschrijving / routepunten</label>
+        <textarea id="route-beschrijving" name="Beschrijving" rows="4" maxlength="2000" aria-describedby="fout-Beschrijving"></textarea>
+        <p class="veld__fout" id="fout-Beschrijving"></p>
+      </div>
+
+      <div class="veld">
+        <label for="route-pdf">Route-PDF</label>
+        <!-- eigen bestandskiezer: het echte bestandsveld ligt onzichtbaar over de knop en de naam heen
+             (dus klikken en het toetsenbord werken gewoon), zodat we zelf de naam van de huidige PDF kunnen tonen -->
+        <div class="bestandkiezer">
+          <input type="file" id="route-pdf" name="Pdf" accept=".pdf,application/pdf" class="bestandkiezer__input" aria-describedby="pdf-naam pdf-hint fout-Pdf">
+          <span class="bestandkiezer__knop" aria-hidden="true">Kies bestand</span>
+          <span class="bestandkiezer__naam" id="pdf-naam">Geen bestand gekozen</span>
+          <button type="button" class="bestandkiezer__verwijder" id="pdf-verwijder" aria-label="PDF verwijderen" hidden>×</button>
+        </div>
+        <!-- wordt "true" als bij bewerken de huidige PDF met het kruisje is weggehaald -->
+        <input type="hidden" id="pdf-verwijderen" name="PdfVerwijderen" value="false">
+        <p class="veld__hint" id="pdf-hint">Alleen PDF, maximaal 10 MB.</p>
+        <p class="veld__fout" id="fout-Pdf"></p>
+      </div>
+
+      <div class="routebeheer__acties">
+        <button type="button" class="routebeheer__knop routebeheer__knop--licht" id="route-annuleer">Annuleren</button>
+        <button type="submit" class="routebeheer__knop" id="route-opslaan">Opslaan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Dialog: bevestiging voor archiveren en verwijderen (routebeheerder.js).
+       method="dialog": de knop die sluit zet zijn value in dialog.returnValue -->
+  <dialog class="routebeheer__dialog" id="bevestig-dialog" aria-labelledby="bevestig-tekst">
+    <form method="dialog">
+      <p class="routebeheer__bevestig-tekst" id="bevestig-tekst"></p>
+      <div class="routebeheer__acties">
+        <button type="submit" value="nee" class="routebeheer__knop routebeheer__knop--licht">Annuleren</button>
+        <button type="submit" value="ja" class="routebeheer__knop" id="bevestig-ja">Ja</button>
       </div>
     </form>
   </dialog>
@@ -266,17 +302,48 @@
   </dialog>
 
   <script>
-    // Mobiel menu staat in mobile-nav.js
+    // Mobiel menu staat in mobile-nav.js; de routes (toevoegen, bewerken, overzicht) in routebeheerder.js
 
-    // Standaard voorbeelddata (localStorage) voor routes & veiligheid
-    const ROUTE_KEY = "a4d_routes_data";
+    // Hulpfuncties: tekst van gebruikers altijd via textContent, nooit als HTML,
+    // zodat een naam als "<img onerror=...>" niet wordt uitgevoerd (XSS).
+    function maakEl(tag, tekst, className) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (tekst !== undefined) el.textContent = tekst;
+      return el;
+    }
+
+    function maakCel(...inhoud) {
+      const cel = document.createElement("td");
+      cel.append(...inhoud);
+      return cel;
+    }
+
+    function maakKnop(tekst, className, stijl, bijKlik) {
+      const knop = maakEl("button", tekst, className);
+      knop.type = "button";
+      knop.style.cssText = stijl;
+      knop.addEventListener("click", bijKlik);
+      return knop;
+    }
+
+    // één rij over de hele breedte, bijv. "Nog geen certificaten ingediend."
+    function legeRij(tekst, kolommen) {
+      const cel = maakCel(tekst);
+      cel.colSpan = kolommen;
+      cel.className = "small-muted";
+      const rij = document.createElement("tr");
+      rij.append(cel);
+      return rij;
+    }
+
+    // new Option() zet de tekst ook als gewone tekst neer
+    function vulKeuzelijst(select, eersteOptie, items, waarde, tekst) {
+      select.replaceChildren(new Option(eersteOptie, ""), ...items.map(item => new Option(tekst(item), waarde(item))));
+    }
+
+    // Rustlocaties & veiligheid: voorbeelddata in localStorage
     const SAFETY_KEY = "a4d_safety_data";
-
-    let routes = JSON.parse(localStorage.getItem(ROUTE_KEY)) || [
-      { id: 1, night: "Avond 1 (Dinsdag)", distance: "5 km", name: "Parkroute Noord (Start & Finish: Sportpark)", gpx: "avond1_5km.gpx", status: "Gepubliceerd" },
-      { id: 2, night: "Avond 1 (Dinsdag)", distance: "10 km", name: "Duin- en Bosroute (Start & Finish: Sportpark)", gpx: "avond1_10km.gpx", status: "Gepubliceerd" },
-      { id: 3, night: "Avond 4 (Vrijdag - Intocht)", distance: "5 km", name: "Feestelijke Intocht Centrum (Finish: Marktplein)", gpx: "avond4_intocht.gpx", status: "Concept" }
-    ];
 
     let safetyItems = JSON.parse(localStorage.getItem(SAFETY_KEY)) || [
       { id: 1, type: "Rustlocatie", location: "Speeltuin De Eekhoorn (na 2,8 km)", distance: "5 km & 10 km", note: "Waterpunt en appelpartjes voor deelnemers." },
@@ -284,122 +351,31 @@
       { id: 3, type: "EHBO-post", location: "Clubhuis Sportpark (Start/Finish)", distance: "Alle afstanden", note: "Mobiel EHBO-team paraat vanaf 17:30 uur." }
     ];
 
-    const routesBody = document.getElementById("routesBody");
     const safetyBody = document.getElementById("safetyBody");
-    const distanceFilter = document.getElementById("distanceFilter");
-    const publishedCount = document.getElementById("publishedCount");
 
     function saveAndRender() {
-      localStorage.setItem(ROUTE_KEY, JSON.stringify(routes));
       localStorage.setItem(SAFETY_KEY, JSON.stringify(safetyItems));
-      renderRoutes();
       renderSafety();
     }
 
-    function renderRoutes() {
-      const filter = distanceFilter.value;
-      const filtered = filter === "all" ? routes : routes.filter(r => r.distance === filter);
-      publishedCount.textContent = routes.filter(r => r.status === "Gepubliceerd").length;
-
-      routesBody.innerHTML = filtered.map(r => `
-        <tr>
-          <td>${r.night}</td>
-          <td><strong>${r.distance}</strong></td>
-          <td>${r.name}</td>
-          <td><code>${r.gpx}</code></td>
-          <td>
-            <span style="padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; background: ${r.status === 'Gepubliceerd' ? '#dcfce7' : '#fef3c7'}; color: ${r.status === 'Gepubliceerd' ? '#166534' : '#92400e'};">
-              ${r.status}
-            </span>
-          </td>
-          <td>
-            <button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.85rem;" onclick="togglePublish(${r.id})">
-              ${r.status === 'Gepubliceerd' ? 'Verbergen' : 'Publiceren'}
-            </button>
-            <button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.85rem;" onclick="editRoute(${r.id})">Bewerken</button>
-            <button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.85rem; color: #b91c1c;" onclick="deleteRoute(${r.id})">✕</button>
-          </td>
-        </tr>
-      `).join("");
-    }
-
     function renderSafety() {
-      safetyBody.innerHTML = safetyItems.map(s => `
-        <tr>
-          <td><strong>${s.type}</strong></td>
-          <td>${s.location}</td>
-          <td>${s.distance}</td>
-          <td>${s.note}</td>
-          <td>
-            <button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.85rem; color: #b91c1c;" onclick="deleteSafety(${s.id})">Verwijderen</button>
-          </td>
-        </tr>
-      `).join("");
+      safetyBody.replaceChildren(...safetyItems.map(s => {
+        const rij = document.createElement("tr");
+        rij.append(
+          maakCel(maakEl("strong", s.type)),
+          maakCel(s.location),
+          maakCel(s.distance),
+          maakCel(s.note),
+          maakCel(maakKnop("Verwijderen", "btn btn-secondary", "padding: 4px 8px; font-size: 0.85rem; color: #b91c1c;", () => deleteSafety(s.id)))
+        );
+        return rij;
+      }));
     }
 
-    window.togglePublish = function(id) {
-      const route = routes.find(r => r.id === id);
-      if (route) {
-        route.status = route.status === "Gepubliceerd" ? "Concept" : "Gepubliceerd";
-        saveAndRender();
-      }
-    };
-
-    window.editRoute = function(id) {
-      const route = routes.find(r => r.id === id);
-      if (!route) return;
-      document.getElementById("routeDialogTitle").textContent = "Route bewerken";
-      document.getElementById("routeId").value = route.id;
-      document.getElementById("routeNight").value = route.night;
-      document.getElementById("routeDistance").value = route.distance;
-      document.getElementById("routeName").value = route.name;
-      document.getElementById("routeGpx").value = route.gpx;
-      document.getElementById("routeStatus").value = route.status;
-      document.getElementById("routeDialog").showModal();
-    };
-
-    window.deleteRoute = function(id) {
-      routes = routes.filter(r => r.id !== id);
-      saveAndRender();
-    };
-
-    window.deleteSafety = function(id) {
+    function deleteSafety(id) {
       safetyItems = safetyItems.filter(s => s.id !== id);
       saveAndRender();
-    };
-
-    // Route dialog events
-    const routeDialog = document.getElementById("routeDialog");
-    document.getElementById("addRouteBtn").addEventListener("click", () => {
-      document.getElementById("routeDialogTitle").textContent = "Nieuwe route toevoegen";
-      document.getElementById("routeId").value = "";
-      document.getElementById("routeForm").reset();
-      routeDialog.showModal();
-    });
-    document.getElementById("closeRouteDialog").addEventListener("click", () => routeDialog.close());
-    document.getElementById("cancelRouteBtn").addEventListener("click", () => routeDialog.close());
-
-    document.getElementById("routeForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const idVal = document.getElementById("routeId").value;
-      const item = {
-        id: idVal ? Number(idVal) : Date.now(),
-        night: document.getElementById("routeNight").value,
-        distance: document.getElementById("routeDistance").value,
-        name: document.getElementById("routeName").value.trim(),
-        gpx: document.getElementById("routeGpx").value.trim(),
-        status: document.getElementById("routeStatus").value
-      };
-
-      if (idVal) {
-        const idx = routes.findIndex(r => r.id === Number(idVal));
-        if (idx !== -1) routes[idx] = item;
-      } else {
-        routes.push(item);
-      }
-      routeDialog.close();
-      saveAndRender();
-    });
+    }
 
     // Safety dialog events
     const safetyDialog = document.getElementById("safetyDialog");
@@ -423,7 +399,6 @@
       saveAndRender();
     });
 
-    distanceFilter.addEventListener("change", renderRoutes);
     saveAndRender();
 
     // ============================================================
@@ -431,70 +406,114 @@
     // ============================================================
     let planningData = { certificaten: [], goedgekeurdeRegelaars: [], tijdvakken: [], routeposten: [], planning: [] };
 
+    function maakCertificaatRij(c) {
+      const badgeBg = c.status === "Goedgekeurd" ? "#dcfce7" : (c.status === "Afgekeurd" ? "#fee2e2" : "#fef9c3");
+      const badgeColor = c.status === "Goedgekeurd" ? "#166534" : (c.status === "Afgekeurd" ? "#991b1b" : "#854d0e");
+
+      const bestand = maakEl("a", "📄 " + c.origineleBestandsnaam);
+      bestand.href = c.downloadUrl;
+      bestand.target = "_blank";
+      bestand.rel = "noopener";
+
+      const badge = maakEl("span", c.status);
+      badge.style.cssText = `padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; background: ${badgeBg}; color: ${badgeColor};`;
+      const statusCel = maakCel(badge);
+      if (c.afkeurReden) {
+        const reden = maakEl("div", "Reden: " + c.afkeurReden, "small-muted");
+        reden.style.cssText = "color: #b91c1c; margin-top: 0.3rem;";
+        statusCel.append(reden);
+      }
+
+      const beoordeling = maakCel(
+        maakKnop("✓ Goedkeuren", "btn btn-primary", "padding: 4px 10px; font-size: 0.85rem;", () => beoordeelCertificaat(c.id, "Goedgekeurd")),
+        maakKnop("✕ Afkeuren", "btn btn-secondary", "padding: 4px 10px; font-size: 0.85rem;", () => beoordeelCertificaat(c.id, "Afgekeurd"))
+      );
+      beoordeling.style.cssText = "display: flex; gap: 0.5rem; flex-wrap: wrap;";
+
+      const rij = document.createElement("tr");
+      rij.append(
+        maakCel(maakEl("strong", c.vrijwilligerNaam), document.createElement("br"), maakEl("span", c.vrijwilligerEmail, "small-muted")),
+        maakCel(bestand),
+        maakCel(c.geuploadOp),
+        statusCel,
+        beoordeling
+      );
+      return rij;
+    }
+
+    function maakPlanningRij(p) {
+      const rij = document.createElement("tr");
+      rij.append(
+        maakCel(maakEl("strong", p.dagNaam)),
+        maakCel(p.tijdslot),
+        maakCel(p.routepostNaam),
+        maakCel(maakEl("strong", p.regelaarNaam)),
+        maakCel(maakKnop("Verwijderen", "btn btn-secondary", "padding: 4px 8px; font-size: 0.85rem; color: #b91c1c;", () => verwijderPlanning(p.id)))
+      );
+      return rij;
+    }
+
+    // alleen de tijdvakken waarin de gekozen verkeersregelaar beschikbaar is (zonder keuze: alle tijdvakken)
+    function updateTijdvakkenVoorRegelaar() {
+      const regId = Number(document.getElementById("selectRegelaar").value);
+      let gefilterdeTijdvakken = planningData.tijdvakken;
+
+      if (regId) {
+        const regelaar = planningData.goedgekeurdeRegelaars.find(r => r.gebruikerId === regId);
+        const ids = regelaar ? regelaar.beschikbareTijdvakIds : [];
+        gefilterdeTijdvakken = planningData.tijdvakken.filter(t => ids.includes(t.id));
+      }
+
+      const eersteOptie = gefilterdeTijdvakken.length === 0
+        ? "-- Geen beschikbare tijdvakken --"
+        : `-- Kies tijdvak (${gefilterdeTijdvakken.length} beschikbaar) --`;
+      vulKeuzelijst(document.getElementById("selectTijdvak"), eersteOptie,
+        gefilterdeTijdvakken, t => t.id, t => `${t.dagNaam} · ${t.tijdslot}`);
+    }
+
     async function laadVerkeersregelaarsPlanning() {
+      const feedback = document.getElementById("planningFeedback");
       const res = await fetch("/api/planning/overzicht");
-      if (!res.ok) return;
+
+      // bijv. geen actief evenement gekozen: melding met een link naar het profiel
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        const profielLink = maakEl("a", "Ga naar Mijn Profiel om een Avond4daagse actief te zetten.");
+        profielLink.href = "profiel.html";
+        profielLink.style.textDecoration = "underline";
+        feedback.style.color = "#b91c1c";
+        feedback.replaceChildren(`✕ ${err.melding || "Geen actief evenement geselecteerd."} `, profielLink);
+        return;
+      }
 
       planningData = await res.json();
 
-      // 1. Vul tabel met ingediende certificaten (beveiligde backend-link + statusbadges + afkeuringsreden)
-      const certBody = document.getElementById("certVerifyBody");
-      certBody.innerHTML = planningData.certificaten.length === 0
-        ? `<tr><td colspan="5" class="small-muted">Nog geen certificaten ingediend.</td></tr>`
-        : planningData.certificaten.map(c => {
-          const badgeBg = c.status === "Goedgekeurd" ? "#dcfce7" : (c.status === "Afgekeurd" ? "#fee2e2" : "#fef9c3");
-          const badgeColor = c.status === "Goedgekeurd" ? "#166534" : (c.status === "Afgekeurd" ? "#991b1b" : "#854d0e");
-          return `
-            <tr>
-              <td><strong>${c.vrijwilligerNaam}</strong><br><span class="small-muted">${c.vrijwilligerEmail}</span></td>
-              <td><a href="${c.downloadUrl}" target="_blank" rel="noopener">📄 ${c.origineleBestandsnaam}</a></td>
-              <td>${c.geuploadOp}</td>
-              <td>
-                <span style="padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; background: ${badgeBg}; color: ${badgeColor};">
-                  ${c.status}
-                </span>
-                ${c.afkeurReden ? `<div class="small-muted" style="color: #b91c1c; margin-top: 0.3rem;">Reden: ${c.afkeurReden}</div>` : ""}
-              </td>
-              <td style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                <button type="button" class="btn btn-primary" style="padding: 4px 10px; font-size: 0.85rem;" onclick="beoordeelCertificaat(${c.id}, 'Goedgekeurd')">✓ Goedkeuren</button>
-                <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.85rem;" onclick="beoordeelCertificaat(${c.id}, 'Afgekeurd')">✕ Afkeuren</button>
-              </td>
-            </tr>
-          `;
-        }).join("");
+      // 1. Tabel met ingediende certificaten (beveiligde backend-link + statusbadges + afkeuringsreden)
+      document.getElementById("certVerifyBody").replaceChildren(...(planningData.certificaten.length === 0
+        ? [legeRij("Nog geen certificaten ingediend voor dit evenement.", 5)]
+        : planningData.certificaten.map(maakCertificaatRij)));
 
-      // 2. Vul dropdown met alleen GOEDGEKEURDE verkeersregelaars
-      const regSelect = document.getElementById("selectRegelaar");
-      regSelect.innerHTML = `<option value="">-- Kies verkeersregelaar (${planningData.goedgekeurdeRegelaars.length} beschikbaar) --</option>` +
-        planningData.goedgekeurdeRegelaars.map(r =>
-          `<option value="${r.gebruikerId}">${r.naam} (${r.beschikbareTijdvakIds.length} tijdvakken beschikbaar)</option>`
-        ).join("");
+      // 2. Dropdown met alleen GOEDGEKEURDE verkeersregelaars
+      vulKeuzelijst(
+        document.getElementById("selectRegelaar"),
+        `-- Kies verkeersregelaar (${planningData.goedgekeurdeRegelaars.length} beschikbaar) --`,
+        planningData.goedgekeurdeRegelaars,
+        r => r.gebruikerId,
+        r => `${r.naam} (${r.beschikbareTijdvakIds.length} tijdvakken beschikbaar)`
+      );
 
-      // 3. Vul tijdvakken en routeposten
-      const tvSelect = document.getElementById("selectTijdvak");
-      tvSelect.innerHTML = `<option value="">-- Kies tijdvak --</option>` +
-        planningData.tijdvakken.map(t => `<option value="${t.id}">${t.dagNaam} · ${t.tijdslot}</option>`).join("");
+      // 3. Tijdvakken (gefilterd op de gekozen verkeersregelaar) en routeposten
+      updateTijdvakkenVoorRegelaar();
+      vulKeuzelijst(document.getElementById("selectRoutepost"), "-- Kies routepost --",
+        planningData.routeposten, p => p.id, p => p.naam);
 
-      const postSelect = document.getElementById("selectRoutepost");
-      postSelect.innerHTML = `<option value="">-- Kies routepost --</option>` +
-        planningData.routeposten.map(p => `<option value="${p.id}">${p.naam}</option>`).join("");
-
-      // 4. Toon gemaakte planning
-      const planBody = document.getElementById("planningTableBody");
-      planBody.innerHTML = planningData.planning.length === 0
-        ? `<tr><td colspan="5" class="small-muted">Nog geen verkeersregelaars ingepland.</td></tr>`
-        : planningData.planning.map(p => `
-          <tr>
-            <td><strong>${p.dagNaam}</strong></td>
-            <td>${p.tijdslot}</td>
-            <td>${p.routepostNaam}</td>
-            <td><strong>${p.regelaarNaam}</strong></td>
-            <td><button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.85rem; color: #b91c1c;" onclick="verwijderPlanning(${p.id})">Verwijderen</button></td>
-          </tr>
-        `).join("");
+      // 4. Gemaakte planning
+      document.getElementById("planningTableBody").replaceChildren(...(planningData.planning.length === 0
+        ? [legeRij("Nog geen verkeersregelaars ingepland.", 5)]
+        : planningData.planning.map(maakPlanningRij)));
     }
 
-    window.beoordeelCertificaat = async function(certificaatId, status) {
+    async function beoordeelCertificaat(certificaatId, status) {
       let afkeurReden = null;
       if (status === "Afgekeurd") {
         afkeurReden = prompt("Geef een korte reden voor afkeuring (bijv. 'Certificaat verlopen' of 'Onleesbaar'):");
@@ -516,7 +535,7 @@
         const err = await res.json();
         alert(err.melding || "Beoordelen mislukt.");
       }
-    };
+    }
 
     document.getElementById("assignRegelaarForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -550,14 +569,15 @@
       }
     });
 
-    window.verwijderPlanning = async function(id) {
+    async function verwijderPlanning(id) {
       const res = await fetch(`/api/planning/inplannen/${id}`, { method: "DELETE" });
       if (res.ok) laadVerkeersregelaarsPlanning();
-    };
+    }
 
+    document.getElementById("selectRegelaar").addEventListener("change", updateTijdvakkenVoorRegelaar);
     document.addEventListener("DOMContentLoaded", laadVerkeersregelaarsPlanning);
   </script>
 
-  <script src="/js/sessie.js?v=2"></script>
+  <script src="/js/sessie.js?v=7"></script>
 </body>
-</html>
+</html>

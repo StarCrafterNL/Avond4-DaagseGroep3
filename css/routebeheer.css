@@ -1,0 +1,397 @@
+/* Routebeheer (routebeheerder.html)
+   Los bestand omdat die pagina style.css gebruikt en niet main.css.
+   _variables.scss importeren we hier niet: die bevat ook een globale html-regel
+   (lettertype, line-height) die de rest van de pagina zou veranderen. */
+.veld input,
+.veld select,
+.veld textarea, .routebeheer__filter select {
+  padding: 9px 10px;
+  background: #fff;
+  border: 1px solid #b9c4b9;
+  border-radius: 7px;
+  font: inherit;
+}
+.veld input:focus-visible,
+.veld select:focus-visible,
+.veld textarea:focus-visible, .routebeheer__filter select:focus-visible {
+  outline: 3px solid #2f6b45;
+  outline-offset: 1px;
+}
+
+.veld__fout, .routebeheer__fout {
+  color: #9b2c2c;
+  font-weight: 600;
+}
+.veld__fout:empty, .routebeheer__fout:empty {
+  display: none;
+}
+
+.routebeheer__melding {
+  min-height: 1.5em;
+  margin: 0 0 12px;
+  color: #2f6b45;
+  font-weight: 600;
+}
+.routebeheer__leeg, .routebeheer__aantal {
+  color: #667069;
+}
+.routebeheer__aantal {
+  margin: 0;
+  font-size: 14px;
+}
+.routebeheer__filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+.routebeheer__filter label {
+  font-weight: 700;
+}
+.routebeheer__filter select {
+  min-width: 240px;
+}
+.routebeheer__knop {
+  padding: 10px 18px;
+  background: #2f6b45;
+  border: 2px solid #2f6b45;
+  border-radius: 8px;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.routebeheer__knop:hover {
+  background: #24563a;
+  border-color: #24563a;
+}
+.routebeheer__knop:focus-visible {
+  outline: 3px solid #f4c95d;
+  outline-offset: 3px;
+}
+.routebeheer__knop:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.routebeheer__knop--klein {
+  padding: 6px 12px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.routebeheer__knop--licht {
+  background: #fff;
+  color: #2f6b45;
+}
+.routebeheer__knop--licht:hover {
+  background: #edf2ec;
+  border-color: #2f6b45;
+}
+.routebeheer__knop--gevaar {
+  background: #9b2c2c;
+  border-color: #9b2c2c;
+}
+.routebeheer__knop--gevaar:hover {
+  background: #7f2222;
+  border-color: #7f2222;
+}
+.routebeheer__knop--licht.routebeheer__knop--gevaar {
+  background: #fff;
+  color: #9b2c2c;
+}
+.routebeheer__knop--licht.routebeheer__knop--gevaar:hover {
+  background: #fdecec;
+  border-color: #9b2c2c;
+}
+.routebeheer__acties-cel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.routebeheer__bevestig-tekst {
+  max-width: 420px;
+  margin: 0 0 16px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.routebeheer__tabel-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.routebeheer__tabel {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+.routebeheer__tabel[hidden] {
+  display: none;
+}
+.routebeheer__tabel th,
+.routebeheer__tabel td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #d3ddd3;
+  text-align: left;
+  vertical-align: top;
+}
+.routebeheer__tabel th {
+  background: #edf2ec;
+  color: #2f6b45;
+  font-size: 14px;
+}
+.routebeheer__tabel tr:last-child td {
+  border-bottom: 0;
+}
+.routebeheer__tabel td[data-label=Routebeschrijving] {
+  max-width: 360px;
+  white-space: pre-line;
+}
+.routebeheer__tabel a {
+  color: #2f6b45;
+  font-weight: 600;
+}
+.routebeheer__acties {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+.routebeheer__fout {
+  margin: 0 0 12px;
+}
+.routebeheer__dialog {
+  width: min(560px, 100% - 32px);
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  color: #26332b;
+}
+.routebeheer__dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.routebeheer__dialog h2 {
+  margin: 0 0 16px;
+  color: #2f6b45;
+}
+
+/* Formulier in de dialoog */
+.veld {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.veld > label,
+.veld > legend {
+  font-size: 14px;
+  font-weight: 700;
+}
+.veld input,
+.veld select,
+.veld textarea {
+  width: 100%;
+}
+.veld input[aria-invalid=true],
+.veld select[aria-invalid=true],
+.veld textarea[aria-invalid=true] {
+  border-color: #9b2c2c;
+}
+.veld textarea {
+  resize: vertical;
+}
+.veld--groep {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.veld--groep legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.veld__vakjes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.veld__vakje {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #d3ddd3;
+  border-radius: 7px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.veld__vakje input {
+  width: auto;
+  margin: 0;
+  accent-color: #2f6b45;
+}
+.veld__vakje:has(input:checked) {
+  background: #edf2ec;
+  border-color: #2f6b45;
+}
+.veld__vakje--vast {
+  opacity: 0.7;
+}
+.veld__vakje--vast,
+.veld__vakje--vast input {
+  cursor: not-allowed;
+}
+.veld__hint, .veld__fout {
+  margin: 0;
+  font-size: 13px;
+}
+.veld__hint {
+  color: #667069;
+}
+.veld-rij {
+  display: flex;
+  gap: 14px;
+}
+
+/* Eigen bestandskiezer voor de route-PDF (zie routebeheerder.html) */
+.bestandkiezer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #b9c4b9;
+  border-radius: 7px;
+}
+.bestandkiezer .bestandkiezer__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.bestandkiezer:has(.bestandkiezer__input:focus-visible) {
+  outline: 3px solid #2f6b45;
+  outline-offset: 1px;
+}
+.bestandkiezer:has(.bestandkiezer__input[aria-invalid=true]) {
+  border-color: #9b2c2c;
+}
+.bestandkiezer:hover .bestandkiezer__knop {
+  background: #d3ddd3;
+}
+.bestandkiezer__knop {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  background: #edf2ec;
+  border: 1px solid #2f6b45;
+  border-radius: 6px;
+  color: #2f6b45;
+  font-size: 14px;
+  font-weight: 700;
+}
+.bestandkiezer__naam {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bestandkiezer__naam--leeg {
+  color: #667069;
+}
+.bestandkiezer__verwijder {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  color: #667069;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.bestandkiezer__verwijder:hover {
+  background: #edf2ec;
+  color: #9b2c2c;
+}
+.bestandkiezer__verwijder:focus-visible {
+  outline: 3px solid #f4c95d;
+  outline-offset: 1px;
+}
+.bestandkiezer__verwijder[hidden] {
+  display: none;
+}
+
+/* Telefoon: tabel wordt een lijst met kaarten */
+@media (max-width: 700px) {
+  .routebeheer__filter select {
+    flex: 1;
+    min-width: 0;
+  }
+  .routebeheer__tabel-wrap {
+    overflow: visible;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .routebeheer__tabel {
+    display: block;
+    background: transparent;
+  }
+  .routebeheer__tabel thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .routebeheer__tabel tbody,
+  .routebeheer__tabel tr {
+    display: block;
+  }
+  .routebeheer__tabel tr {
+    margin-bottom: 12px;
+    padding: 6px 0;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
+  .routebeheer__tabel td {
+    display: grid;
+    grid-template-columns: 9.5em 1fr;
+    gap: 8px;
+    padding: 8px 14px;
+    border-bottom: 0;
+  }
+  .routebeheer__tabel td::before {
+    content: attr(data-label);
+    color: #2f6b45;
+    font-weight: 700;
+  }
+  .routebeheer__tabel td[data-label=Routebeschrijving] {
+    max-width: none;
+  }
+  .routebeheer__acties {
+    flex-direction: column-reverse;
+  }
+  .routebeheer__acties .routebeheer__knop {
+    width: 100%;
+  }
+  .veld-rij {
+    flex-direction: column;
+    gap: 0;
+  }
+}/*# sourceMappingURL=routebeheer.css.map */

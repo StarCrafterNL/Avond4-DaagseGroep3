@@ -41,80 +41,21 @@
       <div class="routes-wrapper">
         <h1>Routes</h1>
         <p class="routes-description">
-          Bekijk de beschikbare routes en download de route-informatie.
+          Kies een dag en bekijk welke routes je die avond kunt lopen.
         </p>
 
-        <section class="routes-grid" aria-label="Beschikbare routes">
-          <article class="route-card">
-            <h2 class="route-card__name">Korte route</h2>
-            <div class="route-card__info">
-              <div>
-                <p class="route-card__distance">2,5 km</p>
-                <p class="route-card__start">Start 17:30</p>
-              </div>
-              <a
-                href="../images/route-2-5km.pdf"
-                class="route-link"
-                download
-                aria-label="Download de korte route (PDF)"
-                >Download</a
-              >
-            </div>
-          </article>
+        <div class="routes-filter">
+          <label for="routes-dag" class="routes-filter__label">Kies een dag</label>
+          <select id="routes-dag" class="routes-filter__select" disabled></select>
+        </div>
 
-          <article class="route-card">
-            <h2 class="route-card__name">Standaardroute</h2>
-            <div class="route-card__info">
-              <div>
-                <p class="route-card__distance">5 km</p>
-                <p class="route-card__start">Start 18:00</p>
-              </div>
-              <a
-                href="../images/route-5km.pdf"
-                class="route-link"
-                download
-                aria-label="Download de standaardroute (PDF)"
-                >Download</a
-              >
-            </div>
-          </article>
+        <p class="routes-status" id="routes-status" role="status">Routes laden...</p>
 
-          <article class="route-card">
-            <h2 class="route-card__name">Lange route</h2>
-            <div class="route-card__info">
-              <div>
-                <p class="route-card__distance">10 km</p>
-                <p class="route-card__start">Start 18:00</p>
-              </div>
-              <a
-                href="../images/route-10km.pdf"
-                class="route-link"
-                download
-                aria-label="Download de lange route (PDF)"
-                >Download</a
-              >
-            </div>
-          </article>
-
-          <article class="route-card">
-            <h2 class="route-card__name">Uitdagende route</h2>
-            <div class="route-card__info">
-              <div>
-                <p class="route-card__distance">15 km</p>
-                <p class="route-card__start">Start 17:30</p>
-              </div>
-              <a
-                href="../images/route-15km.pdf"
-                class="route-link"
-                download
-                aria-label="Download de uitdagende route (PDF)"
-                >Download</a
-              >
-            </div>
-          </article>
-        </section>
+        <!-- wordt gevuld door routes.js met de routes uit /api/routes/deelnemer -->
+        <section class="routes-grid" id="routes-grid" aria-label="Beschikbare routes"></section>
       </div>
     </main>
     <script src="/js/sessie.js"></script>
+    <script src="routes.js"></script>
   </body>
 </html>

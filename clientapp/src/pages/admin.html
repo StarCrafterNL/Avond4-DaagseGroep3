@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Portaal | Avond4daagse</title>
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/site-nav.css">
+</head>
+<body class="info-page finance-page">
+
+  <header class="site-header">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
+      <div class="nav-top">
+        <a href="/index.html" class="logo">Avond4daagse</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="admin-main-menu" aria-label="Menu openen">
+          ☰
+        </button>
+      </div>
+
+      <ul class="nav-links" id="admin-main-menu">
+        <li><a href="/index.html">Home</a></li>
+        <li><a href="/clientapp/src/pages/routes.html">Routes</a></li>
+        <li><a href="/clientapp/src/pages/reglement.html">Reglement</a></li>
+        <li><a href="/clientapp/src/pages/inlogpagina.html">Login</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="finance-container">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Systeembeheer · Admin</p>
+        <h1>Evenementen &amp; Roltoewijzing</h1>
+        <p class="subheading">Maak nieuwe Avond4daagse-edities aan en wijs gebruikers met een specifieke rol toe aan een evenement.</p>
+      </div>
+    </div>
+
+    <p id="adminFeedback" role="alert" style="margin-bottom: 1rem; font-weight: 600;"></p>
+
+    <!-- 1. Nieuw Avond4daagse evenement aanmaken -->
+    <section class="card invoices-card">
+      <div class="section-heading">
+        <div>
+          <h2>Nieuw Avond4daagse Evenement Aanmaken</h2>
+          <p>De einddatum en de 4 wandeldagen (plus standaard tijdvakken en routeposten) worden automatisch aangemaakt vanaf de startdatum.</p>
+        </div>
+      </div>
+
+      <form id="nieuwEvenementForm" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; align-items: end;">
+        <label class="field">Naam evenement
+          <input type="text" id="evNaam" placeholder="Bijv. Avond4daagse Rotterdam 2026" required>
+        </label>
+
+        <label class="field">Organisatie
+          <input type="text" id="evOrganisatie" placeholder="Bijv. Stichting Wandelsport" value="Stichting Avond4Daagse" required>
+        </label>
+
+        <label class="field">Start- &amp; Finishlocatie
+          <input type="text" id="evLocatie" placeholder="Bijv. Kralingse Bos, Rotterdam" required>
+        </label>
+
+        <label class="field">Startdatum (Dag 1)
+          <input type="date" id="evStartDatum" required>
+        </label>
+
+        <button type="submit" class="btn btn-primary">+ Evenement aanmaken</button>
+      </form>
+    </section>
+
+    <!-- 2. Gebruiker met rol koppelen aan evenement -->
+    <section class="card transactions-card" style="margin-top: 1.5rem;">
+      <div class="section-heading">
+        <div>
+          <h2>Gebruiker &amp; Rol Koppelen aan Evenement</h2>
+          <p>Selecteer een Avond4daagse-editie, kies een geregistreerde gebruiker en ken een rol toe voor dat specifieke evenement.</p>
+        </div>
+      </div>
+
+      <form id="koppelGebruikerForm" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; align-items: end; margin-bottom: 1.25rem;">
+        <label class="field">Avond4daagse Evenement
+          <select id="adminSelectEvenement" required>
+            <option value="">-- Evenementen laden... --</option>
+          </select>
+        </label>
+
+        <label class="field">Gebruiker
+          <select id="adminSelectGebruiker" required>
+            <option value="">-- Gebruikers laden... --</option>
+          </select>
+        </label>
+
+        <label class="field">Rol binnen dit evenement
+          <select id="adminSelectRol" required>
+            <option value="Deelnemer">Deelnemer</option>
+            <option value="Vrijwilliger">Vrijwilliger</option>
+            <option value="Routebeheerder">Routebeheerder</option>
+            <option value="Penningmeester">Penningmeester</option>
+            <option value="Voorzitter">Voorzitter</option>
+            <option value="Beheerder">Beheerder</option>
+          </select>
+        </label>
+
+        <button type="submit" class="btn btn-primary">+ Gebruiker toevoegen</button>
+      </form>
+
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <p id="adminKoppelingenTeller" class="small-muted" style="margin: 0; font-weight: 600;"></p>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <label for="adminSorteerOp" class="small-muted" style="margin: 0;">Sorteer op:</label>
+          <select id="adminSorteerOp" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1;">
+            <option value="naam-asc">Naam (A - Z)</option>
+            <option value="naam-desc">Naam (Z - A)</option>
+            <option value="rol-asc">Rol (A - Z)</option>
+            <option value="nieuwste">Laatst toegevoegd</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Evenement</th>
+              <th scope="col">Gebruiker</th>
+              <th scope="col">E-mailadres</th>
+              <th scope="col">Toegekende Rol</th>
+              <th scope="col">Actie</th>
+            </tr>
+          </thead>
+          <tbody id="adminKoppelingenBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Overzicht van alle evenementen -->
+    <section class="card invoices-card" style="margin-top: 1.5rem;">
+      <div class="section-heading">
+        <div>
+          <h2>Bestaande Avond4daagse Evenementen</h2>
+          <p>Alle aangemaakte edities in de database.</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Naam</th>
+              <th scope="col">Organisatie</th>
+              <th scope="col">Locatie</th>
+              <th scope="col">Periode</th>
+            </tr>
+          </thead>
+          <tbody id="adminEvenementenBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const navToggle = document.querySelector(".nav-toggle");
+    const navLinks = document.querySelector(".nav-links");
+    if (navToggle && navLinks) {
+      navToggle.addEventListener("click", () => {
+        const isOpen = navLinks.classList.toggle("open");
+        navToggle.setAttribute("aria-expanded", isOpen);
+        navToggle.textContent = isOpen ? "✕" : "☰";
+      });
+    }
+
+    const feedback = document.getElementById("adminFeedback");
+    let alleAdminKoppelingen = [];
+
+    function renderGefilterdeKoppelingen() {
+      const evSelect = document.getElementById("adminSelectEvenement");
+      const sorteerSelect = document.getElementById("adminSorteerOp");
+      const tbody = document.getElementById("adminKoppelingenBody");
+      const tellerEl = document.getElementById("adminKoppelingenTeller");
+
+      const gekozenEvId = Number(evSelect.value);
+      const gekozenEvNaam = evSelect.selectedIndex >= 0
+        ? evSelect.options[evSelect.selectedIndex].text
+        : "";
+      const sorteerWijze = sorteerSelect ? sorteerSelect.value : "naam-asc";
+
+      let lijst = gekozenEvId
+        ? alleAdminKoppelingen.filter(k => k.evenementId === gekozenEvId)
+        : [...alleAdminKoppelingen];
+
+      if (sorteerWijze === "naam-asc") {
+        lijst.sort((a, b) => a.gebruikerNaam.localeCompare(b.gebruikerNaam, "nl"));
+      } else if (sorteerWijze === "naam-desc") {
+        lijst.sort((a, b) => b.gebruikerNaam.localeCompare(a.gebruikerNaam, "nl"));
+      } else if (sorteerWijze === "rol-asc") {
+        lijst.sort((a, b) => a.rol.localeCompare(b.rol, "nl") || a.gebruikerNaam.localeCompare(b.gebruikerNaam, "nl"));
+      }
+
+      if (tellerEl) {
+        tellerEl.textContent = `${lijst.length} koppeling(en) voor ${gekozenEvNaam}`;
+      }
+
+      tbody.innerHTML = lijst.length === 0
+        ? `<tr><td colspan="5" class="small-muted">Nog geen gebruikers gekoppeld aan dit evenement.</td></tr>`
+        : lijst.map(k => `
+          <tr>
+            <td><strong>${k.evenementNaam}</strong></td>
+            <td>${k.gebruikerNaam}</td>
+            <td>${k.gebruikerEmail}</td>
+            <td>
+              <span style="padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; background: #dcfce7; color: #166534;">
+                ${k.rol}
+              </span>
+            </td>
+            <td>
+              <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.85rem; color: #b91c1c;" onclick="verwijderKoppeling(${k.id})">
+                Verwijderen
+              </button>
+            </td>
+          </tr>
+        `).join("");
+    }
+
+    async function laadAdminOverzicht(behoudGekozenEvId = null) {
+      const res = await fetch("/api/admin/overzicht");
+      if (res.status === 401) {
+        window.location.replace("/clientapp/src/pages/inlogpagina.html");
+        return;
+      }
+      if (!res.ok) {
+        feedback.style.color = "#b91c1c";
+        feedback.textContent = "✕ Geen toegang tot het Admin-overzicht.";
+        return;
+      }
+
+      const data = await res.json();
+      const evSelect = document.getElementById("adminSelectEvenement");
+      const eerderGekozen = behoudGekozenEvId || Number(evSelect.value) || null;
+
+      evSelect.innerHTML = data.evenementen.map(e =>
+        `<option value="${e.id}">${e.naam} (${e.locatie})</option>`
+      ).join("");
+
+      if (eerderGekozen && Array.from(evSelect.options).some(o => Number(o.value) === eerderGekozen)) {
+        evSelect.value = String(eerderGekozen);
+      }
+
+      const gebSelect = document.getElementById("adminSelectGebruiker");
+      const koppelbareGebruikers = data.gebruikers.filter(g => (g.rol || "").toLowerCase() !== "admin");
+      gebSelect.innerHTML = koppelbareGebruikers.map(g =>
+        `<option value="${g.id}">${g.naam} (${g.email})</option>`
+      ).join("");
+
+      document.getElementById("adminEvenementenBody").innerHTML = data.evenementen.map(e => `
+        <tr>
+          <td>#${e.id}</td>
+          <td><strong>${e.naam}</strong></td>
+          <td>${e.organisatie}</td>
+          <td>${e.locatie}</td>
+          <td>${e.startDatumWeergave} t/m ${e.eindDatumWeergave}</td>
+        </tr>
+      `).join("");
+
+      alleAdminKoppelingen = data.koppelingen || [];
+      renderGefilterdeKoppelingen();
+    }
+
+    document.getElementById("adminSelectEvenement").addEventListener("change", renderGefilterdeKoppelingen);
+    document.getElementById("adminSorteerOp").addEventListener("change", renderGefilterdeKoppelingen);
+
+    document.getElementById("nieuwEvenementForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        naam: document.getElementById("evNaam").value.trim(),
+        organisatie: document.getElementById("evOrganisatie").value.trim(),
+        locatie: document.getElementById("evLocatie").value.trim(),
+        startDatum: document.getElementById("evStartDatum").value
+      };
+
+      const res = await fetch("/api/admin/evenementen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        feedback.style.color = "#166534";
+        feedback.textContent = "✓ " + data.melding;
+        document.getElementById("nieuwEvenementForm").reset();
+        laadAdminOverzicht(data.evenementId);
+      } else {
+        feedback.style.color = "#b91c1c";
+        feedback.textContent = "✕ " + (data.melding || "Aanmaken mislukt.");
+      }
+    });
+
+    document.getElementById("koppelGebruikerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const gekozenEvId = Number(document.getElementById("adminSelectEvenement").value);
+      const payload = {
+        evenementId: gekozenEvId,
+        gebruikerId: Number(document.getElementById("adminSelectGebruiker").value),
+        rol: document.getElementById("adminSelectRol").value
+      };
+
+      const res = await fetch("/api/admin/koppelingen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        feedback.style.color = "#166534";
+        feedback.textContent = "✓ " + data.melding;
+        laadAdminOverzicht(gekozenEvId);
+      } else {
+        feedback.style.color = "#b91c1c";
+        feedback.textContent = "✕ " + (data.melding || "Koppelen mislukt.");
+      }
+    });
+
+    window.verwijderKoppeling = async function(id) {
+      if (!confirm("Weet je zeker dat je deze roltoewijzing wilt verwijderen?")) return;
+      const gekozenEvId = Number(document.getElementById("adminSelectEvenement").value);
+      const res = await fetch(`/api/admin/koppelingen/${id}`, { method: "DELETE" });
+      if (res.ok) laadAdminOverzicht(gekozenEvId);
+    };
+
+    document.addEventListener("DOMContentLoaded", () => laadAdminOverzicht());
+  </script>
+
+  <script src="/js/sessie.js?v=6"></script>
+</body>
+</html>

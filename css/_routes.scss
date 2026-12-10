@@ -16,6 +16,65 @@
     font-size: 17px;
 }
 
+// dagkeuze, opgemaakt als de groene knop van routebeheer
+.routes-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-bottom: 12px;
+
+    &__label {
+        color: $brand;
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    &__select {
+        appearance: none;
+        min-width: 260px;
+        min-height: 48px; // groot genoeg om met een vinger op te tikken
+        padding: 12px 44px 12px 18px;
+        // wit pijltje rechts, omdat appearance: none het standaard pijltje weghaalt
+        background: $brand url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;
+        border: 2px solid $brand;
+        border-radius: 8px;
+        color: $white;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.3; // main.css zet line-height: 1 op html, dat maakt de tekst krap
+        cursor: pointer;
+
+        &:hover {
+            background-color: darken($brand, 6%);
+        }
+
+        &:focus-visible {
+            outline: 3px solid $brand;
+            outline-offset: 3px;
+        }
+
+        &:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        // de uitklaplijst zelf gewoon zwart op wit
+        option {
+            background: $white;
+            color: #222;
+        }
+    }
+}
+
+.routes-status {
+    min-height: 1.5em;
+    margin: 0 0 24px;
+    color: $muted;
+    font-size: 15px;
+}
+
 .routes-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -57,6 +116,15 @@
         color: $muted;
         font-size: 15px;
     }
+
+    // regeleinden uit de routebeschrijving behouden
+    &__description {
+        margin: 18px 4px 0 16px;
+        color: #444;
+        font-size: 15px;
+        line-height: 1.5;
+        white-space: pre-line;
+    }
 }
 
 .route-link {
@@ -86,5 +154,23 @@
 
     .routes-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    // tablet en telefoon: label boven de keuzelijst, keuzelijst over de hele breedte
+    .routes-filter {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+
+        &__select {
+            width: 100%;
+            min-width: 0;
+            min-height: 52px;
+            font-size: 17px; // vanaf 16px zoomt iOS niet in bij het aantikken
+        }
+    }
+
+    .routes-status {
+        margin-bottom: 18px;
     }
 }
