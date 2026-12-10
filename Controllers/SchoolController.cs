@@ -84,6 +84,7 @@ namespace Avond4Daagse.Controllers
             var inschrijving = new Inschrijving
             {
                 GebruikerId = huidigeSchoolId.Value,
+                DeelnemerEmail = $"school-{huidigeSchoolId.Value}-{Guid.NewGuid():N}@school.local",
                 RouteId = routeId,
                 LeerlingNaam = leerlingNaam.Trim(),
                 Groep = groep.Trim(),

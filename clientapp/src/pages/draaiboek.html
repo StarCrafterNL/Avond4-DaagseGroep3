@@ -7,26 +7,27 @@
     <link rel="stylesheet" href="../../../css/main.css" />
     <script src="draaiboek.js" defer></script>
     <script src="mobile-nav.js" defer></script>
-    <script src="/js/sessie.js?v=2" defer></script>
+    <script src="/js/sessie.js?v=9" defer></script>
   </head>
   <body class="info-page">
     <header class="site-header">
-      <nav class="main-nav" aria-label="Hoofdnavigatie">
-        <div class="nav-top">
-          <a href="../../../index.html" class="logo">Avond4daagse</a>
-          <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
-        </div>
-        <ul class="nav-links" id="main-menu">
-          <li><a href="routes.html">Routes</a></li>
-          <li><a href="reglement.html">Reglement</a></li>
-          <li><a href="handboek.html">Handboek</a></li>
-          <li><a href="contact.html">Contact</a></li>
-          <li><a href="privacy.html">Privacy</a></li>
-          <li><a href="inlogpagina.html">Login</a></li>
-          <li><a href="../../../index.html">Home</a></li>
-        </ul>
-      </nav>
-    </header>
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
+      <div class="nav-top">
+        <a href="../../../index.html" class="logo">Avond4daagse</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
+      </div>
+      <ul class="nav-links" id="main-menu">
+        <li><a href="routes.html">Routes</a></li>
+        <li><a href="reglement.html">Reglement</a></li>
+        <li><a href="handboek.html">Handboek</a></li>
+        <li><a href="contact.html">Contact</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+        <li><a href="inlogpagina.html">Login</a></li>
+        <li><a href="vrijwilligersportaal.html">Vrijwilligersportaal</a></li>
+        <li><a href="../../../index.html">Home</a></li>
+      </ul>
+    </nav>
+  </header>
 
     <main class="main-content">
       <aside class="sponsor-sidebar" aria-label="Sponsoren">
@@ -41,17 +42,17 @@
       </aside>
 
       <div class="draaiboek-wrapper">
-        <h1>Draaiboek</h1>
+        <h1 id="board-titel">Draaiboek</h1>
 
         <div class="board-intro">
-          <p class="draaiboek-description">
+          <p class="draaiboek-description" id="board-uitleg">
             Het takenbord van de Avond4daagse: voeg taken toe, wijs ze toe aan
-            bestuursleden en vink ze af.
+            bestuursleden en vrijwilligers en houd de voortgang bij.
           </p>
-          <button type="button" class="button button--light" id="reset-template">
-            Template herstellen
-          </button>
         </div>
+
+        <!-- totaaloverzicht: aantal taken per status (gevuld door draaiboek.js) -->
+        <dl class="board-summary" id="board-summary" aria-label="Aantal taken per status"></dl>
 
         <p class="board-status" id="board-status" role="status"></p>
 
@@ -66,22 +67,23 @@
       <form id="taak-form">
         <h2 id="taak-dialog-titel">Taak toevoegen</h2>
         <input type="hidden" id="taak-id" />
+        <p class="form-error" id="taak-fout" role="alert"></p>
 
         <div class="field">
-          <label for="taak-titel">Titel</label>
+          <label for="taak-titel">Titel *</label>
           <input type="text" id="taak-titel" maxlength="80" required />
         </div>
         <div class="field">
           <label for="taak-omschrijving">Omschrijving</label>
-          <input type="text" id="taak-omschrijving" maxlength="80" required />
+          <input type="text" id="taak-omschrijving" maxlength="500" />
         </div>
         <div class="field">
           <label for="taak-deadline">Deadline</label>
-          <input type="date" id="taak-deadline" required />
+          <input type="date" id="taak-deadline" />
         </div>
         <div class="field">
-          <label for="taak-lid">Verantwoordelijke</label>
-          <select id="taak-lid"></select>
+          <label for="taak-lid">Verantwoordelijke *</label>
+          <select id="taak-lid" required></select>
         </div>
         <div class="field">
           <label for="taak-event">Evenement</label>

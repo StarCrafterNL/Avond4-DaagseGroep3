@@ -350,6 +350,69 @@ namespace Avond4Daagse.Controllers
                 melding = "Certificaat succesvol geüpload en ingediend voor controle."
             });
         }
+
+        [HttpGet("/api/vrijwilliger/mijn-indeling")]
+        public async Task<IActionResult> GetMijnIndeling()
+        {
+            if (User.Identity == null || !User.Identity.IsAuthenticated)
+            {
+                return Unauthorized(new { melding = "Je moet ingelogd zijn om je planning te bekijken." });
+            }
+
+            string? userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdStr, out int gebruikerId))
+            {
+                return BadRequest(new { melding = "Ongeldige gebruikerssessie." });
+            }
+
+            int? evId = await EvenementSessieHelper.GetActiefEvenementIdAsync(_context, User);
+
+            var query = _context.VerkeersregelaarInplanningen
+                .AsNoTracking()
+                .Include(i => i.Tijdvak)
+                .Include(i => i.Routepost)
+                .Where(i => i.GebruikerId == gebruikerId && i.Tijdvak != null && i.Routepost != null);
+
+            if (evId != null)
+            {
+                query = query.Where(i => i.Tijdvak!.EvenementId == evId || i.Routepost!.EvenementId == evId);
+            }
+
+            var inplanningen = await query
+                .OrderBy(i => i.Tijdvak!.Datum)
+                .ThenBy(i => i.Tijdvak!.Tijdslot)
+                .ToListAsync();
+
+            var gegroepeerdPerDag = inplanningen
+                .GroupBy(i => new
+                {
+                    Datum = i.Tijdvak!.Datum.Date,
+                    DagNaam = i.Tijdvak!.DagNaam
+                })
+                .Select(groep => new
+                {
+                    datum = groep.Key.Datum.ToString("yyyy-MM-dd"),
+                    dagNaam = groep.Key.DagNaam,
+                    datumWeergave = groep.Key.Datum.ToString("dd-MM-yyyy"),
+                    diensten = groep.Select(d => new
+                    {
+                        id = d.Id,
+                        tijdvak = d.Tijdvak!.Tijdslot,
+                        routepost = d.Routepost!.Naam,
+                        omschrijving = string.IsNullOrWhiteSpace(d.Routepost!.LocatieOmschrijving)
+                            ? d.Tijdvak!.TaakOmschrijving
+                            : d.Routepost!.LocatieOmschrijving,
+                        isGevaarlijkKruispunt = d.Routepost!.IsGevaarlijkKruispunt
+                    }).ToList()
+                })
+                .ToList();
+
+            return Ok(new
+            {
+                heeftIndeling = gegroepeerdPerDag.Any(),
+                dagen = gegroepeerdPerDag
+            });
+        }
     }
 
     public class VrijwilligerRegistratieDto

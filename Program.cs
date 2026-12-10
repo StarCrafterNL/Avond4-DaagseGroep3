@@ -17,10 +17,13 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// 2. Database context (SQL Server)
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(connectionString));
+// 2. Database context (SQL Server buiten de testomgeving)
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    builder.Services.AddDbContext<AppDbContext>(options =>
+        options.UseSqlServer(connectionString));
+}
 
 // 3. Cookie Authenticatie & Autorisatie (RBAC)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -70,7 +73,10 @@ if (app.Environment.IsDevelopment())
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.Migrate();
+    if (app.Environment.IsEnvironment("Testing"))
+        db.Database.EnsureCreated();
+    else
+        db.Database.Migrate();
 
     // Rollen aanvullen indien nodig
     string[] vereisteRollen = ["Deelnemer", "Beheerder", "Penningmeester", "Routebeheerder", "Voorzitter", "Scholen", "Vrijwilliger", "Admin"];
@@ -129,6 +135,20 @@ using (var scope = app.Services.CreateScope())
             Email = "routebeheerder@avond4daagse.nl",
             WachtwoordHash = PasswordService.Hash("Route1234!"),
             Rol = "Routebeheerder"
+        });
+        db.SaveChanges();
+    }
+
+    // Testvrijwilliger (alleen lokaal), zodat je draaiboektaken aan een vrijwilliger kunt toewijzen (US 11.2).
+    // De andere testaccounts worden verderop aangemaakt; wachtwoord overal Test1234!
+    if (app.Environment.IsDevelopment() && !db.Gebruikers.Any(g => g.Email == "vrijwilliger@test.nl"))
+    {
+        db.Gebruikers.Add(new Gebruiker
+        {
+            Naam = "Vera Vrijwilliger",
+            Email = "vrijwilliger@test.nl",
+            WachtwoordHash = PasswordService.Hash("Test1234!"),
+            Rol = "Vrijwilliger"
         });
         db.SaveChanges();
     }
@@ -264,13 +284,16 @@ using (var scope = app.Services.CreateScope())
 }
 
 // 5. HTTP request pipeline configureren
-if (!app.Environment.IsDevelopment())
+if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.UseHttpsRedirection();
+}
 
 // Blokkeer directe toegang tot gevoelige servermappen en bronbestanden
 app.Use(async (context, next) =>
@@ -331,3 +354,5 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
+
+public partial class Program { }

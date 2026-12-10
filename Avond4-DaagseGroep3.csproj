@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Avond4_DaagseGroep3</RootNamespace>
     <UserSecretsId>a1b2d4f1-aca4-4f7f-bb86-1b9188803297</UserSecretsId>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Avond4Daagse.Tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,5 +20,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6" />
   </ItemGroup>
+    <ItemGroup>
+  <InternalsVisibleTo Include="Avond4Daagse.Tests" />
+</ItemGroup>
 
 </Project>
