@@ -245,8 +245,8 @@
             </p>
 
             <button type="submit">
-                Inschrijven
-            </button>
+    Afronden en betalen
+</button>
 
         </form>
 
@@ -663,30 +663,9 @@ inschrijfForm.addEventListener(
                 `;
             }
 
-            resultaat.innerHTML = `
-                <h2>Inschrijving gelukt</h2>
-
-                <p>
-                    Je bent succesvol ingeschreven.
-                </p>
-
-                <p>
-                    <strong>Naam:</strong>
-                    ${naam}
-                </p>
-
-                ${schoolOverzicht}
-
-                <p>
-                    <strong>Afstand:</strong>
-                    ${gekozenRoute}
-                </p>
-
-                <p>
-                    <strong>Status:</strong>
-                    ${data.status}
-                </p>
-            `;
+           window.location.replace(
+    `betalen.html?inschrijvingId=${data.inschrijvingId}&bedrag=${data.prijs}`
+);
 
         } catch (error) {
             resultaat.hidden = false;
