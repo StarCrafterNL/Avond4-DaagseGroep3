@@ -16,7 +16,40 @@ namespace Avond4Daagse.Controllers
         {
             _context = context;
         }
+        // Overzicht van alle inschrijvingen en betaalstatussen voor de penningmeester
+[HttpGet("overzicht")]
+[Authorize(Roles = "Penningmeester,Beheerder,Hoofdbeheerder")]
+public async Task<IActionResult> GetBetalingenOverzicht()
+{
+    var overzicht = await (
+        from inschrijving in _context.Inschrijvingen
+        join deelnemer in _context.Deelnemers
+            on inschrijving.DeelnemerId equals deelnemer.Id
+        join afstand in _context.EvenementAfstanden
+            on inschrijving.EvenementAfstandId equals afstand.Id
+        join betaling in _context.Betalingen
+            on inschrijving.Id equals betaling.InschrijvingId into betalingen
+        from betaling in betalingen.DefaultIfEmpty()
+        orderby inschrijving.InschrijfDatum descending
+        select new
+        {
+            inschrijvingId = inschrijving.Id,
+            evenementId = inschrijving.EvenementId,
+            naam = deelnemer.Naam,
+            email = deelnemer.Email,
+            afstandKm = afstand.AfstandKm,
+            bedrag = afstand.Prijs,
+            betaalstatus = betaling != null
+                ? betaling.Status
+                : "Openstaand",
+            betaaldatum = betaling != null
+                ? betaling.TransactieDatum
+                : (DateTime?)null
+        }
+    ).ToListAsync();
 
+    return Ok(overzicht);
+}
         // Maak een betaling aan voor een bestaande inschrijving
         [AllowAnonymous]
         [HttpPost]
