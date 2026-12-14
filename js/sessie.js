@@ -22,7 +22,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 "penningmeester.html": ["penningmeester", "voorzitter", "beheerder"],
                 "routebeheerder.html": ["routebeheerder", "voorzitter", "beheerder"],
                 "dashboard.html": ["voorzitter", "beheerder"],
-                "draaiboek.html": ["voorzitter", "beheerder", "routebeheerder"],
+                // iedereen die taken kan krijgen; de voorzitter ziet het hele bord, de rest de eigen taken (US 11.3)
+                "draaiboek.html": ["voorzitter", "beheerder", "routebeheerder", "penningmeester", "vrijwilliger"],
                 "gebruikersbeheer.html": ["voorzitter", "beheerder"],
                 "beheerder.html": ["voorzitter", "beheerder"],
                 "vrijwilligersportaal.html": ["vrijwilliger", "voorzitter", "beheerder","penningmeester","routebeheerder"],
@@ -68,24 +69,31 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
 
                 // Rol-specifieke beheerpagina's (Profiel zit nu op de naam van de gebruiker zelf)
+                const takenLink = { tekst: "Mijn taken", url: "/clientapp/src/pages/draaiboek.html" };
                 const rolConfig = {
                     "admin": [
                         { tekst: "Admin", url: "/clientapp/src/pages/admin.html" }
                     ],
-                    "vrijwilliger": [],
+                    "vrijwilliger": [
+                        takenLink
+                    ],
                     "deelnemer": [],
                     "routebeheerder": [
-                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" }
+                        { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" },
+                        takenLink
                     ],
                     "penningmeester": [
-                        { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" }
+                        { tekst: "Financiën", url: "/clientapp/src/pages/penningmeester.html" },
+                        takenLink
                     ],
                     "voorzitter": [
                         { tekst: "Dashboard", url: "/clientapp/src/pages/dashboard.html" },
+                        { tekst: "Draaiboek", url: "/clientapp/src/pages/draaiboek.html" },
                         { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" }
                     ],
                     "beheerder": [
                         { tekst: "Beheer", url: "/clientapp/src/pages/beheerder.html" },
+                        takenLink,
                         { tekst: "Routebeheer", url: "/clientapp/src/pages/routebeheerder.html" }
                     ]
                 };

@@ -186,6 +186,83 @@
         color: $muted-strong;
         text-decoration: line-through;
     }
+
+    // deadline voorbij en nog niet klaar: rode rand links plus het woord "Verlopen"
+    &--overdue {
+        border-left: 5px solid $danger;
+    }
+
+    &__overdue {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 8px;
+        margin: 0;
+
+        .task__deadline {
+            color: $danger;
+        }
+    }
+
+    &__overdue-label {
+        padding: 2px 8px;
+        background-color: $danger;
+        border-radius: 999px;
+        color: $white;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    &__changed {
+        margin: 8px 0 0;
+        color: $muted-strong;
+        font-size: 13px;
+    }
+}
+
+// totaaloverzicht boven het bord (aantal taken per status)
+.board-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 16px;
+
+    &:empty {
+        display: none;
+    }
+
+    &__item {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 8px 14px;
+        background-color: $white;
+        border: 1px solid $border;
+        border-radius: 10px;
+
+        dt {
+            color: $muted-strong;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        dd {
+            margin: 0;
+            color: $brand;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        &--overdue {
+            border-color: $danger;
+
+            dd {
+                color: $danger;
+            }
+        }
+    }
 }
 
 .badge {
@@ -294,6 +371,17 @@
         margin: 0;
         font-size: 17px;
         line-height: 1.4;
+    }
+}
+
+// melding van de server bovenaan het taakformulier (bijv. geen rechten)
+.form-error {
+    margin: 0 0 12px;
+    color: $danger;
+    font-weight: 700;
+
+    &:empty {
+        display: none;
     }
 }
 
