@@ -51,5 +51,40 @@ namespace Avond4Daagse.Tests
             Assert.IsType<OkResult>(putResult);
             Assert.Equal("Beantwoord", db.ContactVragen.First().Status);
         }
+    [Fact]
+public async Task ContactController_Verstuur_SlaatVraagOpMetJuisteEvenementEnStatusNieuw()
+{
+    using var db = TestHelpers.MaakInMemoryDb();
+
+    db.Evenementen.Add(new Evenement
+    {
+        Id = 1,
+        Naam = "Avond4Daagse 2026",
+        Locatie = "Den Haag"
+    });
+
+    await db.SaveChangesAsync();
+
+    var controller = new ContactController(db);
+
+    var vraag = new ContactVraag
+    {
+        EvenementId = 1,
+        Naam = "Piet",
+        Email = "piet@test.nl",
+        Bericht = "Waar is de start?"
+    };
+
+    var result = await controller.Verstuur(vraag);
+
+    Assert.IsType<OkResult>(result);
+
+    var opgeslagenVraag = db.ContactVragen.Single();
+
+    Assert.Equal(1, opgeslagenVraag.EvenementId);
+    Assert.Equal("Nieuw", opgeslagenVraag.Status);
+    Assert.Equal("Piet", opgeslagenVraag.Naam);
+    Assert.Equal("Waar is de start?", opgeslagenVraag.Bericht);
+}  
     }
 }

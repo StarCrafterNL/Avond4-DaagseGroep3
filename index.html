@@ -24,7 +24,6 @@
                 <li><a href="clientapp/src/pages/routes.html">Routes</a></li>
                 <li><a href="clientapp/src/pages/reglement.html">Reglement</a></li>
                 <li><a href="clientapp/src/pages/handboek.html">Handboek</a></li>
-                <li><a href="clientapp/src/pages/contact.html">Contact</a></li>
                 <li><a href="clientapp/src/pages/privacy.html">Privacy</a></li>
                 <li><a href="clientapp/src/pages/inlogpagina.html">Login</a></li>
                 <li><a href="clientapp/src/pages/vrijwilligersportaal.html">Vrijwilligersportaal</a></li>
@@ -101,6 +100,7 @@
         </section>
 
 
+
         <!-- INFORMATIE -->
         <section class="home-section">
 
@@ -115,8 +115,8 @@
                 </h2>
 
                 <p>
-                    Bekijk routes, praktische informatie en alles
-                    wat je nodig hebt om mee te doen.
+                    Praktische informatie en alles
+wat je nodig hebt om mee te doen.
                 </p>
 
             </div>
@@ -125,27 +125,7 @@
             <div class="home-info-grid">
 
 
-                <!-- ROUTES -->
-                <a href="#" class="home-info-card">
-
-                    <div class="home-card-icon">
-                        👟
-                    </div>
-
-                    <h3>
-                        Verschillende routes
-                    </h3>
-
-                    <p>
-                        Bekijk de beschikbare routes en afstanden
-                        van de Avond4daagse.
-                    </p>
-
-                    <span class="card-link">
-                        Bekijk routes →
-                    </span>
-
-                </a>
+                
 
 
                 <!-- VOOR IEDEREEN -->
@@ -246,11 +226,13 @@
 
             <div class="about-home-visual">
 
-                <div class="about-image-placeholder">
-                    Samen wandelen
-                </div>
+    <img
+        src="image/homepage.jpg"
+        alt="Deelnemers wandelen samen tijdens de Avond4daagse"
+        class="hero-image"
+    >
 
-            </div>
+</div>
 
         </section>
 
@@ -275,9 +257,9 @@
 
             </div>
 
-            <a href="#location" class="cta-button">
-                Zoek een Avond4daagse →
-            </a>
+           <a href="#location" class="cta-button" id="zoek-evenement-button">
+    Zoek een Avond4daagse →
+</a>
 
         </section>
 
@@ -484,7 +466,24 @@
 
         resultatenSectie.hidden = false;
     });
+document.getElementById("zoek-evenement-button").addEventListener("click", function (event) {
+    event.preventDefault();
 
+    locatieSelectie.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+
+    locatieSelectie.focus();
+
+    locatieSelectie.style.outline = "4px solid #d6b84b";
+    locatieSelectie.style.outlineOffset = "4px";
+
+    setTimeout(() => {
+        locatieSelectie.style.outline = "";
+        locatieSelectie.style.outlineOffset = "";
+    }, 2000);
+});
     laadEvenementen();
 </script>
 

@@ -24,8 +24,7 @@
         <li><a href="routes.html">Routes</a></li>
         <li><a href="reglement.html">Reglement</a></li>
         <li><a href="handboek.html">Handboek</a></li>
-        <li><a href="contact.html">Contact</a></li>
-        <li><a href="privacy.html">Privacy</a></li>
+<li><a href="contact.html" id="contact-link">Contact</a></li>        <li><a href="privacy.html">Privacy</a></li>
         <li><a href="inlogpagina.html">Login</a></li>
         <li><a href="vrijwilligersportaal.html">Vrijwilligersportaal</a></li>
         <li><a href="../../../index.html">Home</a></li>
@@ -93,7 +92,6 @@
 <script>
     const parameters = new URLSearchParams(window.location.search);
     const evenementId = Number(parameters.get("id"));
-    const selectie = document.getElementById("active-event");
     const main = document.querySelector(".event-detail-main");
 
     // contactformulier en inschrijving horen bij het gekozen evenement
@@ -103,7 +101,7 @@
     }
 
     main.style.display = "none";
-    selectie.disabled = true;
+    
 
     function formatDatum(datum) {
         if (!datum) return "Nog niet bekend";
@@ -144,18 +142,7 @@
 
             const evenementen = await response.json();
 
-            selectie.replaceChildren(
-                new Option("Selecteer een evenement", "")
-            );
-
-            evenementen.forEach(evenement => {
-                selectie.add(
-                    new Option(evenement.naam, evenement.id)
-                );
-            });
-
-            selectie.disabled = evenementen.length === 0;
-
+            
             const evenement = evenementen.find(
                 e => e.id === evenementId
             );
@@ -165,7 +152,7 @@
                 return;
             }
 
-            selectie.value = evenementId;
+            
 
             document.getElementById("event-name").textContent =
                 evenement.naam;
@@ -231,13 +218,7 @@ details.appendChild(afstandenContainer);
         }
     }
 
-    selectie.addEventListener("change", function () {
-        if (this.value) {
-            window.location.href =
-                `/clientapp/src/pages/evenement.html?id=${this.value}`;
-        }
-    });
-
+   
     // mobiele navigatie staat in mobile-nav.js
 
     laadEvenement();

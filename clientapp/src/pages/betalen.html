@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Betalen - Avond4daagse</title>
+
+    <link rel="stylesheet" href="../../../css/style.css">
+    <link rel="stylesheet" href="../../../css/site-nav.css">
+
+    <style>
+        .payment-main {
+            max-width: 700px;
+            margin: 60px auto;
+            padding: 20px;
+        }
+
+        .payment-card {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .payment-card h1 {
+            margin-top: 0;
+        }
+
+        .payment-summary {
+            margin: 25px 0;
+            padding: 20px;
+            background: #f5f7f4;
+            border-radius: 12px;
+        }
+
+        .payment-summary p {
+            margin: 8px 0;
+        }
+
+        .payment-method {
+            margin: 25px 0;
+        }
+
+        .payment-method label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .payment-method select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        .payment-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .payment-button {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .pay-success {
+            background: #356b45;
+            color: white;
+        }
+
+        .pay-failed {
+            background: #f1f1f1;
+            color: #333;
+        }
+
+        .pay-cancel {
+            background: transparent;
+            color: #555;
+            border: 1px solid #ccc;
+        }
+
+        .payment-message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        #home-button {
+            display: none;
+            text-align: center;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .payment-main {
+                margin: 30px auto;
+            }
+
+            .payment-card {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="site-header">
+        <nav class="main-nav" aria-label="Hoofdnavigatie">
+
+            <div class="nav-top">
+    <a href="../../../index.html" class="logo">
+        Avond4daagse
+    </a>
+</div>
+
+<ul class="nav-links">
+    <li>
+        <a href="../../../index.html">Home</a>
+    </li>
+</ul>
+
+        </nav>
+    </header>
+
+
+    <main class="payment-main">
+
+        <div class="payment-card">
+
+            <p class="section-label">
+                Betaling
+            </p>
+
+            <h1>
+                Rond je inschrijving af
+            </h1>
+
+            <p>
+                Je inschrijving is aangemaakt. Rond de betaling af
+                om je deelname definitief te maken.
+            </p>
+
+
+            <div class="payment-summary">
+
+                <p>
+                    <strong>Referentienummer:</strong>
+                    <span id="inschrijving-id">-</span>
+                </p>
+
+                <p>
+                    <strong>Te betalen:</strong>
+                    € <span id="bedrag">0,00</span>
+                </p>
+
+                <p>
+                    <strong>Status:</strong>
+                    <span id="status">Openstaand</span>
+                </p>
+
+            </div>
+
+
+            <div
+                class="payment-method"
+                id="payment-method-section">
+
+                <label for="betaalmethode">
+                    Betaalmethode
+                </label>
+
+                <select id="betaalmethode">
+                    <option value="ideal">
+                        iDEAL
+                    </option>
+
+                    <option value="wero">
+                        WERO
+                    </option>
+                </select>
+
+            </div>
+
+
+            <div
+                class="payment-buttons"
+                id="payment-buttons">
+
+                <button
+                    type="button"
+                    class="payment-button pay-success"
+                    id="betaal-button">
+
+                    Betaling uitvoeren
+
+                </button>
+
+
+                <button
+                    type="button"
+                    class="payment-button pay-failed"
+                    id="mislukt-button">
+
+                    Simuleer mislukte betaling
+
+                </button>
+
+
+                <button
+                    type="button"
+                    class="payment-button pay-cancel"
+                    id="annuleer-button">
+
+                    Betaling annuleren
+
+                </button>
+
+            </div>
+
+
+            <div
+                id="payment-message"
+                class="payment-message"
+                role="status">
+            </div>
+
+
+            <a
+                href="../../../index.html"
+                id="home-button"
+                class="payment-button pay-success">
+
+                Terug naar home
+
+            </a>
+
+        </div>
+
+    </main>
+
+
+    <script>
+
+        const parameters =
+            new URLSearchParams(window.location.search);
+
+
+        const inschrijvingId =
+            Number(parameters.get("inschrijvingId"));
+
+
+        const bedrag =
+            Number(parameters.get("bedrag"));
+
+
+        const inschrijvingElement =
+            document.getElementById("inschrijving-id");
+
+
+        const bedragElement =
+            document.getElementById("bedrag");
+
+
+        const statusElement =
+            document.getElementById("status");
+
+
+        const berichtElement =
+            document.getElementById("payment-message");
+
+
+        const betaalMethodeSectie =
+            document.getElementById("payment-method-section");
+
+
+        const betaalKnoppen =
+            document.getElementById("payment-buttons");
+
+
+        const homeButton =
+            document.getElementById("home-button");
+
+
+        let betalingId = null;
+
+
+        // Toon een nette referentie zoals INS-0010
+        inschrijvingElement.textContent =
+            inschrijvingId
+                ? `INS-${String(inschrijvingId).padStart(4, "0")}`
+                : "-";
+
+
+        bedragElement.textContent =
+            Number.isFinite(bedrag)
+                ? bedrag.toFixed(2).replace(".", ",")
+                : "0,00";
+
+
+        function toonBericht(tekst, succesvol) {
+
+            berichtElement.textContent = tekst;
+
+            berichtElement.style.display = "block";
+
+            berichtElement.style.background =
+                succesvol
+                    ? "#e8f5e9"
+                    : "#fff3e0";
+
+            berichtElement.style.color =
+                succesvol
+                    ? "#215c2e"
+                    : "#7a4b00";
+        }
+
+
+        function betalingAfronden() {
+
+            betaalMethodeSectie.style.display = "none";
+
+            betaalKnoppen.style.display = "none";
+
+            homeButton.style.display = "block";
+        }
+
+
+        async function maakBetaling() {
+
+            if (
+                !inschrijvingId ||
+                !Number.isFinite(bedrag)
+            ) {
+
+                toonBericht(
+                    "De betaalgegevens zijn niet geldig.",
+                    false
+                );
+
+                return false;
+            }
+
+
+            const response =
+                await fetch(
+                    "/api/betalingen",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            inschrijvingId: inschrijvingId,
+                            bedrag: bedrag
+                        })
+                    }
+                );
+
+
+            if (!response.ok) {
+
+                toonBericht(
+                    "De betaling kon niet worden aangemaakt.",
+                    false
+                );
+
+                return false;
+            }
+
+
+            const betaling =
+                await response.json();
+
+
+            betalingId =
+                betaling.id;
+
+
+            return true;
+        }
+
+
+        async function wijzigStatus(nieuweStatus) {
+
+            if (!betalingId) {
+
+                const aangemaakt =
+                    await maakBetaling();
+
+
+                if (!aangemaakt) {
+                    return;
+                }
+            }
+
+
+            const response =
+                await fetch(
+                    `/api/betalingen/${betalingId}/status`,
+                    {
+                        method: "PUT",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            status: nieuweStatus
+                        })
+                    }
+                );
+
+
+            if (!response.ok) {
+
+                toonBericht(
+                    "De betaalstatus kon niet worden bijgewerkt.",
+                    false
+                );
+
+                return;
+            }
+
+
+            statusElement.textContent =
+                nieuweStatus;
+
+
+            if (nieuweStatus === "Betaald") {
+
+                toonBericht(
+                    "Betaling geslaagd! Je inschrijving is bevestigd.",
+                    true
+                );
+
+
+                // Na succesvolle betaling kan de gebruiker
+                // de betaling niet opnieuw uitvoeren.
+                betalingAfronden();
+
+
+            } else if (nieuweStatus === "Mislukt") {
+
+                toonBericht(
+                    "De betaling is mislukt. Je inschrijving blijft bestaan. Je kunt de betaling opnieuw proberen.",
+                    false
+                );
+
+
+            } else if (nieuweStatus === "Geannuleerd") {
+
+                toonBericht(
+                    "De betaling is geannuleerd. Je inschrijving blijft bestaan. Je kunt de betaling opnieuw proberen.",
+                    false
+                );
+            }
+        }
+
+
+        document
+            .getElementById("betaal-button")
+            .addEventListener(
+                "click",
+                function () {
+
+                    wijzigStatus("Betaald");
+
+                }
+            );
+
+
+        document
+            .getElementById("mislukt-button")
+            .addEventListener(
+                "click",
+                function () {
+
+                    wijzigStatus("Mislukt");
+
+                }
+            );
+
+
+        document
+            .getElementById("annuleer-button")
+            .addEventListener(
+                "click",
+                function () {
+
+                    wijzigStatus("Geannuleerd");
+
+                }
+            );
+
+    </script>
+
+</body>
+</html>
