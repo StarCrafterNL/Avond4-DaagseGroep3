@@ -2,8 +2,114 @@
 @model IEnumerable<Gebruiker>
 
 @{
+    Layout = null;
     ViewData["Title"] = "Schoolaccounts beheren";
 }
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Schoolaccounts beheren | Avond4daagse</title>
+
+    <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/site-nav.css">
+
+    <style>
+        body {
+            background-color: #f2f5f1;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        h2, h4 {
+            color: #286442;
+        }
+
+        .btn-primary {
+            background-color: #286442;
+            border-color: #286442;
+        }
+
+        .btn-primary:hover {
+            background-color: #204f34;
+            border-color: #204f34;
+        }
+
+        .card {
+            border: 1px solid #dce5de;
+            border-radius: 12px;
+        }
+
+        .card-header {
+            background-color: #eaf2ec;
+            color: #286442;
+        }
+
+        .table {
+            background-color: white;
+        }
+
+        .school-user {
+    color: white;
+    font-weight: 600;
+}
+
+.school-logout {
+    background: transparent;
+    color: white;
+    border: 1px solid white;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.school-logout:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+    </style>
+</head>
+
+<body>
+
+<header class="site-header">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
+        <div class="nav-top">
+            <a href="/index.html" class="logo">Avond4daagse</a>
+
+            <button type="button"
+                    class="nav-toggle"
+                    aria-expanded="false"
+                    aria-controls="main-menu"
+                    aria-label="Menu openen">
+                &#9776;
+            </button>
+        </div>
+
+        <ul class="nav-links" id="main-menu">
+            <li><a href="/index.html">Home</a></li>
+            <li><a href="/clientapp/src/pages/dashboard.html">Dashboard</a></li>
+            <li><a href="/Beheer/Scholen" aria-current="page">Scholen beheren</a></li>
+            @if (User.Identity?.IsAuthenticated == true)
+{
+    <li class="school-user">
+        @User.Identity.Name
+    </li>
+
+    <li>
+        <form method="post" action="/Account/Logout">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="school-logout">
+                Uitloggen
+            </button>
+        </form>
+    </li>
+}
+        </ul>
+    </nav>
+</header>
 
 <div class="container mt-4">
     <h2>Beheer: Schoolaccounts aanmaken</h2>
@@ -96,3 +202,6 @@
         document.getElementById('wachtwoord').value = ww;
     });
 </script>
+<script src="/clientapp/src/pages/mobile-nav.js"></script>
+</body>
+</html>
