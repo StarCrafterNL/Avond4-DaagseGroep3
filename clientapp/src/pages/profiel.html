@@ -37,12 +37,37 @@
       </div>
     </div>
 
-    <!-- Overzicht van huidige inschrijvingen -->
+    <!-- Overzicht van wandelinschrijvingen & betalingen -->
+    <section class="card transactions-card" style="margin-bottom: 1.5rem;">
+      <div class="section-heading">
+        <div>
+          <h2>Mijn Wandelinschrijvingen &amp; Betalingen</h2>
+          <p>Overzicht van jouw inschrijvingen als wandelaar en de betaalstatus.</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Evenement</th>
+              <th scope="col">Afstand</th>
+              <th scope="col">Bedrag</th>
+              <th scope="col">Betaalstatus</th>
+              <th scope="col">Actie</th>
+            </tr>
+          </thead>
+          <tbody id="mijnWandelInschrijvingenBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Overzicht van huidige rollen/koppelingen -->
     <section class="card transactions-card">
       <div class="section-heading">
         <div>
-          <h2>Mijn Avond4daagse-inschrijvingen</h2>
-          <p>Hier zie je voor welke edities en met welke rol je momenteel bent aangemeld. Klik op <strong>Selecteer als actief</strong> om binnen die specifieke editie te werken.</p>
+          <h2>Mijn Rollen &amp; Evenementkoppelingen</h2>
+          <p>Hier zie je voor welke edities en met welke rol je momenteel bent gekoppeld. Klik op <strong>Selecteer als actief</strong> om binnen die specifieke editie te werken.</p>
         </div>
       </div>
 
@@ -62,12 +87,12 @@
       </div>
     </section>
 
-    <!-- Aanmelden voor een evenement -->
+    <!-- Aanmelden als vrijwilliger voor een evenement -->
     <section class="card invoices-card" style="margin-top: 1.5rem;">
       <div class="section-heading">
         <div>
-          <h2>Opgeven voor een Avond4daagse</h2>
-          <p>Kies een beschikbare Avond4daagse-editie en geef aan of je meeloopt als deelnemer of helpt als vrijwilliger.</p>
+          <h2>Opgeven als vrijwilliger voor een Avond4daagse</h2>
+          <p>Kies een beschikbare Avond4daagse-editie om je aan te melden als vrijwilliger.</p>
         </div>
       </div>
 
@@ -80,12 +105,11 @@
 
         <label class="field">Ik meld mij aan als
           <select id="selectRol" required>
-            <option value="Deelnemer">Deelnemer (Wandelaar)</option>
             <option value="Vrijwilliger">Vrijwilliger (Helper / Verkeersregelaar)</option>
           </select>
         </label>
 
-        <button type="submit" class="btn btn-primary">+ Aanmelden voor evenement</button>
+        <button type="submit" class="btn btn-primary">+ Aanmelden als vrijwilliger</button>
       </form>
 
       <p id="profielFeedback" role="alert" style="margin-top: 1rem; font-weight: 600;"></p>
@@ -128,6 +152,36 @@
         `${data.email} · Actieve rol: ${data.hoofdRol}` +
         (huidig.actiefEvenementNaam ? ` (${huidig.actiefEvenementNaam})` : "");
 
+      // Vul wandelinschrijvingen & betalingen
+      const wandelBody = document.getElementById("mijnWandelInschrijvingenBody");
+      const wandelLijst = data.mijnWandelInschrijvingen || [];
+      if (wandelLijst.length === 0) {
+        wandelBody.innerHTML = `<tr><td colspan="5" class="small-muted">Je hebt nog geen wandelinschrijvingen.</td></tr>`;
+      } else {
+        wandelBody.innerHTML = wandelLijst.map(w => {
+          const isOpenstaand = (w.status || "").toLowerCase() === "openstaand";
+          const bedragTekst = Number(w.prijs).toLocaleString("nl-NL", { style: "currency", currency: "EUR" });
+          return `
+            <tr style="${isOpenstaand ? "background-color: #fefce8;" : ""}">
+              <td><strong>${w.evenementNaam}</strong><br><span class="small-muted">${w.locatie} · ${w.startDatum}</span></td>
+              <td>${w.afstandKm} km</td>
+              <td>${bedragTekst}</td>
+              <td>
+                <span style="padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; ${isOpenstaand ? "background: #fef08a; color: #854d0e;" : "background: #dcfce7; color: #166534;"}">
+                  ${w.status}
+                </span>
+              </td>
+              <td>
+                ${isOpenstaand
+                  ? `<a href="/clientapp/src/pages/betalen.html?inschrijvingId=${w.inschrijvingId}&bedrag=${w.prijs}" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.85rem; text-decoration: none;">Nu betalen →</a>`
+                  : `<span class="small-muted" style="color: #166534; font-weight: 600;">✓ Betaald</span>`
+                }
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
       // Vul beschikbare evenementen in dropdown
       const evSelect = document.getElementById("selectEvenement");
       evSelect.innerHTML = data.alleEvenementen.length === 0
@@ -140,7 +194,6 @@
       const tbody = document.getElementById("mijnDeelnamesBody");
       let rijenHtml = "";
 
-      // 1. Overkoepelende Admin-rol altijd bovenaan tonen voor systeem-Admins (zonder evenementkoppeling)
       if (isSysteemAdmin) {
         rijenHtml += `
           <tr style="${isNuActiefAlsAdmin ? "background-color: #eff6ff;" : ""}">
@@ -168,7 +221,6 @@
         `;
       }
 
-      // 2. Specifieke deelnames als Deelnemer of Vrijwilliger per evenement
       rijenHtml += (data.mijnDeelnames || []).map(d => {
         const isActief = (actiefEvId === d.evenementId) && (actieveRol === d.rol.toLowerCase());
         return `
@@ -198,7 +250,7 @@
       }).join("");
 
       tbody.innerHTML = rijenHtml === ""
-        ? `<tr><td colspan="5" class="small-muted">Je bent nog niet aangemeld voor een Avond4daagse. Gebruik het formulier hieronder om je op te geven!</td></tr>`
+        ? `<tr><td colspan="5" class="small-muted">Je hebt nog geen rol-koppelingen voor een Avond4daagse.</td></tr>`
         : rijenHtml;
     }
 

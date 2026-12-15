@@ -8,7 +8,7 @@
     <title>Inschrijven | Avond4daagse</title>
 
     <link rel="stylesheet" href="../../../css/style.css">
-    <link rel="stylesheet" href="../../../css/inschrijven.css">
+    <link rel="stylesheet" href="../../../css/inschrijven.css?v=2">
     <link rel="stylesheet" href="../../../css/site-nav.css">
     <script src="mobile-nav.js" defer></script>
 </head>
@@ -66,6 +66,8 @@
             <strong id="event-name">Evenement laden...</strong>
         </p>
 
+        <p id="ingelogd-melding" hidden style="color: #166534; font-weight: 600;"></p>
+
         <form id="inschrijf-form" novalidate>
 
             <!-- Afstand -->
@@ -107,6 +109,19 @@
                 <span id="email-error"></span>
             </div>
 
+            <!-- Wachtwoord: alleen zichtbaar als gebruiker nog NIET is ingelogd -->
+            <div id="wachtwoord-veld" hidden>
+                <label for="wachtwoord">Wachtwoord (voor nieuw account) *</label>
+
+                <input
+                    type="password"
+                    id="wachtwoord"
+                    name="wachtwoord"
+                    placeholder="Kies een wachtwoord voor je account">
+
+                <span id="wachtwoord-error"></span>
+            </div>
+
             <!-- School keuze -->
             <div>
                 <p>
@@ -133,7 +148,7 @@
             </div>
 
             <!-- SCHOOLVELDEN: alleen zichtbaar bij JA -->
-            <div id="school-velden" style="display: none;">
+            <div id="school-velden" hidden>
 
                 <div>
                     <label for="basisschool">
@@ -275,10 +290,14 @@ const resultaat = document.getElementById("inschrijf-resultaat");
 const schoolVelden = document.getElementById("school-velden");
 const basisschoolInput = document.getElementById("basisschool");
 const groepInput = document.getElementById("groep");
-const aantalBegeleidersInput =
-    document.getElementById("aantalBegeleiders");
-const herkenningsinformatieInput =
-    document.getElementById("herkenningsinformatie");
+const aantalBegeleidersInput = document.getElementById("aantalBegeleiders");
+const herkenningsinformatieInput = document.getElementById("herkenningsinformatie");
+
+const wachtwoordVeld = document.getElementById("wachtwoord-veld");
+const wachtwoordInput = document.getElementById("wachtwoord");
+const ingelogdMelding = document.getElementById("ingelogd-melding");
+
+let gebruikerIsIngelogd = false;
 
 if (evenementId > 0) {
     backLink.href = `evenement.html?id=${evenementId}`;
@@ -289,13 +308,38 @@ actieveEvenementSelectie.addEventListener("change", function () {
     const nieuwEvenementId = actieveEvenementSelectie.value;
 
     if (nieuwEvenementId) {
-        window.location.href =
-            `inschrijven.html?evenementId=${nieuwEvenementId}`;
+        window.location.href = `inschrijven.html?evenementId=${nieuwEvenementId}`;
     }
 });
 
+// Controleer of gebruiker al is ingelogd en vul gegevens in (of toon wachtwoordveld)
+async function controleerGebruiker() {
+    try {
+        const res = await fetch("/api/huidige-gebruiker");
+        if (!res.ok) throw new Error("Kon gebruikersstatus niet ophalen");
+
+        const data = await res.json();
+        if (data.ingelogd) {
+            gebruikerIsIngelogd = true;
+            document.getElementById("naam").value = data.naam || "";
+            document.getElementById("email").value = data.email || "";
+            wachtwoordVeld.hidden = true;
+
+            ingelogdMelding.textContent = `✓ Ingelogd als ${data.naam} (${data.email})`;
+            ingelogdMelding.hidden = false;
+        } else {
+            gebruikerIsIngelogd = false;
+            wachtwoordVeld.hidden = false;
+            ingelogdMelding.hidden = true;
+        }
+    } catch (error) {
+        gebruikerIsIngelogd = false;
+        wachtwoordVeld.hidden = false;
+    }
+}
+
 // Schoolvelden standaard verborgen
-schoolVelden.style.display = "none";
+schoolVelden.hidden = true;
 
 // Ja / Nee basisschool
 document.querySelectorAll('input[name="viaBasisschool"]')
@@ -306,23 +350,17 @@ document.querySelectorAll('input[name="viaBasisschool"]')
             const viaSchool = this.value === "ja";
 
             if (viaSchool) {
-                schoolVelden.style.display = "block";
+                schoolVelden.hidden = false;
             } else {
-                schoolVelden.style.display = "none";
+                schoolVelden.hidden = true;
 
-                // Schoolgegevens leegmaken
                 basisschoolInput.value = "";
                 groepInput.value = "";
                 aantalBegeleidersInput.value = "0";
                 herkenningsinformatieInput.value = "";
 
-                document.getElementById(
-                    "basisschool-error"
-                ).textContent = "";
-
-                document.getElementById(
-                    "groep-error"
-                ).textContent = "";
+                document.getElementById("basisschool-error").textContent = "";
+                document.getElementById("groep-error").textContent = "";
             }
         });
     });
@@ -331,45 +369,26 @@ async function laadEvenement() {
     const eventName = document.getElementById("event-name");
 
     try {
-        const response =
-            await fetch(`/api/evenementen/${evenementId}`);
-
-        if (!response.ok) {
-            throw new Error(
-                "Evenement kon niet worden geladen."
-            );
-        }
+        const response = await fetch(`/api/evenementen/${evenementId}`);
+        if (!response.ok) throw new Error("Evenement kon niet worden geladen.");
 
         const evenement = await response.json();
-
         eventName.textContent = evenement.naam;
-
     } catch (error) {
-        eventName.textContent =
-            "Evenement niet beschikbaar";
+        eventName.textContent = "Evenement niet beschikbaar";
     }
 }
 
 async function laadEvenementenSelectie() {
     try {
-        const response =
-            await fetch("/api/evenementen/publiek");
-
-        if (!response.ok) {
-            throw new Error(
-                "Evenementen konden niet worden geladen."
-            );
-        }
+        const response = await fetch("/api/evenementen/publiek");
+        if (!response.ok) throw new Error("Evenementen konden niet worden geladen.");
 
         const evenementen = await response.json();
-
         actieveEvenementSelectie.innerHTML = "";
 
         evenementen.forEach(evenement => {
-
-            const option =
-                document.createElement("option");
-
+            const option = document.createElement("option");
             option.value = evenement.id;
             option.textContent = evenement.naam;
 
@@ -379,63 +398,41 @@ async function laadEvenementenSelectie() {
 
             actieveEvenementSelectie.appendChild(option);
         });
-
     } catch (error) {
-        actieveEvenementSelectie.innerHTML =
-            '<option value="">Evenementen niet beschikbaar</option>';
+        actieveEvenementSelectie.innerHTML = '<option value="">Evenementen niet beschikbaar</option>';
     }
 }
 
 async function laadRoutes() {
-    const routeSelect =
-        document.getElementById("route");
+    const routeSelect = document.getElementById("route");
 
     try {
-        const response =
-            await fetch(`/api/evenementen/${evenementId}`);
-
-        if (!response.ok) {
-            throw new Error(
-                "Afstanden konden niet worden geladen."
-            );
-        }
+        const response = await fetch(`/api/evenementen/${evenementId}`);
+        if (!response.ok) throw new Error("Afstanden konden niet worden geladen.");
 
         const evenement = await response.json();
-
-        routeSelect.innerHTML =
-            '<option value="">Kies een afstand</option>';
+        routeSelect.innerHTML = '<option value="">Kies een afstand</option>';
 
         (evenement.afstanden || []).forEach(afstand => {
-
-            const option =
-                document.createElement("option");
-
+            const option = document.createElement("option");
             option.value = afstand.id;
 
-            const prijs =
-                Number(afstand.prijs).toLocaleString(
-                    "nl-NL",
-                    {
-                        style: "currency",
-                        currency: "EUR"
-                    }
-                );
+            const prijs = Number(afstand.prijs).toLocaleString("nl-NL", {
+                style: "currency",
+                currency: "EUR"
+            });
 
-            const starttijd =
-                String(afstand.starttijd)
-                    .substring(0, 5);
-
-            option.textContent =
-                `${afstand.afstandKm} km - ${prijs} - start ${starttijd}`;
+            const starttijd = String(afstand.starttijd).substring(0, 5);
+            option.textContent = `${afstand.afstandKm} km - ${prijs} - start ${starttijd}`;
 
             routeSelect.appendChild(option);
         });
-
     } catch (error) {
-        routeSelect.innerHTML =
-            '<option value="">Geen afstanden beschikbaar</option>';
+        routeSelect.innerHTML = '<option value="">Geen afstanden beschikbaar</option>';
     }
 }
+
+controleerGebruiker();
 
 if (evenementId > 0) {
     laadEvenementenSelectie();
@@ -443,245 +440,140 @@ if (evenementId > 0) {
     laadRoutes();
 }
 
-inschrijfForm.addEventListener(
-    "submit",
-    async function (event) {
+inschrijfForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
 
-        event.preventDefault();
+    const evenementAfstandId = Number(document.getElementById("route").value);
+    const naam = document.getElementById("naam").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const wachtwoord = wachtwoordInput.value;
 
-        const evenementAfstandId =
-            Number(
-                document.getElementById("route").value
-            );
+    const schoolKeuze = document.querySelector('input[name="viaBasisschool"]:checked');
+    const viaBasisschool = schoolKeuze?.value === "ja";
 
-        const naam =
-            document.getElementById("naam")
-                .value.trim();
+    const basisschool = viaBasisschool ? basisschoolInput.value.trim() : "";
+    const groep = viaBasisschool ? Number(groepInput.value) : 0;
+    const aantalKeerMeegelopen = Number(document.getElementById("aantalKeerMeegelopen").value);
+    const aantalBegeleiders = viaBasisschool ? Number(aantalBegeleidersInput.value) : 0;
+    const herkenningsinformatie = viaBasisschool ? herkenningsinformatieInput.value.trim() : "";
+    const telefoonnummer = document.getElementById("telefoonnummer").value.trim();
 
-        const email =
-            document.getElementById("email")
-                .value.trim();
+    // Errors leegmaken
+    document.getElementById("route-error").textContent = "";
+    document.getElementById("naam-error").textContent = "";
+    document.getElementById("email-error").textContent = "";
+    document.getElementById("wachtwoord-error").textContent = "";
+    document.getElementById("viaBasisschool-error").textContent = "";
+    document.getElementById("basisschool-error").textContent = "";
+    document.getElementById("groep-error").textContent = "";
+    document.getElementById("aantalKeerMeegelopen-error").textContent = "";
+    resultaat.hidden = true;
 
-        const schoolKeuze =
-            document.querySelector(
-                'input[name="viaBasisschool"]:checked'
-            );
+    let geldig = true;
 
-        const viaBasisschool =
-            schoolKeuze?.value === "ja";
+    if (!evenementAfstandId) {
+        document.getElementById("route-error").textContent = "Kies een afstand.";
+        geldig = false;
+    }
 
-        const basisschool =
-            viaBasisschool
-                ? basisschoolInput.value.trim()
-                : "";
+    if (!naam) {
+        document.getElementById("naam-error").textContent = "Naam is verplicht.";
+        geldig = false;
+    }
 
-        const groep =
-            viaBasisschool
-                ? Number(groepInput.value)
-                : 0;
+    if (!email) {
+        document.getElementById("email-error").textContent = "E-mailadres is verplicht.";
+        geldig = false;
+    }
 
-        const aantalKeerMeegelopen =
-            Number(
-                document.getElementById(
-                    "aantalKeerMeegelopen"
-                ).value
-            );
+    if (!gebruikerIsIngelogd && !wachtwoord) {
+        document.getElementById("wachtwoord-error").textContent = "Kies een wachtwoord om je account aan te maken.";
+        geldig = false;
+    }
 
-        const aantalBegeleiders =
-            viaBasisschool
-                ? Number(aantalBegeleidersInput.value)
-                : 0;
+    if (!schoolKeuze) {
+        document.getElementById("viaBasisschool-error").textContent = "Kies Ja of Nee.";
+        geldig = false;
+    }
 
-        const herkenningsinformatie =
-            viaBasisschool
-                ? herkenningsinformatieInput.value.trim()
-                : "";
-
-        const telefoonnummer =
-            document.getElementById(
-                "telefoonnummer"
-            ).value.trim();
-
-        // Errors leegmaken
-        document.getElementById(
-            "route-error"
-        ).textContent = "";
-
-        document.getElementById(
-            "naam-error"
-        ).textContent = "";
-
-        document.getElementById(
-            "email-error"
-        ).textContent = "";
-
-        document.getElementById(
-            "viaBasisschool-error"
-        ).textContent = "";
-
-        document.getElementById(
-            "basisschool-error"
-        ).textContent = "";
-
-        document.getElementById(
-            "groep-error"
-        ).textContent = "";
-
-        document.getElementById(
-            "aantalKeerMeegelopen-error"
-        ).textContent = "";
-
-        let geldig = true;
-
-        if (!evenementAfstandId) {
-            document.getElementById(
-                "route-error"
-            ).textContent =
-                "Kies een afstand.";
-
+    if (viaBasisschool) {
+        if (!basisschool) {
+            document.getElementById("basisschool-error").textContent = "Kies een basisschool.";
             geldig = false;
         }
 
-        if (!naam) {
-            document.getElementById(
-                "naam-error"
-            ).textContent =
-                "Naam is verplicht.";
-
+        if (groep < 1 || groep > 8) {
+            document.getElementById("groep-error").textContent = "Vul een geldige groep in.";
             geldig = false;
         }
+    }
 
-        if (!email) {
-            document.getElementById(
-                "email-error"
-            ).textContent =
-                "E-mailadres is verplicht.";
+    if (aantalKeerMeegelopen <= 0) {
+        document.getElementById("aantalKeerMeegelopen-error").textContent = "Vul in voor de hoeveelste keer je meeloopt.";
+        geldig = false;
+    }
 
-            geldig = false;
-        }
+    if (!geldig) {
+        return;
+    }
 
-        if (!schoolKeuze) {
-            document.getElementById(
-                "viaBasisschool-error"
-            ).textContent =
-                "Kies Ja of Nee.";
+    try {
+        // Stap 1: Als gebruiker nog niet is ingelogd, eerst een account aanmaken en inloggen
+        if (!gebruikerIsIngelogd) {
+            const regResponse = await fetch("/api/registreer-en-login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ naam, email, wachtwoord })
+            });
 
-            geldig = false;
-        }
-
-        // Schoolvalidatie alleen bij Ja
-        if (viaBasisschool) {
-
-            if (!basisschool) {
-                document.getElementById(
-                    "basisschool-error"
-                ).textContent =
-                    "Kies een basisschool.";
-
-                geldig = false;
-            }
-
-            if (groep < 1 || groep > 8) {
-                document.getElementById(
-                    "groep-error"
-                ).textContent =
-                    "Vul een geldige groep in.";
-
-                geldig = false;
-            }
-        }
-
-        if (aantalKeerMeegelopen <= 0) {
-            document.getElementById(
-                "aantalKeerMeegelopen-error"
-            ).textContent =
-                "Vul in voor de hoeveelste keer je meeloopt.";
-
-            geldig = false;
-        }
-
-        if (!geldig) {
-            return;
-        }
-
-        try {
-            const response =
-                await fetch(
-                    "/api/inschrijvingen",
-                    {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type":
-                                "application/json"
-                        },
-
-                        body: JSON.stringify({
-                            evenementId,
-                            evenementAfstandId,
-                            naam,
-                            email,
-                            viaBasisschool,
-                            basisschool,
-                            groep,
-                            aantalKeerMeegelopen,
-                            aantalBegeleiders,
-                            herkenningsinformatie,
-                            telefoonnummer
-                        })
-                    }
-                );
-
-            const data =
-                await response.json();
-
-            if (!response.ok) {
+            const regData = await regResponse.json();
+            if (!regResponse.ok) {
                 resultaat.hidden = false;
-
-                resultaat.textContent =
-                    data.message ||
-                    "Inschrijven is niet gelukt.";
-
+                resultaat.textContent = regData.message || "Account aanmaken is niet gelukt.";
                 return;
             }
 
-            const gekozenRoute =
-                document.getElementById("route")
-                    .selectedOptions[0]
-                    .textContent;
-
-            inschrijfForm.hidden = true;
-            resultaat.hidden = false;
-
-            let schoolOverzicht = "";
-
-            if (viaBasisschool) {
-                schoolOverzicht = `
-                    <p>
-                        <strong>Basisschool:</strong>
-                        ${basisschool}
-                    </p>
-
-                    <p>
-                        <strong>Groep:</strong>
-                        ${groep}
-                    </p>
-                `;
-            }
-
-           window.location.replace(
-    `betalen.html?inschrijvingId=${data.inschrijvingId}&bedrag=${data.prijs}`
-);
-
-        } catch (error) {
-            resultaat.hidden = false;
-
-            resultaat.textContent =
-                "Er ging iets mis. Probeer het opnieuw.";
+            gebruikerIsIngelogd = true;
         }
+
+        // Stap 2: Deelnemer inschrijven voor het evenement
+        const response = await fetch("/api/inschrijvingen", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                evenementId,
+                evenementAfstandId,
+                naam,
+                email,
+                viaBasisschool,
+                basisschool,
+                groep,
+                aantalKeerMeegelopen,
+                aantalBegeleiders,
+                herkenningsinformatie,
+                telefoonnummer
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            resultaat.hidden = false;
+            resultaat.textContent = data.message || "Inschrijven is niet gelukt.";
+            return;
+        }
+
+        window.location.replace(
+            `betalen.html?inschrijvingId=${data.inschrijvingId}&bedrag=${data.prijs}`
+        );
+
+    } catch (error) {
+        resultaat.hidden = false;
+        resultaat.textContent = "Er ging iets mis. Probeer het opnieuw.";
     }
-);
+});
 </script>
 
+<script src="/js/sessie.js"></script>
 </body>
 </html>

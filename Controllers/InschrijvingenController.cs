@@ -155,16 +155,39 @@ from betaling in betalingen.DefaultIfEmpty()
         var email = input.Email.Trim();
         var genormaliseerdEmail = email.ToLowerInvariant();
 
-        // Snelle geïndexeerde controle op dubbele inschrijving
-        var bestaatAl = await _context.Inschrijvingen
-            .AsNoTracking()
-            .AnyAsync(i =>
-                i.EvenementId == input.EvenementId &&
-                i.DeelnemerEmail == genormaliseerdEmail);
+        // Controle op bestaande inschrijving
+        var bestaandeInschrijving = await (
+            from i in _context.Inschrijvingen.AsNoTracking()
+            join a in _context.EvenementAfstanden.AsNoTracking()
+                on i.EvenementAfstandId equals a.Id
+            where i.EvenementId == input.EvenementId && i.DeelnemerEmail == genormaliseerdEmail
+            select new
+            {
+                i.Id,
+                i.Status,
+                a.Prijs,
+                a.AfstandKm,
+                a.Starttijd
+            }
+        ).FirstOrDefaultAsync();
 
-        if (bestaatAl)
+        if (bestaandeInschrijving != null)
         {
-            return BadRequest(new { message = "Je bent al ingeschreven voor dit evenement." });
+            // Als de inschrijving nog openstaat (niet betaald), stuur door naar betalen
+            if (string.Equals(bestaandeInschrijving.Status, "Openstaand", StringComparison.OrdinalIgnoreCase))
+            {
+                return Ok(new
+                {
+                    message = "Je hebt al een openstaande inschrijving. Je wordt doorgestuurd naar de betaalpagina.",
+                    inschrijvingId = bestaandeInschrijving.Id,
+                    status = bestaandeInschrijving.Status,
+                    afstandKm = bestaandeInschrijving.AfstandKm,
+                    prijs = bestaandeInschrijving.Prijs,
+                    starttijd = bestaandeInschrijving.Starttijd
+                });
+            }
+
+            return BadRequest(new { message = "Je bent al ingeschreven en hebt al betaald voor dit evenement." });
         }
 
         // Deelnemer opslaan
@@ -203,8 +226,6 @@ from betaling in betalingen.DefaultIfEmpty()
         }
         catch (DbUpdateException)
         {
-            // Maak de ChangeTracker eerst leeg zodat de mislukte Inschrijving
-            // niet opnieuw wordt meegestuurd bij het opruimen van de Deelnemer.
             _context.ChangeTracker.Clear();
 
             var opgeslagenDeelnemer = await _context.Deelnemers.FindAsync(deelnemer.Id);
