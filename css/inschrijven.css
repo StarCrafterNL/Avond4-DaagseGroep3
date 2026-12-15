@@ -7,10 +7,17 @@
     margin-top: 24px;
 }
 
-#inschrijf-form > div {
+#inschrijf-form > div,
+#school-velden > div {
     display: flex;
     flex-direction: column;
     gap: 7px;
+}
+
+#school-velden {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
 }
 
 #inschrijf-form label {
@@ -19,22 +26,29 @@
 
 #inschrijf-form input[type="text"],
 #inschrijf-form input[type="email"],
-#inschrijf-form select {
+#inschrijf-form input[type="password"],
+#inschrijf-form input[type="number"],
+#inschrijf-form input[type="tel"],
+#inschrijf-form select,
+#inschrijf-form textarea {
     width: 100%;
     padding: 12px 14px;
     border: 1px solid #ccc;
     border-radius: 6px;
     font: inherit;
     box-sizing: border-box;
+    background-color: #ffffff;
 }
 
 #inschrijf-form input:focus,
-#inschrijf-form select:focus {
+#inschrijf-form select:focus,
+#inschrijf-form textarea:focus {
     outline: 2px solid #1f5f3b;
     outline-offset: 1px;
 }
 
-#inschrijf-form input[type="checkbox"] {
+#inschrijf-form input[type="checkbox"],
+#inschrijf-form input[type="radio"] {
     width: auto;
     margin-right: 8px;
 }
@@ -57,7 +71,12 @@
 
 #route-error,
 #naam-error,
-#email-error {
+#email-error,
+#wachtwoord-error,
+#viaBasisschool-error,
+#basisschool-error,
+#groep-error,
+#aantalKeerMeegelopen-error {
     color: #b42318;
     font-size: 0.9rem;
 }

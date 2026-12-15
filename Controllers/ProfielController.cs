@@ -37,6 +37,56 @@ namespace Avond4Daagse.Controllers
             string systeemRol = gebruiker?.Rol ?? User.FindFirstValue(ClaimTypes.Role) ?? "Deelnemer";
             string actieveRol = User.FindFirstValue(ClaimTypes.Role) ?? systeemRol;
 
+            string schoonEmail = email.Trim().ToLowerInvariant();
+            var mijnWandelInschrijvingen = await (
+                from i in _context.Inschrijvingen.AsNoTracking()
+                join e in _context.Evenementen.AsNoTracking() on i.EvenementId equals e.Id
+                join a in _context.EvenementAfstanden.AsNoTracking() on i.EvenementAfstandId equals a.Id
+                where i.DeelnemerEmail == schoonEmail
+                orderby i.InschrijfDatum descending
+                select new
+                {
+                    inschrijvingId = i.Id,
+                    evenementId = e.Id,
+                    evenementNaam = e.Naam,
+                    locatie = e.Locatie,
+                    startDatum = e.StartDatum.ToString("dd-MM-yyyy"),
+                    afstandKm = a.AfstandKm,
+                    prijs = a.Prijs,
+                    status = i.Status
+                }
+            ).ToListAsync();
+
+            // Zorg dat elke betaalde inschrijving ook als Deelnemer-koppeling in EvenementGebruikers staat
+            bool nieuweKoppelingToegevoegd = false;
+            foreach (var inschrijving in mijnWandelInschrijvingen)
+            {
+                bool isBetaald = !string.Equals(inschrijving.status, "Openstaand", StringComparison.OrdinalIgnoreCase);
+                if (isBetaald)
+                {
+                    bool koppelingBestaat = await _context.EvenementGebruikers
+                        .AnyAsync(eg => eg.GebruikerId == gebruikerId
+                                     && eg.EvenementId == inschrijving.evenementId
+                                     && eg.Rol == "Deelnemer");
+
+                    if (!koppelingBestaat)
+                    {
+                        _context.EvenementGebruikers.Add(new EvenementGebruiker
+                        {
+                            EvenementId = inschrijving.evenementId,
+                            GebruikerId = gebruikerId,
+                            Rol = "Deelnemer"
+                        });
+                        nieuweKoppelingToegevoegd = true;
+                    }
+                }
+            }
+
+            if (nieuweKoppelingToegevoegd)
+            {
+                await _context.SaveChangesAsync();
+            }
+
             var alleEvenementen = await _context.Evenementen
                 .OrderBy(e => e.StartDatum)
                 .Select(e => new
@@ -74,7 +124,8 @@ namespace Avond4Daagse.Controllers
                 hoofdRol = actieveRol,
                 systeemRol,
                 alleEvenementen,
-                mijnDeelnames
+                mijnDeelnames,
+                mijnWandelInschrijvingen
             });
         }
 
@@ -97,11 +148,11 @@ namespace Avond4Daagse.Controllers
                 return BadRequest(new { melding = "Kies een evenement en een rol." });
             }
 
-            var toegestaneZelfRollen = new[] { "Deelnemer", "Vrijwilliger" };
+            var toegestaneZelfRollen = new[] { "Vrijwilliger" };
             string gekozenRol = dto.Rol.Trim();
             if (!toegestaneZelfRollen.Contains(gekozenRol))
             {
-                return BadRequest(new { melding = "Je kunt jezelf alleen inschrijven als Deelnemer of Vrijwilliger." });
+                return BadRequest(new { melding = "Je kunt jezelf via je profiel alleen inschrijven als Vrijwilliger." });
             }
 
             bool evenementBestaat = await _context.Evenementen.AnyAsync(e => e.Id == dto.EvenementId);
@@ -241,6 +292,6 @@ namespace Avond4Daagse.Controllers
     public class ProfielInschrijfDto
     {
         public int EvenementId { get; set; }
-        public string Rol { get; set; } = "Deelnemer";
+        public string Rol { get; set; } = "Vrijwilliger";
     }
 }

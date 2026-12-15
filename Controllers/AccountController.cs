@@ -76,6 +76,73 @@ namespace Avond4Daagse.Controllers
             return RedirectToAction("Login");
         }
 
+        [HttpPost("/verwerk-registratie")]
+        public async Task<IActionResult> VerwerkRegistratie(string naam, string email, string wachtwoord)
+        {
+            if (string.IsNullOrWhiteSpace(naam) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(wachtwoord))
+            {
+                return Redirect("/clientapp/src/pages/aanmeldpagina.html?error=leeg");
+            }
+
+            string schoonEmail = email.Trim().ToLower();
+
+            bool emailBestaat = await _context.Gebruikers
+                .AnyAsync(g => g.Email.ToLower() == schoonEmail);
+
+            if (emailBestaat)
+            {
+                return Redirect("/clientapp/src/pages/aanmeldpagina.html?error=bestaat");
+            }
+
+            var nieuweGebruiker = new Gebruiker
+            {
+                Naam = naam.Trim(),
+                Email = schoonEmail,
+                WachtwoordHash = PasswordService.Hash(wachtwoord),
+                Rol = "Deelnemer"
+            };
+
+            _context.Gebruikers.Add(nieuweGebruiker);
+            await _context.SaveChangesAsync();
+
+            // Direct inloggen en doorsturen naar de profielpagina
+            await SignInGebruikerAsync(nieuweGebruiker);
+            return Redirect("/clientapp/src/pages/profiel.html");
+        }
+
+        [HttpPost("/api/registreer-en-login")]
+        public async Task<IActionResult> RegistreerEnLogin([FromBody] SnelleRegistratieDto dto)
+        {
+            if (dto == null || string.IsNullOrWhiteSpace(dto.Naam) || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Wachtwoord))
+            {
+                return BadRequest(new { message = "Vul naam, e-mailadres en wachtwoord in om een account aan te maken." });
+            }
+
+            string schoonEmail = dto.Email.Trim().ToLower();
+
+            bool emailBestaat = await _context.Gebruikers
+                .AnyAsync(g => g.Email.ToLower() == schoonEmail);
+
+            if (emailBestaat)
+            {
+                return BadRequest(new { message = "Dit e-mailadres heeft al een account. Log eerst in of gebruik een ander e-mailadres." });
+            }
+
+            var nieuweGebruiker = new Gebruiker
+            {
+                Naam = dto.Naam.Trim(),
+                Email = schoonEmail,
+                WachtwoordHash = PasswordService.Hash(dto.Wachtwoord),
+                Rol = "Deelnemer"
+            };
+
+            _context.Gebruikers.Add(nieuweGebruiker);
+            await _context.SaveChangesAsync();
+
+            await SignInGebruikerAsync(nieuweGebruiker);
+            return Ok(new { succes = true });
+        }
+
         [HttpGet]
         public IActionResult Login()
         {
@@ -235,5 +302,12 @@ namespace Avond4Daagse.Controllers
             await SignInGebruikerAsync(testGebruiker);
             return Content($"Ingelogd met test-rol: {rol}");
         }
+    }
+
+    public class SnelleRegistratieDto
+    {
+        public string Naam { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Wachtwoord { get; set; } = "";
     }
 }
