@@ -100,7 +100,24 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 const portaalLinks = rolConfig[schoneRol] || [];
                 const loginLink = document.querySelector('header nav a[href*="inlogpagina.html"], nav a[href*="inlogpagina.html"]');
+                // Penningmeester ziet alleen relevante navigatie
+if (schoneRol === "penningmeester") {
+    const toegestaneLinks = [
+        "privacy.html",
+        "inlogpagina.html",
+        "penningmeester.html",
+        "draaiboek.html",
+        "profiel.html"
+    ];
 
+    document.querySelectorAll("#main-menu a").forEach(link => {
+        const href = (link.getAttribute("href") || "").toLowerCase();
+
+        if (!toegestaneLinks.some(pagina => href.includes(pagina))) {
+            link.closest("li")?.remove();
+        }
+    });
+}
                 if (loginLink) {
                     const menuParent = loginLink.closest("ul") || loginLink.parentElement;
                     const voorbeeldLink = Array.from(menuParent.querySelectorAll("a"))
