@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Betaling hervatten | Avond4daagse</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7fa;
+            color: #222;
+        }
+
+        header {
+            background: white;
+            padding: 18px 30px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        header a {
+            color: #222;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        main {
+            max-width: 600px;
+            margin: 60px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            margin-top: 20px;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #bbb;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 24px;
+            padding: 13px;
+            border: 0;
+            border-radius: 6px;
+            background: #222;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        #melding {
+            margin-top: 20px;
+        }
+
+        .error {
+            color: #b42318;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <a href="/index.html">Avond4daagse</a>
+</header>
+
+<main>
+    <div class="card">
+
+        <h1>Betaling hervatten</h1>
+
+        <p>
+            Heb je je al ingeschreven maar nog niet betaald?
+            Vul hieronder je inschrijvingsnummer en e-mailadres in.
+        </p>
+
+        <form id="hervatForm">
+
+            <label for="inschrijvingId">
+                Inschrijvingsnummer
+            </label>
+
+            <input
+                id="inschrijvingId"
+                type="text"
+                placeholder="Bijvoorbeeld INS-0007"
+                required
+            >
+
+            <label for="email">
+                E-mailadres
+            </label>
+
+            <input
+                id="email"
+                type="email"
+                required
+            >
+
+            <button type="submit">
+                Betaling hervatten
+            </button>
+
+        </form>
+
+        <div id="melding"></div>
+
+    </div>
+</main>
+
+<script>
+    const form = document.getElementById("hervatForm");
+    const melding = document.getElementById("melding");
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        melding.textContent = "";
+        melding.className = "";
+
+        const nummer = document
+            .getElementById("inschrijvingId")
+            .value
+            .trim();
+
+        const email = document
+            .getElementById("email")
+            .value
+            .trim();
+
+        // INS-0007 wordt bijvoorbeeld 7
+        const inschrijvingId = parseInt(
+            nummer.replace(/^INS-/i, ""),
+            10
+        );
+
+        if (!inschrijvingId) {
+            melding.textContent =
+                "Vul een geldig inschrijvingsnummer in.";
+            melding.className = "error";
+            return;
+        }
+
+        try {
+
+            const response = await fetch(
+                `/api/betalingen/hervatten/${inschrijvingId}?email=${encodeURIComponent(email)}`
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                melding.textContent =
+                    data.message || "Inschrijving niet gevonden.";
+                melding.className = "error";
+                return;
+            }
+
+            window.location.href =
+                `betalen.html?inschrijvingId=${data.inschrijvingId}&bedrag=${data.bedrag}`;
+
+        } catch (error) {
+
+            console.error(error);
+
+            melding.textContent =
+                "Er ging iets mis. Probeer het opnieuw.";
+
+            melding.className = "error";
+        }
+    });
+</script>
+
+</body>
+</html>
