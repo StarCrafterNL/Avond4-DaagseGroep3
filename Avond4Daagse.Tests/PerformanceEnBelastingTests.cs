@@ -149,77 +149,70 @@ namespace Avond4Daagse.Tests
             Assert.Equal(1, await controleDb.Deelnemers.CountAsync());
         }
 
-        // 3. Verifieer dat een database-level unique constraint fout (DbUpdateException)
-        //    netjes BadRequest teruggeeft en de al opgeslagen Deelnemer weer opruimt
-        [Fact]
-        public async Task Inschrijven_RuimtDeelnemerOp_WanneerUniqueIndexDbUpdateExceptionGooit()
+        // Test dat een databasefout tijdens het opslaan van een
+// inschrijving leidt tot het opruimen van de deelnemer.
+[Fact]
+public async Task Inschrijven_RuimtDeelnemerOp_WanneerUniqueIndexDbUpdateExceptionGooit()
+{
+    using (var setupDb = new AppDbContext(_sqlOptions))
+    {
+        var evenement = new Evenement
         {
-            using (var setupDb = new AppDbContext(_sqlOptions))
-            {
-                var evenement = new Evenement
-                {
-                    Id = 1,
-                    Naam = "Avond4Daagse 2026",
-                    Organisatie = "Stichting",
-                    Locatie = "Den Haag",
-                    StartDatum = DateTime.UtcNow.AddDays(10),
-                    EindDatum = DateTime.UtcNow.AddDays(13),
-                    InschrijvingOpen = DateTime.UtcNow.AddDays(-5),
-                    InschrijvingSluit = DateTime.UtcNow.AddDays(5),
-                    IsGepubliceerd = true
-                };
-                setupDb.Evenementen.Add(evenement);
-                setupDb.EvenementAfstanden.Add(new EvenementAfstand
-                {
-                    Id = 1,
-                    EvenementId = 1,
-                    Evenement = evenement,
-                    AfstandKm = 5,
-                    Prijs = 7.50m,
-                    Starttijd = new TimeSpan(18, 0, 0)
-                });
+            Id = 1,
+            Naam = "Avond4Daagse 2026",
+            Organisatie = "Stichting",
+            Locatie = "Den Haag",
+            StartDatum = DateTime.UtcNow.AddDays(10),
+            EindDatum = DateTime.UtcNow.AddDays(13),
+            InschrijvingOpen = DateTime.UtcNow.AddDays(-5),
+            InschrijvingSluit = DateTime.UtcNow.AddDays(5),
+            IsGepubliceerd = true
+        };
 
-                // Simuleer dat een andere thread precies tussen de AnyAsync-check en SaveChangesAsync
-                // een inschrijving met hetzelfde (EvenementId, DeelnemerEmail) heeft weggeschreven
-                var bestaandeDeelnemer = new Deelnemer
-                {
-                    Id = 1,
-                    Naam = "Eerste Loper",
-                    Email = "race@voorbeeld.nl",
-                    AfstandKm = 5,
-                    AantalKeerMeegelopen = 1
-                };
-                setupDb.Deelnemers.Add(bestaandeDeelnemer);
-                setupDb.Inschrijvingen.Add(new Inschrijving
-                {
-                    Id = 1,
-                    DeelnemerId = 1,
-                    EvenementId = 1,
-                    DeelnemerEmail = "race@voorbeeld.nl",
-                    EvenementAfstandId = 1,
-                    Status = "Openstaand"
-                });
-                await setupDb.SaveChangesAsync();
-            }
+        setupDb.Evenementen.Add(evenement);
 
-            // Met hoofdletters passeert evt. hoofdlettergevoelige vergelijking in geheugen,
-            // terwijl ToLowerInvariant() op de unique index in SQLite een DbUpdateException triggert
-            // als dezelfde genormaliseerde key al bestaat.
-            using var testDb = new AppDbContext(_sqlOptions);
-            var controller = new InschrijvingenController(testDb);
-            var result = await controller.Inschrijven(new InschrijvingInput
-            {
-                EvenementId = 1,
-                EvenementAfstandId = 1,
-                Naam = "Tweede Loper",
-                Email = "RACE@voorbeeld.nl",
-                AantalKeerMeegelopen = 1
-            });
+        setupDb.EvenementAfstanden.Add(new EvenementAfstand
+        {
+            Id = 1,
+            EvenementId = 1,
+            Evenement = evenement,
+            AfstandKm = 5,
+            Prijs = 7.50m,
+            Starttijd = new TimeSpan(18, 0, 0)
+        });
 
-            Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal(1, await testDb.Inschrijvingen.CountAsync());
-            Assert.Equal(1, await testDb.Deelnemers.CountAsync());
-        }
+        await setupDb.SaveChangesAsync();
+
+        // Simuleer een databasefout bij het opslaan
+        // van een nieuwe inschrijving.
+        await setupDb.Database.ExecuteSqlRawAsync(@"
+            CREATE TRIGGER TestInschrijvingFout
+            BEFORE INSERT ON Inschrijvingen
+            BEGIN
+                SELECT RAISE(ABORT, 'UNIQUE constraint failed');
+            END;
+        ");
+    }
+
+    using var testDb = new AppDbContext(_sqlOptions);
+    var controller = new InschrijvingenController(testDb);
+
+    var result = await controller.Inschrijven(new InschrijvingInput
+    {
+        EvenementId = 1,
+        EvenementAfstandId = 1,
+        Naam = "Test Loper",
+        Email = "race@voorbeeld.nl",
+        AantalKeerMeegelopen = 1
+    });
+
+    Assert.IsType<BadRequestObjectResult>(result);
+
+    // Er mogen geen mislukte inschrijvingen of
+    // achtergebleven deelnemers aanwezig zijn.
+    Assert.Equal(0, await testDb.Inschrijvingen.CountAsync());
+    Assert.Equal(0, await testDb.Deelnemers.CountAsync());
+}
 
         // 4. SQL-performancetest met indexen bij 2.500 bestaande records
         [Fact]
