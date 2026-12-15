@@ -26,8 +26,12 @@ public class InschrijvingenController : ControllerBase
             from inschrijving in _context.Inschrijvingen.AsNoTracking()
             join deelnemer in _context.Deelnemers.AsNoTracking()
                 on inschrijving.DeelnemerId equals deelnemer.Id
+
             join afstand in _context.EvenementAfstanden.AsNoTracking()
                 on inschrijving.EvenementAfstandId equals afstand.Id
+                join betaling in _context.Betalingen.AsNoTracking()
+    on inschrijving.Id equals betaling.InschrijvingId into betalingen
+from betaling in betalingen.DefaultIfEmpty()
             where afstand.EvenementId == evenementId
             orderby inschrijving.InschrijfDatum descending
             select new
@@ -36,7 +40,9 @@ public class InschrijvingenController : ControllerBase
                 inschrijving.DeelnemerId,
                 inschrijving.EvenementAfstandId,
                 inschrijving.InschrijfDatum,
-                inschrijving.Status,
+                Status = betaling != null
+    ? betaling.Status
+    : inschrijving.Status,
 
                 Deelnemer = new
                 {

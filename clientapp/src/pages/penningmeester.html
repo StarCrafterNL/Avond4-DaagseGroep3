@@ -7,7 +7,9 @@
   <title>Financiën | Avond4daagse</title>
   <link rel="stylesheet" href="../../../css/info-pages.css">
   <link rel="stylesheet" href="../../../css/site-nav.css">
-  <script src="penningmeester.js" defer></script>
+  <!-- Oude financiële schooldemo tijdelijk uitgeschakeld voor US 4.3
+<script src="penningmeester.js" defer></script>
+-->
   <script src="mobile-nav.js" defer></script>
 </head>
 <body class="info-page finance-page">
@@ -36,19 +38,121 @@
       <div>
         <p class="eyebrow">Penningmeester · Overzicht</p>
         <h1>Financiën</h1>
-        <p class="subheading">Bekijk inkomsten, uitgaven, transacties en facturen per jaar.</p>
-        <div class="payments-nav">
+<p class="subheading">Bekijk de actuele financiële gegevens van een evenement.</p>        <div class="payments-nav">
     <a href="betalingen-overzicht.html">Betalingen bekijken →</a>
 </div>
       </div>
-      <div class="heading-actions">
-        <button type="button" class="btn btn-primary" id="addTransactionBtn">+ Transactie toevoegen</button>
-        <button type="button" class="btn btn-secondary" id="uploadInvoiceBtn">↑ Factuur uploaden</button>
-      </div>
+      <!-- Oude demo-acties tijdelijk verborgen
+<div class="heading-actions">
+    <button type="button" class="btn btn-primary" id="addTransactionBtn">+ Transactie toevoegen</button>
+    <button type="button" class="btn btn-secondary" id="uploadInvoiceBtn">↑ Factuur uploaden</button>
+</div>
+-->
     </div>
 
-    <p class="demo-note"><strong>Schooldemo:</strong> alle bedragen en transacties bij het eerste bezoek zijn fictieve voorbeelden. Je wijzigingen worden alleen in deze browser opgeslagen, niet op een server.</p>
+<!--
+<p class="demo-note"><strong>Schooldemo:</strong> alle bedragen en transacties bij het eerste bezoek zijn fictieve voorbeelden. Je wijzigingen worden alleen in deze browser opgeslagen, niet op een server.</p>
+-->
+    <section class="card" style="margin-bottom: 24px;">
+  <div class="section-heading">
+    <div>
+      <h2>Financieel overzicht</h2>
+      <p>Actuele financiële gegevens van het geselecteerde evenement.</p>
+    </div>
 
+    <select id="financeEventSelect" aria-label="Kies evenement">
+      <option value="">Evenementen laden...</option>
+    </select>
+  </div>
+
+  <div class="overview-grid">
+
+    <article class="card">
+      <h3>Totaal ontvangen</h3>
+      <p class="balance-amount" id="realTotalReceived">€ 0,00</p>
+      <p class="small-muted">Totaal van betaalde inschrijvingen</p>
+    </article>
+
+    <article class="card">
+      <h3>Openstaande betalingen</h3>
+      <p class="balance-amount" id="realOutstandingCount">0</p>
+      <p class="small-muted">Aantal inschrijvingen dat nog moet betalen</p>
+    </article>
+
+    <article class="card">
+      <h3>Verwacht eindbedrag</h3>
+      <p class="balance-amount" id="realExpectedTotal">€ 0,00</p>
+      <p class="small-muted">Totaal wanneer alle inschrijvingen betaald zijn</p>
+    </article>
+
+    </div>
+
+  <div class="card" style="margin-top: 24px;">
+    <h3>Voortgang inkomsten</h3>
+
+    <p class="small-muted">
+      Hoeveel van het verwachte eindbedrag al is ontvangen.
+    </p>
+
+    <div style="
+      width: 100%;
+      height: 22px;
+      background: #e5e7eb;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 16px;
+    ">
+      <div id="financeProgressBar" style="
+        width: 0%;
+        height: 100%;
+        background: #22c55e;
+        transition: width 0.4s ease;
+      "></div>
+    </div>
+
+    <p style="margin-top: 10px;">
+      <strong id="financeProgressText">0%</strong>
+      van het verwachte bedrag ontvangen
+    </p>
+  </div>
+  <div class="card" style="margin-top: 24px;">
+  <h3>Inkomsten per inschrijvingstype</h3>
+  <p class="small-muted">
+    Ontvangen bedrag via basisscholen en individuele inschrijvingen.
+  </p>
+
+  <div style="margin-top: 24px;">
+    <p>
+      <strong>Via basisschool</strong>
+      <span id="schoolIncomeText" style="float:right;">€ 0,00</span>
+    </p>
+
+    <div style="height: 28px; background:#e5e7eb; border-radius:8px; overflow:hidden;">
+      <div id="schoolIncomeBar"
+           style="height:100%; width:0%; background:#4f7c55; transition:width .4s;">
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top: 22px;">
+    <p>
+      <strong>Individueel</strong>
+      <span id="individualIncomeText" style="float:right;">€ 0,00</span>
+    </p>
+
+    <div style="height: 28px; background:#e5e7eb; border-radius:8px; overflow:hidden;">
+      <div id="individualIncomeBar"
+           style="height:100%; width:0%; background:#6687a8; transition:width .4s;">
+      </div>
+    </div>
+  </div>
+</div>
+
+</section>
+
+<!--
+OUDE FINANCIËLE SCHOOLDEMO
+Tijdelijk verborgen. Code behouden voor bestaand teamwerk.
     <section class="overview-grid" aria-label="Financieel overzicht">
       <article class="card balance-card">
         <h2>Totaal in kas</h2>
@@ -177,6 +281,116 @@
     </form>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  -->
+  <script>
+  const financeEventSelect = document.getElementById("financeEventSelect");
+
+  const euroFormat = value =>
+    new Intl.NumberFormat("nl-NL", {
+      style: "currency",
+      currency: "EUR"
+    }).format(value);
+
+  async function laadFinancieleEvenementen() {
+    try {
+      const response = await fetch("/api/evenementen/publiek");
+
+      if (!response.ok) {
+        throw new Error("Evenementen konden niet worden geladen.");
+      }
+
+      const evenementen = await response.json();
+
+      if (evenementen.length === 0) {
+        financeEventSelect.innerHTML =
+          '<option value="">Geen evenementen beschikbaar</option>';
+        return;
+      }
+
+      financeEventSelect.innerHTML = evenementen
+        .map(event =>
+          `<option value="${event.id}">${event.naam}</option>`
+        )
+        .join("");
+
+      financeEventSelect.value = evenementen[0].id;
+
+      await laadFinancieelOverzicht(financeEventSelect.value);
+
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  async function laadFinancieelOverzicht(evenementId) {
+    if (!evenementId) return;
+
+    try {
+      const response = await fetch(
+        `/api/betalingen/financieel-overzicht/${evenementId}`
+      );
+
+      if (response.status === 401 || response.status === 403) {
+        console.error("Geen toegang tot financieel overzicht.");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error("Financieel overzicht kon niet worden geladen.");
+      }
+
+      const data = await response.json();
+
+      document.getElementById("realTotalReceived").textContent =
+        euroFormat(data.totaalOntvangen);
+
+      document.getElementById("realOutstandingCount").textContent =
+        data.openstaandeBetalingen;
+
+      document.getElementById("realExpectedTotal").textContent =
+        euroFormat(data.verwachtEindbedrag);
+        const percentage = data.verwachtEindbedrag > 0
+  ? (data.totaalOntvangen / data.verwachtEindbedrag) * 100
+  : 0;
+
+const veiligPercentage = Math.min(percentage, 100);
+
+document.getElementById("financeProgressBar").style.width =
+  `${veiligPercentage}%`;
+
+document.getElementById("financeProgressText").textContent =
+  `${Math.round(percentage)}%`;
+const schoolIncome = data.inkomstenPerType.basisschool;
+const individualIncome = data.inkomstenPerType.individueel;
+
+document.getElementById("schoolIncomeText").textContent =
+  euroFormat(schoolIncome);
+
+document.getElementById("individualIncomeText").textContent =
+  euroFormat(individualIncome);
+
+const maxIncome = Math.max(
+  schoolIncome,
+  individualIncome,
+  1
+);
+
+document.getElementById("schoolIncomeBar").style.width =
+  `${(schoolIncome / maxIncome) * 100}%`;
+
+document.getElementById("individualIncomeBar").style.width =
+  `${(individualIncome / maxIncome) * 100}%`;
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  financeEventSelect.addEventListener("change", () => {
+    laadFinancieelOverzicht(financeEventSelect.value);
+  });
+
+  laadFinancieleEvenementen();
+</script>
   <script src="/js/sessie.js"></script>
 </body>
 </html>
