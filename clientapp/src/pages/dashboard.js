@@ -109,6 +109,25 @@ let huidigeInschrijvingen = [];
         // Totaal aantal deelnemers van het geselecteerde evenement
         deelnemersCount.textContent =
             huidigeInschrijvingen.length;
+            // Werkelijke opbrengst van het geselecteerde evenement
+const opbrengstResponse = await fetch(
+    `/api/betalingen/opbrengst/${evenementId}`,
+    {
+        credentials: "same-origin",
+        cache: "no-store"
+    }
+);
+
+if (opbrengstResponse.ok) {
+    const data = await opbrengstResponse.json();
+
+    document.getElementById("dashboardOpbrengst").textContent =
+        new Intl.NumberFormat("nl-NL", {
+            style: "currency",
+            currency: "EUR"
+        }).format(data.totaalOntvangen);
+}
+            
 
         // Bij wisselen van evenement weer alle inschrijvingen tonen
         inschrijvingenFilter.value = "alle";

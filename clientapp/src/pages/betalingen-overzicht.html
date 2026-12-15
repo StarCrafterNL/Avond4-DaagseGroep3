@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Betalingen | Avond4daagse</title>
+
+    <link rel="stylesheet" href="../../../css/info-pages.css">
+    <link rel="stylesheet" href="../../../css/site-nav.css">
+
+    <style>
+        .payments-container {
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        .payments-header {
+            margin-bottom: 30px;
+        }
+
+        .payments-header h1 {
+            margin-bottom: 8px;
+        }
+
+        .payments-nav {
+            display: flex;
+            gap: 12px;
+            margin: 24px 0;
+        }
+
+        .payments-nav a {
+            padding: 10px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            border: 1px solid #416b4b;
+            color: #416b4b;
+            font-weight: 600;
+        }
+
+        .payments-nav a.active {
+            background: #416b4b;
+            color: white;
+        }
+
+        .payment-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+
+        .filters input,
+        .filters select {
+            padding: 10px 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            font-weight: 700;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .status-betaald {
+            background: #dff3e4;
+            color: #246235;
+        }
+
+        .status-openstaand {
+            background: #fff3cd;
+            color: #755b00;
+        }
+
+        .status-mislukt {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        .status-geannuleerd {
+            background: #e2e3e5;
+            color: #41464b;
+        }
+
+        #message {
+            margin: 20px 0;
+        }
+
+        @media (max-width: 700px) {
+            .payments-container {
+                padding: 24px 16px;
+            }
+        }
+    </style>
+</head>
+
+<body class="info-page">
+
+<header class="site-header">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
+        <div class="nav-top">
+            <a href="../../../index.html" class="logo">Avond4daagse</a>
+        </div>
+
+        <ul class="nav-links">
+            <li><a href="penningmeester.html">Financiën</a></li>
+            <li><a href="betalingen-overzicht.html">Betalingen</a></li>
+            <li><a href="../../../index.html">Home</a></li>
+        </ul>
+    </nav>
+</header>
+
+<main class="payments-container">
+
+    <div class="payments-header">
+        <p class="eyebrow">Penningmeester · Betalingen</p>
+        <h1>Betalingenoverzicht</h1>
+        <p>Bekijk alle inschrijvingen en de bijbehorende betaalstatus.</p>
+    </div>
+
+    <div class="payments-nav">
+        <a href="penningmeester.html">Financiën</a>
+        <a href="betalingen-overzicht.html" class="active">Betalingen</a>
+    </div>
+
+    <section class="payment-card">
+
+        <div class="filters">
+
+            <select id="eventFilter" aria-label="Kies evenement">
+                <option value="">Evenementen laden...</option>
+            </select>
+
+            <input
+                id="searchInput"
+                type="search"
+                placeholder="Zoek op naam of e-mail"
+                aria-label="Zoeken"
+            >
+
+            <select id="statusFilter" aria-label="Filter op betaalstatus">
+                <option value="all">Alle statussen</option>
+                <option value="Betaald">Betaald</option>
+                <option value="Openstaand">Openstaand</option>
+                <option value="Mislukt">Mislukt</option>
+                <option value="Geannuleerd">Geannuleerd</option>
+            </select>
+
+        </div>
+
+        <p id="message">Betalingen laden...</p>
+
+        <div class="table-scroll">
+            <table id="paymentsTable" hidden>
+                <thead>
+                    <tr>
+                        <th>Inschrijving</th>
+                        <th>Deelnemer</th>
+                        <th>E-mail</th>
+                        <th>Afstand</th>
+                        <th>Bedrag</th>
+                        <th>Status</th>
+                        <th>Betaaldatum</th>
+                    </tr>
+                </thead>
+
+                <tbody id="paymentsBody"></tbody>
+            </table>
+        </div>
+
+    </section>
+
+</main>
+
+<script>
+    let betalingen = [];
+
+    const body = document.getElementById("paymentsBody");
+    const table = document.getElementById("paymentsTable");
+    const message = document.getElementById("message");
+
+    const eventFilter = document.getElementById("eventFilter");
+    const searchInput = document.getElementById("searchInput");
+    const statusFilter = document.getElementById("statusFilter");
+
+    function escapeHtml(value) {
+        const div = document.createElement("div");
+        div.textContent = value ?? "";
+        return div.innerHTML;
+    }
+
+    function euro(bedrag) {
+        return new Intl.NumberFormat("nl-NL", {
+            style: "currency",
+            currency: "EUR"
+        }).format(bedrag);
+    }
+
+    function statusClass(status) {
+        return `status-${String(status).toLowerCase()}`;
+    }
+
+    function render() {
+
+        const zoekterm =
+            searchInput.value.trim().toLowerCase();
+
+        const gekozenStatus =
+            statusFilter.value;
+
+        const gekozenEvenement =
+            Number(eventFilter.value);
+
+        const resultaat = betalingen.filter(item => {
+
+            const matchZoeken =
+                item.naam.toLowerCase().includes(zoekterm) ||
+                item.email.toLowerCase().includes(zoekterm);
+
+            const matchStatus =
+                gekozenStatus === "all" ||
+                item.betaalstatus === gekozenStatus;
+
+            const matchEvenement =
+                !gekozenEvenement ||
+                item.evenementId === gekozenEvenement;
+
+            return (
+                matchZoeken &&
+                matchStatus &&
+                matchEvenement
+            );
+        });
+
+        body.innerHTML = "";
+
+        if (resultaat.length === 0) {
+            message.textContent =
+                "Geen betalingen gevonden voor dit evenement.";
+
+            message.hidden = false;
+            table.hidden = true;
+            return;
+        }
+
+        resultaat.forEach(item => {
+
+            const row =
+                document.createElement("tr");
+
+            const datum =
+                item.betaaldatum
+                    ? new Date(
+                        item.betaaldatum
+                    ).toLocaleDateString("nl-NL")
+                    : "-";
+
+            row.innerHTML = `
+                <td>
+                    INS-${String(
+                        item.inschrijvingId
+                    ).padStart(4, "0")}
+                </td>
+
+                <td>
+                    ${escapeHtml(item.naam)}
+                </td>
+
+                <td>
+                    ${escapeHtml(item.email)}
+                </td>
+
+                <td>
+                    ${item.afstandKm} km
+                </td>
+
+                <td>
+                    ${euro(item.bedrag)}
+                </td>
+
+                <td>
+                    <span class="
+                        status
+                        ${statusClass(
+                            item.betaalstatus
+                        )}
+                    ">
+                        ${escapeHtml(
+                            item.betaalstatus
+                        )}
+                    </span>
+                </td>
+
+                <td>
+                    ${datum}
+                </td>
+            `;
+
+            body.appendChild(row);
+        });
+
+        message.hidden = true;
+        table.hidden = false;
+    }
+
+    async function laadEvenementen() {
+
+        try {
+
+            const response =
+                await fetch(
+                    "/api/evenementen/publiek"
+                );
+
+            if (!response.ok) {
+                throw new Error(
+                    "Evenementen konden niet worden geladen."
+                );
+            }
+
+            const evenementen =
+                await response.json();
+
+            if (evenementen.length === 0) {
+
+                eventFilter.innerHTML =
+                    `<option value="">
+                        Geen evenementen beschikbaar
+                    </option>`;
+
+                return;
+            }
+
+            eventFilter.innerHTML =
+                evenementen.map(event => `
+                    <option value="${event.id}">
+                        ${escapeHtml(event.naam)}
+                    </option>
+                `).join("");
+
+            eventFilter.value =
+                evenementen[0].id;
+
+        } catch (error) {
+
+            console.error(error);
+
+            eventFilter.innerHTML =
+                `<option value="">
+                    Evenementen konden niet worden geladen
+                </option>`;
+        }
+    }
+
+    async function laadBetalingen() {
+
+        try {
+
+            const response =
+                await fetch(
+                    "/api/betalingen/overzicht"
+                );
+
+            if (
+                response.status === 401 ||
+                response.status === 403
+            ) {
+                message.textContent =
+                    "Je hebt geen toegang tot het betalingenoverzicht.";
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    "Betalingen konden niet worden geladen."
+                );
+            }
+
+            betalingen =
+                await response.json();
+
+            render();
+
+        } catch (error) {
+
+            console.error(error);
+
+            message.textContent =
+                "Het betalingenoverzicht kon niet worden geladen.";
+        }
+    }
+
+    eventFilter.addEventListener(
+        "change",
+        render
+    );
+
+    searchInput.addEventListener(
+        "input",
+        render
+    );
+
+    statusFilter.addEventListener(
+        "change",
+        render
+    );
+
+    async function start() {
+        await laadEvenementen();
+        await laadBetalingen();
+    }
+
+    start();
+</script>
+
+<script src="/js/sessie.js"></script>
+
+</body>
+</html>
