@@ -3,7 +3,8 @@ using Xunit;
 using Avond4Daagse.Controllers;
 using Avond4_DaagseGroep3.Controllers;
 using Avond4DaagseEfCore.Models;
-
+using System.Security.Claims;
+using Avond4DaagseEfCore.Data;
 namespace Avond4Daagse.Tests
 {
     public class AdminEnContactTests
@@ -26,31 +27,64 @@ namespace Avond4Daagse.Tests
         }
 
         [Fact]
-        public async Task ContactController_VerstuurEnBeantwoord_WerktCorrect() // test voor de situatie dat een bezoeker een vraag verstuurt en een beheerder deze vraag beantwoordt
-        {
-            using var db = TestHelpers.MaakInMemoryDb();
-            db.Evenementen.Add(new Evenement { Id = 1, Naam = "Avond4Daagse 2026", Locatie = "Den Haag" });
-            await db.SaveChangesAsync();
+public async Task ContactController_VerstuurEnBeantwoord_WerktCorrect()
+{
+    using var db = TestHelpers.MaakInMemoryDb();
 
-            var controller = new ContactController(db);
+    db.Evenementen.Add(new Evenement
+    {
+        Id = 1,
+        Naam = "Avond4Daagse 2026",
+        Locatie = "Den Haag"
+    });
 
-            // 1. Bezoeker verstuurt vraag
-            var vraag = new ContactVraag
-            {
-                EvenementId = 1,
-                Naam = "Piet",
-                Email = "piet@test.nl",
-                Bericht = "Hoe laat starten we?"
-            };
-            var postResult = await controller.Verstuur(vraag);
-            Assert.IsType<OkResult>(postResult);
+    var gebruiker = new Gebruiker
+    {
+        Id = 10,
+        Naam = "Piet",
+        Email = "piet@test.nl",
+        Rol = "Deelnemer",
+        WachtwoordHash = "test"
+    };
 
-            // 2. Beheerder beantwoordt vraag
-            var opgeslagenVraag = db.ContactVragen.First();
-            var putResult = await controller.BeantwoordContactVraag(opgeslagenVraag.Id, "Om 18:00 uur!");
-            Assert.IsType<OkResult>(putResult);
-            Assert.Equal("Beantwoord", db.ContactVragen.First().Status);
-        }
+    db.Gebruikers.Add(gebruiker);
+    await db.SaveChangesAsync();
+
+    var controller = new ContactController(db);
+
+    // 1. Ingelogde deelnemer verstuurt vraag
+    TestHelpers.StelGebruikerIn(controller, gebruikerId: 10, rol: "Deelnemer");
+
+    ((ClaimsIdentity)controller.User.Identity!)
+        .AddClaim(new Claim(ClaimTypes.Email, gebruiker.Email));
+
+    var vraag = new ContactVraag
+    {
+        EvenementId = 1,
+        Naam = "Piet",
+        Email = "piet@test.nl",
+        Bericht = "Hoe laat starten we?"
+    };
+
+    var postResult = await controller.Verstuur(vraag);
+
+    Assert.IsType<OkResult>(postResult);
+
+    var opgeslagenVraag = db.ContactVragen.Single();
+
+    Assert.Equal(gebruiker.Id, opgeslagenVraag.GebruikerId);
+    Assert.Equal(1, opgeslagenVraag.EvenementId);
+
+    // 2. Beheerder beantwoordt vraag
+    TestHelpers.StelGebruikerIn(controller, gebruikerId: 5, rol: "Beheerder");
+
+    var putResult = await controller.BeantwoordContactVraag(
+        opgeslagenVraag.Id, "Om 18:00 uur!");
+
+    Assert.IsType<OkResult>(putResult);
+    Assert.Equal("Beantwoord", opgeslagenVraag.Status);
+    Assert.Equal("Om 18:00 uur!", opgeslagenVraag.Antwoord);
+}
     [Fact]
 public async Task ContactController_Verstuur_SlaatVraagOpMetJuisteEvenementEnStatusNieuw()
 {
@@ -63,9 +97,24 @@ public async Task ContactController_Verstuur_SlaatVraagOpMetJuisteEvenementEnSta
         Locatie = "Den Haag"
     });
 
+    var gebruiker = new Gebruiker
+    {
+        Id = 10,
+        Naam = "Piet",
+        Email = "piet@test.nl",
+        Rol = "Deelnemer",
+        WachtwoordHash = "test"
+    };
+
+    db.Gebruikers.Add(gebruiker);
     await db.SaveChangesAsync();
 
     var controller = new ContactController(db);
+
+    TestHelpers.StelGebruikerIn(controller, gebruikerId: 10, rol: "Deelnemer");
+
+    ((ClaimsIdentity)controller.User.Identity!)
+        .AddClaim(new Claim(ClaimTypes.Email, gebruiker.Email));
 
     var vraag = new ContactVraag
     {
@@ -82,9 +131,45 @@ public async Task ContactController_Verstuur_SlaatVraagOpMetJuisteEvenementEnSta
     var opgeslagenVraag = db.ContactVragen.Single();
 
     Assert.Equal(1, opgeslagenVraag.EvenementId);
+    Assert.Equal(gebruiker.Id, opgeslagenVraag.GebruikerId);
     Assert.Equal("Nieuw", opgeslagenVraag.Status);
     Assert.Equal("Piet", opgeslagenVraag.Naam);
+    Assert.Equal("piet@test.nl", opgeslagenVraag.Email);
     Assert.Equal("Waar is de start?", opgeslagenVraag.Bericht);
-}  
+    Assert.Null(opgeslagenVraag.Antwoord);
+}
+
+
+[Fact]
+public async Task ContactController_Verstuur_WeigertNietIngelogdeGebruiker()
+{
+    using var db = TestHelpers.MaakInMemoryDb();
+
+    db.Evenementen.Add(new Evenement
+    {
+        Id = 1,
+        Naam = "Avond4Daagse 2026",
+        Locatie = "Den Haag"
+    });
+
+    await db.SaveChangesAsync();
+
+    var controller = new ContactController(db);
+
+    TestHelpers.StelGebruikerIn(controller, gebruikerId: null);
+
+    var vraag = new ContactVraag
+    {
+        EvenementId = 1,
+        Naam = "Piet",
+        Email = "piet@test.nl",
+        Bericht = "Hoe laat starten we?"
+    };
+
+    var result = await controller.Verstuur(vraag);
+
+    Assert.IsType<UnauthorizedResult>(result);
+Assert.Empty(db.ContactVragen);
+}
     }
 }

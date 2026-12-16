@@ -352,6 +352,9 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Property<int>("EvenementId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("GebruikerId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Naam")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -364,6 +367,8 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("EvenementId");
+
+                    b.HasIndex("GebruikerId");
 
                     b.ToTable("ContactVragen");
                 });
@@ -729,7 +734,14 @@ namespace Avond4_DaagseGroep3.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Avond4DaagseEfCore.Data.Gebruiker", "Gebruiker")
+                        .WithMany()
+                        .HasForeignKey("GebruikerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Evenement");
+
+                    b.Navigation("Gebruiker");
                 });
 
             modelBuilder.Entity("Avond4DaagseEfCore.Models.EvenementAfstand", b =>

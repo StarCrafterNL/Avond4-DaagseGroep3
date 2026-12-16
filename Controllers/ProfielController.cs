@@ -115,18 +115,45 @@ namespace Avond4Daagse.Controllers
                     ingeschrevenOp = eg.GekoppeldOp.ToLocalTime().ToString("dd-MM-yyyy")
                 })
                 .ToListAsync();
+            // Haal de contactvragen van de ingelogde gebruiker op
+            string? contactSessieEmail = User.FindFirstValue(ClaimTypes.Email);
 
+bool contactAccountGeldig =
+    gebruiker != null &&
+    !string.IsNullOrWhiteSpace(contactSessieEmail) &&
+    string.Equals(gebruiker.Email, contactSessieEmail,
+        StringComparison.OrdinalIgnoreCase);
+var mijnContactvragen = await (
+    from c in _context.ContactVragen.AsNoTracking()
+    join e in _context.Evenementen.AsNoTracking()
+        on c.EvenementId equals e.Id
+    where contactAccountGeldig && c.GebruikerId == gebruikerId
+    orderby c.Datum descending
+    select new
+    {
+        c.Id,
+        c.EvenementId,
+        evenementNaam = e.Naam,
+        locatie = e.Locatie,
+        startDatum = e.StartDatum.ToString("dd-MM-yyyy"),
+        c.Bericht,
+        c.Status,
+        c.Antwoord,
+        c.Datum
+    }
+).ToListAsync();
             return Ok(new
-            {
-                gebruikerId,
-                naam,
-                email,
-                hoofdRol = actieveRol,
-                systeemRol,
-                alleEvenementen,
-                mijnDeelnames,
-                mijnWandelInschrijvingen
-            });
+{
+    gebruikerId,
+    naam,
+    email,
+    hoofdRol = actieveRol,
+    systeemRol,
+    alleEvenementen,
+    mijnDeelnames,
+    mijnWandelInschrijvingen,
+    mijnContactvragen
+});
         }
 
         [HttpPost("/api/profiel/inschrijven")]
