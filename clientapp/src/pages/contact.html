@@ -75,9 +75,13 @@
 
 
             <!-- Contactformulier -->
-            <form class="contact-form" id="contact-form" novalidate>
+               <p id="login-message" hidden>
+    Log in om een contactvraag te stellen.
+    Je kunt het antwoord terugvinden in Mijn Profiel.
+    <a href="inlogpagina.html" id="contact-login-link">Inloggen</a>
+</p>
 
-                <!-- Naam -->
+<form class="contact-form" id="contact-form" novalidate>                <!-- Naam -->
                 <div class="form-group">
 
                     <label for="naam">
@@ -85,14 +89,14 @@
                     </label>
 
                     <input
-                        type="text"
-                        id="naam"
-                        name="naam"
-                        placeholder="Vul je naam in"
-                        maxlength="100"
-                        required
-                        aria-describedby="naam-error"
-                    >
+    type="text"
+    id="naam"
+    name="naam"
+    placeholder="Vul je naam in"
+    maxlength="100"
+    required
+    aria-describedby="naam-error"
+>
 
                     <span
                         class="validation-message"
@@ -111,14 +115,14 @@
                     </label>
 
                     <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        placeholder="Vul je e-mailadres in"
-                        maxlength="200"
-                        required
-                        aria-describedby="email-error"
-                    >
+    type="email"
+    id="email"
+    name="email"
+    placeholder="Vul je e-mailadres in"
+    maxlength="200"
+    required
+    aria-describedby="email-error"
+>
 
                     <span
                         class="validation-message"
@@ -175,21 +179,66 @@
     // Evenement ophalen uit URL
     const parameters = new URLSearchParams(window.location.search);
     const evenementId = Number(parameters.get("id"));
+    // Behoud het geselecteerde evenement tijdens het inloggen
+if (Number.isInteger(evenementId) && evenementId > 0) {
+    document.getElementById("contact-login-link").href =
+        `inlogpagina.html?contactEvenementId=${evenementId}`;
+}
 
     const contactForm = document.getElementById("contact-form");
 
     const naam = document.getElementById("naam");
     const email = document.getElementById("email");
     const bericht = document.getElementById("bericht");
+    const conceptSleutel = `contactConcept_${evenementId}`;
 
     const naamError = document.getElementById("naam-error");
     const emailError = document.getElementById("email-error");
     const berichtError = document.getElementById("bericht-error");
 
     const successMessage = document.getElementById("success-message");
+    let isIngelogd = false;
+    // Controleer of de gebruiker is ingelogd
+async function laadGebruiker() {
+    try {
+        const response = await fetch("/api/huidige-gebruiker");
+
+        if (!response.ok) {
+            return;
+        }
+
+        const gebruiker = await response.json();
+
+        if (!gebruiker.ingelogd) {
+            return;
+        }
+
+        isIngelogd = true;
+
+        naam.value = gebruiker.naam;
+        email.value = gebruiker.email;
+
+        naam.readOnly = true;
+        email.readOnly = true;
+        // Herstel het eerder geschreven bericht
+bericht.value = sessionStorage.getItem(conceptSleutel) ?? "";
+
+    } catch (error) {
+        console.error("Gebruikersgegevens konden niet worden geladen.", error);
+    }
+}
+laadGebruiker();
 
     contactForm.addEventListener("submit", async function (event) {
         event.preventDefault();
+        if (!isIngelogd) {
+            sessionStorage.setItem(conceptSleutel, bericht.value);
+    document.getElementById("login-message").hidden = false;
+
+    alert("Je moet eerst inloggen om een contactvraag te versturen.");
+
+    return;
+}
 
         // Oude meldingen verwijderen
         naamError.textContent = "";
@@ -240,9 +289,10 @@
 
         if (response.ok) {
             successMessage.textContent =
-                "Je bericht is succesvol verzonden. Bedankt voor je bericht!";
+    "Je bericht is succesvol verzonden. Je kunt het antwoord terugvinden in Mijn Profiel.";
 
-            contactForm.reset();
+bericht.value = "";
+sessionStorage.removeItem(conceptSleutel);
         } else {
             successMessage.textContent = "";
             alert("Er is iets misgegaan bij het verzenden.");

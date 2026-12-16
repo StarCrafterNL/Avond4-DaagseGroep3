@@ -150,15 +150,23 @@ namespace Avond4Daagse.Controllers
         }
 
         [HttpPost("/verwerk-login")]
-        public async Task<IActionResult> VerwerkLogin(string email, string wachtwoord)
-        {
-            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(wachtwoord))
-            {
-                return Redirect("/clientapp/src/pages/inlogpagina.html?error=ongeldig");
-            }
+public async Task<IActionResult> VerwerkLogin(
+    string email, string wachtwoord, int? contactEvenementId = null)
+{
+    // Behoud het geselecteerde evenement bij een mislukte login
+    string foutUrl = "/clientapp/src/pages/inlogpagina.html?error=ongeldig";
 
-            string schoonEmail = email.Trim().ToLower();
+    if (contactEvenementId.HasValue && contactEvenementId.Value > 0)
+    {
+        foutUrl += $"&contactEvenementId={contactEvenementId.Value}";
+    }
 
+    if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(wachtwoord))
+    {
+        return Redirect(foutUrl);
+    }
+
+    string schoonEmail = email.Trim().ToLower();
             // 1. Vaste testaccounts (koppelt aan het echte database-ID op basis van e-mail)
             var hardcodedAccounts = new List<Gebruiker>
             {
@@ -177,7 +185,15 @@ namespace Avond4Daagse.Controllers
 
                 var gebruikerOmInTeLoggen = dbTestGebruiker ?? hardcodedMatch;
                 await SignInGebruikerAsync(gebruikerOmInTeLoggen);
-                return RedirectNaarRolPagina(gebruikerOmInTeLoggen.Rol);
+
+// Terug naar het contactformulier van het gekozen evenement
+if (contactEvenementId.HasValue && contactEvenementId.Value > 0)
+{
+    return Redirect(
+        $"/clientapp/src/pages/contact.html?id={contactEvenementId.Value}");
+}
+
+return RedirectNaarRolPagina(gebruikerOmInTeLoggen.Rol);
             }
 
             // 2. Reguliere controle in de SQL Server database
@@ -185,9 +201,9 @@ namespace Avond4Daagse.Controllers
                 .FirstOrDefaultAsync(g => g.Email.ToLower() == schoonEmail);
 
             if (gebruiker == null)
-            {
-                return Redirect("/clientapp/src/pages/inlogpagina.html?error=ongeldig");
-            }
+{
+    return Redirect(foutUrl);
+}
 
             string schoneHash = gebruiker.WachtwoordHash.Trim();
             bool wachtwoordKlopt = schoneHash.StartsWith("$2")
@@ -195,12 +211,20 @@ namespace Avond4Daagse.Controllers
                 : (schoneHash == wachtwoord);
 
             if (!wachtwoordKlopt)
-            {
-                return Redirect("/clientapp/src/pages/inlogpagina.html?error=ongeldig");
-            }
+{
+    return Redirect(foutUrl);
+}
 
             await SignInGebruikerAsync(gebruiker);
-            return RedirectNaarRolPagina(gebruiker.Rol);
+
+// Terug naar het contactformulier van het gekozen evenement
+if (contactEvenementId.HasValue && contactEvenementId.Value > 0)
+{
+    return Redirect(
+        $"/clientapp/src/pages/contact.html?id={contactEvenementId.Value}");
+}
+
+return RedirectNaarRolPagina(gebruiker.Rol);
         }
 
         private IActionResult RedirectNaarRolPagina(string rol)

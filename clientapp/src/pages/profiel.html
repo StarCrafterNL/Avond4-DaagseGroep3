@@ -61,7 +61,30 @@
         </table>
       </div>
     </section>
+    <!-- Overzicht van persoonlijke contactvragen -->
+<section class="card transactions-card" style="margin-bottom: 1.5rem;">
+  <div class="section-heading">
+    <div>
+      <h2>Mijn Contactvragen</h2>
+      <p>Bekijk jouw contactvragen en de antwoorden per evenement.</p>
+    </div>
+  </div>
 
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Evenement</th>
+          <th scope="col">Datum</th>
+          <th scope="col">Vraag</th>
+          <th scope="col">Status</th>
+          <th scope="col">Antwoord</th>
+        </tr>
+      </thead>
+      <tbody id="mijnContactvragenBody"></tbody>
+    </table>
+  </div>
+</section>
     <!-- Overzicht van huidige rollen/koppelingen -->
     <section class="card transactions-card">
       <div class="section-heading">
@@ -181,7 +204,69 @@
           `;
         }).join("");
       }
+      // Vul persoonlijke contactvragen
+const contactvragenBody = document.getElementById("mijnContactvragenBody");
+const contactvragen = data.mijnContactvragen || [];
 
+contactvragenBody.replaceChildren();
+
+if (contactvragen.length === 0) {
+  const rij = contactvragenBody.insertRow();
+  const cel = rij.insertCell();
+
+  cel.colSpan = 5;
+  cel.className = "small-muted";
+  cel.textContent = "Je hebt nog geen contactvragen.";
+} else {
+  contactvragen.forEach(vraag => {
+    const rij = contactvragenBody.insertRow();
+
+    // Evenement
+    const evenementCel = rij.insertCell();
+    const evenementNaam = document.createElement("strong");
+
+    evenementNaam.textContent = vraag.evenementNaam;
+    evenementCel.appendChild(evenementNaam);
+    evenementCel.appendChild(document.createElement("br"));
+
+    const evenementDetails = document.createElement("span");
+    evenementDetails.className = "small-muted";
+    evenementDetails.textContent =
+      `${vraag.locatie} · ${vraag.startDatum}`;
+
+    evenementCel.appendChild(evenementDetails);
+
+    // Datum
+    rij.insertCell().textContent =
+      new Date(vraag.datum).toLocaleDateString("nl-NL");
+
+    // Vraag
+    rij.insertCell().textContent = vraag.bericht;
+
+    // Status
+    const statusCel = rij.insertCell();
+    const status = document.createElement("span");
+
+    status.textContent = vraag.status;
+    status.style.padding = "3px 8px";
+    status.style.borderRadius = "12px";
+    status.style.fontWeight = "600";
+
+    if (vraag.status === "Beantwoord") {
+      status.style.backgroundColor = "#dcfce7";
+      status.style.color = "#166534";
+    } else {
+      status.style.backgroundColor = "#fef08a";
+      status.style.color = "#854d0e";
+    }
+
+    statusCel.appendChild(status);
+
+    // Antwoord
+    rij.insertCell().textContent =
+      vraag.antwoord || "Nog geen antwoord ontvangen.";
+  });
+}
       // Vul beschikbare evenementen in dropdown
       const evSelect = document.getElementById("selectEvenement");
       evSelect.innerHTML = data.alleEvenementen.length === 0

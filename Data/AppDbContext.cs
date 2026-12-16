@@ -47,6 +47,12 @@ public class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        // Koppel contactvragen aan de gebruiker die ze heeft verstuurd
+    modelBuilder.Entity<ContactVraag>()
+    .HasOne(c => c.Gebruiker)
+    .WithMany()
+    .HasForeignKey(c => c.GebruikerId)
+    .OnDelete(DeleteBehavior.SetNull);
 
         // Performance-indexen & unique constraint tegen dubbele gelijktijdige inschrijvingen
         modelBuilder.Entity<Deelnemer>()

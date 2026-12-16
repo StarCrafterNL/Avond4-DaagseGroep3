@@ -54,10 +54,10 @@ namespace Avond4Daagse.Tests
             Assert.Equal(1, db.Inschrijvingen.Count());
         }
 
-        // Test voor de situatie dat een deelnemer probeert zich twee keer in te schrijven voor hetzelfde evenement
-        [Fact]
-        public async Task Inschrijven_BlokkeertDubbeleInschrijvingVoorZelfdeEvenement()
-        {
+// Test dat een openstaande inschrijving wordt hergebruikt
+// en een betaalde inschrijving niet opnieuw kan worden aangemaakt.        [Fact]
+[Fact]
+public async Task Inschrijven_HergebruiktOpenstaandeInschrijving_EnBlokkeertBetaaldeInschrijving()        {
             using var db = TestHelpers.MaakInMemoryDb();
             var evenement = new Evenement
             {
@@ -95,11 +95,39 @@ namespace Avond4Daagse.Tests
                 AantalKeerMeegelopen = 1
             };
 
-            var eersteResult = await controller.Inschrijven(invoer);
-            Assert.IsType<OkObjectResult>(eersteResult);
+            // Eerste inschrijving
+var eersteResult = await controller.Inschrijven(invoer);
+Assert.IsType<OkObjectResult>(eersteResult);
 
-            var tweedeResult = await controller.Inschrijven(invoer);
-            Assert.IsType<BadRequestObjectResult>(tweedeResult);
+var inschrijving = db.Inschrijvingen.Single();
+var oorspronkelijkeId = inschrijving.Id;
+
+// Openstaande inschrijving opnieuw gebruiken
+var tweedeResult = await controller.Inschrijven(invoer);
+var okResult = Assert.IsType<OkObjectResult>(tweedeResult);
+
+Assert.NotNull(okResult.Value);
+
+var teruggegevenId = okResult.Value.GetType()
+    .GetProperty("inschrijvingId")!
+    .GetValue(okResult.Value);
+
+Assert.Equal(oorspronkelijkeId, Assert.IsType<int>(teruggegevenId));
+
+// Controleren dat er geen dubbele records zijn aangemaakt
+Assert.Equal(1, db.Inschrijvingen.Count());
+Assert.Equal(1, db.Deelnemers.Count());
+
+// Inschrijving markeren als betaald
+inschrijving.Status = "Betaald";
+await db.SaveChangesAsync();
+
+// Betaalde inschrijving mag niet opnieuw worden aangemaakt
+var derdeResult = await controller.Inschrijven(invoer);
+Assert.IsType<BadRequestObjectResult>(derdeResult);
+
+Assert.Equal(1, db.Inschrijvingen.Count());
+Assert.Equal(1, db.Deelnemers.Count());
         }
     }
 }

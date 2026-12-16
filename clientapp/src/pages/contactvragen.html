@@ -24,8 +24,7 @@
                 </p>
             </div>
 
-            <a href="/clientapp/src/pages/Dashboard.html" class="back-link">
-                Terug naar dashboard
+<a href="/clientapp/src/pages/dashboard.html" class="back-link">                Terug naar dashboard
             </a>
         </header>
 
@@ -40,7 +39,12 @@
     const evenementId = Number(parameters.get("id"));
 
     const overzicht = document.getElementById("contactvragen-overview");
-
+    // Voorkom dat gebruikersinvoer als HTML wordt uitgevoerd
+function escapeHtml(waarde) {
+    const element = document.createElement("div");
+    element.textContent = waarde ?? "";
+    return element.innerHTML;
+}
     async function laadContactvragen() {
         overzicht.innerHTML = "";
 

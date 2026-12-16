@@ -66,6 +66,9 @@
                 </p>
 
                 <form action="/verwerk-login" method="POST">
+                    <input type="hidden"
+       id="contactEvenementId"
+       name="contactEvenementId">
 
                     <!-- E-mailadres -->
                     <div class="login-field">
@@ -130,6 +133,13 @@
 
         // Acceptatiecriterium: foutmelding bij onjuiste gegevens
         const urlParams = new URLSearchParams(window.location.search);
+        // Behoud het evenement waarvoor de gebruiker een contactvraag wil stellen
+const contactEvenementId = urlParams.get("contactEvenementId");
+
+if (contactEvenementId) {
+    document.getElementById("contactEvenementId").value =
+        contactEvenementId;
+}
 
         if (urlParams.get("error") === "ongeldig") {
 

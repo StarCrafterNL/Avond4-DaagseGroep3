@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-
+using Avond4DaagseEfCore.Data;
 namespace Avond4DaagseEfCore.Models;
 
 public class ContactVraag
@@ -7,6 +7,8 @@ public class ContactVraag
     public int Id { get; set; }
 
     public int EvenementId { get; set; }
+    // Gebruiker die de contactvraag heeft verstuurd
+    public int? GebruikerId { get; set; }
 
     [Required(ErrorMessage = "Naam is verplicht.")]
     [MaxLength(100, ErrorMessage = "Naam mag maximaal 100 tekens bevatten.")]
@@ -28,4 +30,5 @@ public class ContactVraag
     public DateTime Datum { get; set; } = DateTime.UtcNow;
 
     public Evenement? Evenement { get; set; }
+    public Gebruiker? Gebruiker { get; set; }
 }
