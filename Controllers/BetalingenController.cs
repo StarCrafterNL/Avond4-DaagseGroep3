@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Avond4DaagseEfCore.Data;
 using Avond4DaagseEfCore.Models;
+using System.Security.Claims;
 
 namespace Avond4Daagse.Controllers
 {
@@ -56,6 +57,7 @@ public async Task<IActionResult> GetBetalingenOverzicht()
 [Authorize(Roles = "Penningmeester,Beheerder,Hoofdbeheerder")]
 public async Task<IActionResult> GetFinancieelOverzicht(int evenementId)
 {
+        
     var inschrijvingen = await (
         from inschrijving in _context.Inschrijvingen
         join deelnemer in _context.Deelnemers
@@ -89,6 +91,23 @@ public async Task<IActionResult> GetFinancieelOverzicht(int evenementId)
 
     var verwachtEindbedrag = inschrijvingen
         .Sum(i => i.Bedrag);
+        // FR-09 - Financiële mutaties van het geselecteerde evenement
+var mutaties = await _context.FinancieleMutaties
+    .AsNoTracking()
+    .Where(m => m.EvenementId == evenementId)
+    .ToListAsync();
+
+var extraInkomsten = mutaties
+    .Where(m => m.Type == "Inkomst")
+    .Sum(m => m.Bedrag);
+
+var totaleUitgaven = mutaties
+    .Where(m => m.Type == "Uitgave")
+    .Sum(m => m.Bedrag);
+
+var totaleInkomsten = totaalOntvangen + extraInkomsten;
+
+var saldo = totaleInkomsten - totaleUitgaven;
 
     // Inkomsten per type inschrijving
     var inkomstenBasisschool = inschrijvingen
@@ -120,13 +139,17 @@ public async Task<IActionResult> GetFinancieelOverzicht(int evenementId)
         .Count(i => i.Betaalstatus == "Geannuleerd");
 
     return Ok(new
-    {
-        evenementId,
+{
+    evenementId,
 
-        totaalOntvangen,
-        openstaandeBetalingen,
-        verwachtEindbedrag,
+    totaalOntvangen,
+    openstaandeBetalingen,
+    verwachtEindbedrag,
 
+    extraInkomsten,
+    totaleUitgaven,
+    totaleInkomsten,
+    saldo,
         inkomstenPerType = new
         {
             basisschool = inkomstenBasisschool,

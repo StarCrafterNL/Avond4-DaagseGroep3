@@ -7,6 +7,68 @@
   <title>Financiën | Avond4daagse</title>
   <link rel="stylesheet" href="../../../css/info-pages.css">
   <link rel="stylesheet" href="../../../css/site-nav.css">
+  <style>
+    .finance-page .finance-container {
+        width: 100%;
+        max-width: 1440px;
+    }
+
+    .finance-page .overview-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 16px;
+    }
+
+    .finance-page .overview-grid + .overview-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .finance-page .overview-grid > .card {
+        padding: 18px;
+        background: #f5f8f5;
+        border: 1px solid #dfe8df;
+        border-radius: 12px;
+    }
+
+    .finance-page .overview-grid h3 {
+        font-size: 15px;
+        margin: 0 0 8px;
+    }
+
+    .finance-page .balance-amount {
+        font-size: 28px;
+        margin: 8px 0;
+        overflow-wrap: anywhere;
+    }
+
+    .finance-page .overview-grid > .balance-card {
+        background: #e4f0e6;
+        border-color: #b8d3bf;
+    }
+
+    .finance-page #financeEventSelect {
+        max-width: 340px;
+    }
+
+    @media (max-width: 1000px) {
+        .finance-page .overview-grid,
+        .finance-page .overview-grid + .overview-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 600px) {
+        .finance-page .overview-grid,
+        .finance-page .overview-grid + .overview-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .finance-page #financeEventSelect {
+            max-width: none;
+        }
+    }
+</style>
   <!-- Oude financiële schooldemo tijdelijk uitgeschakeld voor US 4.3
 <script src="penningmeester.js" defer></script>
 -->
@@ -21,8 +83,7 @@
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-menu" aria-label="Menu openen">☰</button>
       </div>
       <ul class="nav-links" id="main-menu">
-  <li><a href="privacy.html">Privacy</a></li>
-  <li><a href="inlogpagina.html">Login</a></li>
+    <li><a href="inlogpagina.html">Login</a></li>
 </ul>
     </nav>
   </header>
@@ -80,7 +141,34 @@
     </article>
 
     </div>
+   <!-- FR-09 - Financiële samenvatting -->
+<div class="overview-grid" style="margin-top: 24px;">
 
+  <article class="card">
+    <h3>Extra inkomsten</h3>
+    <p class="balance-amount" id="extraIncome">€ 0,00</p>
+    <p class="small-muted">Sponsoring, donaties en overige inkomsten</p>
+  </article>
+
+  <article class="card">
+    <h3>Totale inkomsten</h3>
+    <p class="balance-amount" id="totalIncome">€ 0,00</p>
+    <p class="small-muted">Betaalde inschrijvingen en extra inkomsten</p>
+  </article>
+
+  <article class="card">
+    <h3>Totale uitgaven</h3>
+    <p class="balance-amount" id="totalExpenses">€ 0,00</p>
+    <p class="small-muted">Alle geregistreerde uitgaven</p>
+  </article>
+
+  <article class="card balance-card">
+    <h3>Saldo</h3>
+    <p class="balance-amount" id="financialBalance">€ 0,00</p>
+    <p class="small-muted">Totale inkomsten min totale uitgaven</p>
+  </article>
+
+</div>
   <div class="card" style="margin-top: 24px;">
     <h3>Voortgang inkomsten</h3>
 
@@ -143,7 +231,67 @@
 </div>
 
 </section>
+<!-- FR-09 - Financiële transacties -->
+<section class="card transactions-card" id="transacties">
 
+  <div class="section-heading">
+    <div>
+      <h2>Financiële transacties</h2>
+      <p>Bekijk, voeg toe en wijzig inkomsten en uitgaven.</p>
+    </div>
+
+    <div class="heading-actions">
+      <button type="button" class="btn btn-primary" id="addIncomeBtn">
+        + Inkomst toevoegen
+      </button>
+
+      <button type="button" class="btn btn-secondary" id="addExpenseBtn">
+        + Uitgave toevoegen
+      </button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <label class="field filter-field">
+      Zoeken
+      <input id="searchInput"
+             type="search"
+             placeholder="Zoek op omschrijving of categorie"
+             autocomplete="off">
+    </label>
+
+    <label class="field filter-field">
+      Soort
+      <select id="typeFilter">
+        <option value="all">Alles</option>
+        <option value="Inkomst">Inkomsten</option>
+        <option value="Uitgave">Uitgaven</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Datum</th>
+          <th scope="col">Omschrijving</th>
+          <th scope="col">Categorie</th>
+          <th scope="col">Soort</th>
+          <th scope="col" class="right">Bedrag</th>
+          <th scope="col">Acties</th>
+        </tr>
+      </thead>
+
+      <tbody id="transactionsBody"></tbody>
+    </table>
+  </div>
+
+  <p id="noTransactions" class="empty-state">
+    Geen financiële transacties gevonden.
+  </p>
+
+</section>
 <!--
 OUDE FINANCIËLE SCHOOLDEMO
 Tijdelijk verborgen. Code behouden voor bestaand teamwerk.
@@ -275,8 +423,95 @@ Tijdelijk verborgen. Code behouden voor bestaand teamwerk.
     </form>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  -->
-  <script>
+ -->
+
+</main>
+
+<!-- FR-09 - Financiële mutatie toevoegen of wijzigen -->
+<dialog id="transactionDialog"
+        class="transaction-dialog"
+        aria-labelledby="dialogTitle">
+
+  <form id="transactionForm" class="dialog-form">
+
+    <div class="dialog-heading">
+      <h2 id="dialogTitle">Transactie toevoegen</h2>
+
+      <button type="button"
+              class="close-btn"
+              id="closeDialogBtn"
+              aria-label="Sluiten">×</button>
+    </div>
+
+    <input type="hidden" id="transactionId">
+
+    <div class="form-grid">
+
+      <label class="field">
+        Soort
+        <select id="transactionType" required>
+          <option value="Inkomst">Inkomst</option>
+          <option value="Uitgave">Uitgave</option>
+        </select>
+      </label>
+
+      <label class="field">
+        Datum
+        <input id="transactionDate" type="date" required>
+      </label>
+
+      <label class="field full">
+        Omschrijving
+        <input id="transactionDescription"
+               type="text"
+               maxlength="100"
+               placeholder="Bijv. sponsoring"
+               required>
+      </label>
+
+      <label class="field">
+        Categorie
+        <select id="transactionCategory" required></select>
+      </label>
+
+      <label class="field">
+        Bedrag (€)
+        <input id="transactionAmount"
+               type="number"
+               min="0.01"
+               max="99999999.99"
+               step="0.01"
+               placeholder="0,00"
+               required>
+      </label>
+
+    </div>
+
+    <p id="formError"
+       class="form-error"
+       role="alert"
+       hidden></p>
+
+    <div class="dialog-actions">
+
+      <button type="button"
+              class="btn btn-secondary"
+              id="cancelDialogBtn">
+        Annuleren
+      </button>
+
+      <button type="submit"
+              class="btn btn-primary"
+              id="saveTransactionBtn">
+        Opslaan
+      </button>
+
+    </div>
+
+  </form>
+</dialog>
+
+<script>
   const financeEventSelect = document.getElementById("financeEventSelect");
 
   const euroFormat = value =>
@@ -287,7 +522,7 @@ Tijdelijk verborgen. Code behouden voor bestaand teamwerk.
 
   async function laadFinancieleEvenementen() {
     try {
-      const response = await fetch("/api/evenementen/publiek");
+      const response = await fetch("/api/financiele-mutaties/evenementen");
 
       if (!response.ok) {
         throw new Error("Evenementen konden niet worden geladen.");
@@ -310,6 +545,7 @@ Tijdelijk verborgen. Code behouden voor bestaand teamwerk.
       financeEventSelect.value = evenementen[0].id;
 
       await laadFinancieelOverzicht(financeEventSelect.value);
+      await laadFinancieleMutaties(financeEventSelect.value);
 
     } catch (error) {
       console.error(error);
@@ -343,6 +579,18 @@ Tijdelijk verborgen. Code behouden voor bestaand teamwerk.
 
       document.getElementById("realExpectedTotal").textContent =
         euroFormat(data.verwachtEindbedrag);
+        // FR-09 - Financiële samenvatting
+document.getElementById("extraIncome").textContent =
+    euroFormat(data.extraInkomsten);
+
+document.getElementById("totalIncome").textContent =
+    euroFormat(data.totaleInkomsten);
+
+document.getElementById("totalExpenses").textContent =
+    euroFormat(data.totaleUitgaven);
+
+document.getElementById("financialBalance").textContent =
+    euroFormat(data.saldo);
         const percentage = data.verwachtEindbedrag > 0
   ? (data.totaalOntvangen / data.verwachtEindbedrag) * 100
   : 0;
@@ -381,8 +629,289 @@ document.getElementById("individualIncomeBar").style.width =
 
   financeEventSelect.addEventListener("change", () => {
     laadFinancieelOverzicht(financeEventSelect.value);
-  });
+    laadFinancieleMutaties(financeEventSelect.value);
+});
+  // FR-09 - Formulier voor financiële mutaties
+const transactionDialog = document.getElementById("transactionDialog");
+const transactionForm = document.getElementById("transactionForm");
+const transactionType = document.getElementById("transactionType");
+const transactionCategory = document.getElementById("transactionCategory");
 
+const categorieen = {
+    Inkomst: ["Sponsoring", "Donaties", "Overig"],
+    Uitgave: ["Vergunningen", "Materiaal", "Promotie", "Overig"]
+};
+
+// Laad categorieën op basis van het transactietype
+function laadCategorieen() {
+    transactionCategory.replaceChildren();
+
+    categorieen[transactionType.value].forEach(categorie => {
+        const option = document.createElement("option");
+
+        option.value = categorie;
+        option.textContent = categorie;
+
+        transactionCategory.appendChild(option);
+    });
+}
+
+// Open het formulier voor een nieuwe transactie
+function openTransactieFormulier(type) {
+    if (!financeEventSelect.value) {
+        alert("Selecteer eerst een evenement.");
+        return;
+    }
+
+    transactionForm.reset();
+
+    document.getElementById("transactionId").value = "";
+    document.getElementById("dialogTitle").textContent =
+        `${type} toevoegen`;
+
+    transactionType.value = type;
+
+    const vandaag = new Date();
+
+    document.getElementById("transactionDate").value =
+        `${vandaag.getFullYear()}-${String(vandaag.getMonth() + 1).padStart(2, "0")}-${String(vandaag.getDate()).padStart(2, "0")}`;
+
+    document.getElementById("formError").hidden = true;
+
+    laadCategorieen();
+
+    transactionDialog.showModal();
+}
+
+document.getElementById("addIncomeBtn")
+    .addEventListener("click", () => {
+        openTransactieFormulier("Inkomst");
+    });
+
+document.getElementById("addExpenseBtn")
+    .addEventListener("click", () => {
+        openTransactieFormulier("Uitgave");
+    });
+
+transactionType.addEventListener("change", laadCategorieen);
+
+document.getElementById("closeDialogBtn")
+    .addEventListener("click", () => transactionDialog.close());
+
+document.getElementById("cancelDialogBtn")
+    .addEventListener("click", () => transactionDialog.close());
+
+// FR-09 - Financiële mutatie opslaan of wijzigen
+transactionForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const evenementId = financeEventSelect.value;
+    const transactieId = document.getElementById("transactionId").value;
+    const formError = document.getElementById("formError");
+    const saveButton = document.getElementById("saveTransactionBtn");
+
+    formError.hidden = true;
+
+    const mutatie = {
+        type: transactionType.value,
+        datum: document.getElementById("transactionDate").value,
+        omschrijving: document.getElementById("transactionDescription").value.trim(),
+        categorie: transactionCategory.value,
+        bedrag: Number(document.getElementById("transactionAmount").value)
+    };
+
+    if (!evenementId) {
+        formError.textContent = "Selecteer eerst een evenement.";
+        formError.hidden = false;
+        return;
+    }
+
+    if (!mutatie.omschrijving || !mutatie.datum ||
+        !Number.isFinite(mutatie.bedrag) || mutatie.bedrag <= 0) {
+
+        formError.textContent = "Vul alle velden correct in.";
+        formError.hidden = false;
+        return;
+    }
+
+    const url = transactieId
+        ? `/api/financiele-mutaties/${evenementId}/${transactieId}`
+        : `/api/financiele-mutaties/${evenementId}`;
+
+    const methode = transactieId ? "PUT" : "POST";
+
+    saveButton.disabled = true;
+
+    try {
+        const response = await fetch(url, {
+            method: methode,
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(mutatie)
+        });
+
+        if (!response.ok) {
+            const fout = await response.json().catch(() => null);
+
+            throw new Error(
+                fout?.message || "De transactie kon niet worden opgeslagen."
+            );
+        }
+
+        transactionDialog.close();
+
+await laadFinancieelOverzicht(financeEventSelect.value);
+await laadFinancieleMutaties(financeEventSelect.value);
+
+    } catch (error) {
+        formError.textContent = error.message;
+        formError.hidden = false;
+    } finally {
+        saveButton.disabled = false;
+    }
+});
+// FR-09 - Financiële mutaties ophalen en weergeven
+let financieleMutaties = [];
+
+async function laadFinancieleMutaties(evenementId) {
+    financieleMutaties = [];
+    toonFinancieleMutaties();
+
+    if (!evenementId) return;
+
+    try {
+        const response = await fetch(
+            `/api/financiele-mutaties/${evenementId}`
+        );
+
+        if (!response.ok) {
+            throw new Error("Financiële transacties konden niet worden geladen.");
+        }
+
+        const data = await response.json();
+
+        // Voorkom dat gegevens van een ander evenement worden getoond
+        if (financeEventSelect.value !== String(evenementId)) {
+            return;
+        }
+
+        financieleMutaties = data;
+
+        toonFinancieleMutaties();
+
+    } catch (error) {
+        if (financeEventSelect.value === String(evenementId)) {
+            document.getElementById("noTransactions").textContent =
+                error.message;
+        }
+    }
+}
+
+// Toon transacties op basis van de gekozen filters
+function toonFinancieleMutaties() {
+    const tbody = document.getElementById("transactionsBody");
+    const zoekterm = document.getElementById("searchInput")
+        .value.trim().toLowerCase();
+
+    const type = document.getElementById("typeFilter").value;
+
+    const gefilterdeMutaties = financieleMutaties.filter(mutatie => {
+        const komtOvereen =
+            mutatie.omschrijving.toLowerCase().includes(zoekterm) ||
+            mutatie.categorie.toLowerCase().includes(zoekterm);
+
+        const juisteType =
+            type === "all" || mutatie.type === type;
+
+        return komtOvereen && juisteType;
+    });
+
+    tbody.replaceChildren();
+
+    gefilterdeMutaties.forEach(mutatie => {
+        const rij = document.createElement("tr");
+
+        const waarden = [
+            mutatie.datum.substring(0, 10).split("-").reverse().join("-"),
+            mutatie.omschrijving,
+            mutatie.categorie,
+            mutatie.type,
+            euroFormat(mutatie.bedrag)
+        ];
+
+        waarden.forEach((waarde, index) => {
+            const cel = document.createElement("td");
+            cel.textContent = waarde;
+
+            if (index === 4) {
+                cel.classList.add("right");
+            }
+
+            rij.appendChild(cel);
+        });
+
+        const actieCel = document.createElement("td");
+        const wijzigKnop = document.createElement("button");
+
+        wijzigKnop.type = "button";
+        wijzigKnop.className = "btn btn-secondary";
+        wijzigKnop.textContent = "Wijzigen";
+        wijzigKnop.addEventListener("click", () => {
+    wijzigTransactie(mutatie);
+});
+
+        actieCel.appendChild(wijzigKnop);
+        rij.appendChild(actieCel);
+
+        tbody.appendChild(rij);
+    });
+
+    const melding = document.getElementById("noTransactions");
+
+    melding.textContent = "Geen financiële transacties gevonden.";
+    melding.hidden = gefilterdeMutaties.length > 0;
+}
+
+// Filters toepassen
+document.getElementById("searchInput")
+    .addEventListener("input", toonFinancieleMutaties);
+
+document.getElementById("typeFilter")
+    .addEventListener("change", toonFinancieleMutaties);
+    // FR-09 - Bestaande financiële mutatie wijzigen
+function wijzigTransactie(mutatie) {
+    if (String(mutatie.evenementId) !== financeEventSelect.value) {
+        return;
+    }
+
+    transactionForm.reset();
+
+    document.getElementById("transactionId").value =
+        mutatie.id;
+
+    document.getElementById("dialogTitle").textContent =
+        "Transactie wijzigen";
+
+    transactionType.value = mutatie.type;
+
+    laadCategorieen();
+
+    transactionCategory.value = mutatie.categorie;
+
+    document.getElementById("transactionDate").value =
+        mutatie.datum.substring(0, 10);
+
+    document.getElementById("transactionDescription").value =
+        mutatie.omschrijving;
+
+    document.getElementById("transactionAmount").value =
+        mutatie.bedrag;
+
+    document.getElementById("formError").hidden = true;
+
+    transactionDialog.showModal();
+}
   laadFinancieleEvenementen();
 </script>
   <script src="/js/sessie.js"></script>

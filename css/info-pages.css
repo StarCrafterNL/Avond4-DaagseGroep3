@@ -566,3 +566,110 @@ body.info-page {
 @media (max-width: 600px) {
   .finance-page .finance-container { padding: 24px 16px 36px; }
 }
+
+/* FR-09 - Verbeterde indeling financieel dashboard */
+
+.finance-page .finance-container {
+    width: 100%;
+    max-width: 1440px;
+    padding: 28px 32px 48px;
+}
+
+/* Financiële overzichtskaarten */
+.finance-page .overview-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+/* Financiële samenvatting */
+.finance-page .overview-grid + .overview-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Compacte overzichtskaarten */
+.finance-page .overview-grid > .card {
+    padding: 18px 20px;
+    background: #f8faf8;
+    border: 1px solid #dfe8df;
+    border-radius: 12px;
+}
+
+.finance-page .overview-grid h3 {
+    font-size: 15px;
+    margin: 0 0 8px;
+    color: #536459;
+}
+
+.finance-page .balance-amount {
+    font-size: 28px;
+    margin: 6px 0;
+    overflow-wrap: anywhere;
+}
+
+.finance-page .overview-grid .small-muted {
+    margin-top: 6px;
+}
+
+/* Saldo extra benadrukken */
+.finance-page .overview-grid > .balance-card {
+    background: #eaf3ec;
+    border-color: #b8d3bf;
+}
+
+/* Evenementselectie */
+.finance-page #financeEventSelect {
+    width: 100%;
+    max-width: 340px;
+}
+
+/* Financiële transacties */
+.finance-page .transactions-card {
+    border: 1px solid #dfe8df;
+}
+
+.finance-page .transactions-card table {
+    min-width: 650px;
+}
+
+.finance-page .transactions-card td {
+    vertical-align: middle;
+}
+
+.finance-page .transactions-card .btn {
+    min-height: 32px;
+    padding: 5px 12px;
+    font-size: 12px;
+}
+
+/* Tablet */
+@media (max-width: 1000px) {
+    .finance-page .overview-grid,
+    .finance-page .overview-grid + .overview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobiele apparaten */
+@media (max-width: 600px) {
+    .finance-page .finance-container {
+        padding: 20px 16px 36px;
+    }
+
+    .finance-page .overview-grid,
+    .finance-page .overview-grid + .overview-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .finance-page .section-heading {
+        flex-wrap: wrap;
+    }
+
+    .finance-page #financeEventSelect {
+        max-width: none;
+    }
+
+    .finance-page .balance-amount {
+        font-size: 24px;
+    }
+}
