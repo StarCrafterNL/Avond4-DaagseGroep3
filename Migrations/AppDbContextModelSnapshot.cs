@@ -467,6 +467,51 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.ToTable("EvenementDagen");
                 });
 
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.FinancieleMutatie", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Bedrag")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Categorie")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("Datum")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EvenementId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Omschrijving")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvenementId");
+
+                    b.ToTable("FinancieleMutaties", t =>
+                        {
+                            t.HasCheckConstraint("CK_FinancieleMutatie_Bedrag", "[Bedrag] > 0");
+
+                            t.HasCheckConstraint("CK_FinancieleMutatie_Type", "[Type] IN ('Inkomst', 'Uitgave')");
+                        });
+                });
+
             modelBuilder.Entity("Avond4DaagseEfCore.Models.Inschrijving", b =>
                 {
                     b.Property<int>("Id")
@@ -777,6 +822,17 @@ namespace Avond4_DaagseGroep3.Migrations
                         .WithMany("Dagen")
                         .HasForeignKey("EvenementId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Evenement");
+                });
+
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.FinancieleMutatie", b =>
+                {
+                    b.HasOne("Avond4DaagseEfCore.Models.Evenement", "Evenement")
+                        .WithMany()
+                        .HasForeignKey("EvenementId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Evenement");

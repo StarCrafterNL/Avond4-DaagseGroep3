@@ -32,6 +32,7 @@ public class AppDbContext : DbContext
     public DbSet<Route> Routes => Set<Route>();
     public DbSet<Inschrijving> Inschrijvingen => Set<Inschrijving>();
     public DbSet<Betaling> Betalingen => Set<Betaling>();
+    public DbSet<FinancieleMutatie> FinancieleMutaties => Set<FinancieleMutatie>();
     public DbSet<ContactVraag> ContactVragen => Set<ContactVraag>();
     public DbSet<Evenement> Evenementen => Set<Evenement>();
     public DbSet<EvenementDag> EvenementDagen => Set<EvenementDag>();
@@ -70,5 +71,23 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Evenement>()
             .HasIndex(e => e.IsGepubliceerd);
+            // US 4.3 / FR-09 - Financiële mutaties
+modelBuilder.Entity<FinancieleMutatie>()
+    .HasOne(m => m.Evenement)
+    .WithMany()
+    .HasForeignKey(m => m.EvenementId)
+    .OnDelete(DeleteBehavior.Restrict);
+
+modelBuilder.Entity<FinancieleMutatie>()
+    .ToTable(t =>
+    {
+        t.HasCheckConstraint(
+            "CK_FinancieleMutatie_Bedrag",
+            "[Bedrag] > 0");
+
+        t.HasCheckConstraint(
+            "CK_FinancieleMutatie_Type",
+            "[Type] IN ('Inkomst', 'Uitgave')");
+    });
     }
 }
