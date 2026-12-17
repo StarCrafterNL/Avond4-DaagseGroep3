@@ -1,0 +1,165 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "Leerlingdetails";
+
+    string status = ViewBag.Status?.ToString() ?? "Onbekend";
+
+    string statusKlasse = status switch
+    {
+        "Betaald" => "bg-success",
+        "Openstaand" => "bg-warning text-dark",
+        "Mislukt" => "bg-danger",
+        "Geannuleerd" => "bg-secondary",
+        _ => "bg-secondary"
+    };
+}
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Leerlingdetails | Avond4daagse</title>
+
+    <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/site-nav.css">
+
+    <style>
+        body {
+            background-color: #f2f5f1;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        h2 {
+            color: #286442;
+        }
+
+        .card {
+            border: 1px solid #dce5de;
+            border-radius: 12px;
+        }
+
+        .card-header {
+            background-color: #eaf2ec;
+            color: #286442;
+        }
+
+        .btn-primary {
+            background-color: #286442;
+            border-color: #286442;
+        }
+
+        .btn-primary:hover {
+            background-color: #204f34;
+            border-color: #204f34;
+        }
+
+        .school-user {
+            color: white;
+            font-weight: 600;
+        }
+
+        .school-logout {
+            background: transparent;
+            color: white;
+            border: 1px solid white;
+            border-radius: 6px;
+            padding: 8px 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .school-logout:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="site-header">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
+        <div class="nav-top">
+            <a href="/School" class="logo">Avond4daagse</a>
+
+            <button type="button"
+                    class="nav-toggle"
+                    aria-expanded="false"
+                    aria-controls="main-menu"
+                    aria-label="Menu openen">
+                &#9776;
+            </button>
+        </div>
+
+        <ul class="nav-links" id="main-menu">
+            <li>
+                <a href="/School">Schoolportaal</a>
+            </li>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <li class="school-user">
+                    @User.Identity.Name
+                </li>
+
+                <li>
+                    <form method="post" action="/Account/Logout">
+                        @Html.AntiForgeryToken()
+
+                        <button type="submit" class="school-logout">
+                            Uitloggen
+                        </button>
+                    </form>
+                </li>
+            }
+        </ul>
+    </nav>
+</header>
+
+<main class="container mt-4 mb-5">
+
+    <h2>Leerlinggegevens</h2>
+
+    <p class="text-muted">
+        Bekijk de inschrijvingsgegevens van deze leerling.
+    </p>
+
+    <div class="card mt-3">
+        <div class="card-header">
+            <strong>@ViewBag.LeerlingNaam</strong>
+        </div>
+
+        <div class="card-body">
+            <p><strong>Inschrijvings-ID:</strong> @ViewBag.InschrijvingId</p>
+
+            <p><strong>Naam leerling:</strong> @ViewBag.LeerlingNaam</p>
+
+            <p><strong>Groep:</strong> @ViewBag.Groep</p>
+
+            <p><strong>Evenement:</strong> @ViewBag.EvenementNaam</p>
+
+            <p><strong>Afstand:</strong> @ViewBag.AfstandKm km</p>
+
+            <p>
+                <strong>Status:</strong>
+                <span class="badge @statusKlasse">@status</span>
+            </p>
+
+            <p>
+                <strong>Ingeschreven op:</strong>
+                @ViewBag.InschrijfDatum.ToString("dd-MM-yyyy HH:mm")
+            </p>
+
+            <a href="/School" class="btn btn-primary mt-2">
+                ← Terug naar schooloverzicht
+            </a>
+        </div>
+    </div>
+
+</main>
+
+<script src="/clientapp/src/pages/mobile-nav.js"></script>
+
+</body>
+</html>

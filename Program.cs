@@ -102,6 +102,36 @@ using (var scope = app.Services.CreateScope())
         db.SaveChanges();
     }
 
+    // Testaccounts voor scholen (alleen lokaal).
+if (app.Environment.IsDevelopment())
+{
+    if (!db.Gebruikers.Any(g => g.Email == "schoola@test.nl"))
+    {
+        db.Gebruikers.Add(new Gebruiker
+        {
+            Naam = "Basisschool De Regenboog",
+            Contactpersoon = "Juf Linda",
+            Email = "schoola@test.nl",
+            WachtwoordHash = PasswordService.Hash("Test1234!"),
+            Rol = "Scholen"
+        });
+    }
+
+    if (!db.Gebruikers.Any(g => g.Email == "schoolb@test.nl"))
+    {
+        db.Gebruikers.Add(new Gebruiker
+        {
+            Naam = "Obs Het Kompas",
+            Contactpersoon = "Meester Karim",
+            Email = "schoolb@test.nl",
+            WachtwoordHash = PasswordService.Hash("Test1234!"),
+            Rol = "Scholen"
+        });
+    }
+
+    db.SaveChanges();
+}
+
     // Testaccount voor de routebeheerder (alleen lokaal, nooit op de echte server).
     // Het wachtwoord wordt met BCrypt gehasht, net als bij registreren.
     if (app.Environment.IsDevelopment() && !db.Gebruikers.Any(g => g.Email == "routebeheerder@avond4daagse.nl"))

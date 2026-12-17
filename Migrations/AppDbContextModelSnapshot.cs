@@ -488,8 +488,20 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.Property<int>("EvenementId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("GebruikerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Groep")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("InschrijfDatum")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("LeerlingNaam")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("RouteId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -500,6 +512,10 @@ namespace Avond4_DaagseGroep3.Migrations
                     b.HasIndex("DeelnemerId");
 
                     b.HasIndex("EvenementAfstandId");
+
+                    b.HasIndex("GebruikerId");
+
+                    b.HasIndex("RouteId");
 
                     b.HasIndex("EvenementId", "DeelnemerEmail")
                         .IsUnique();
@@ -764,6 +780,21 @@ namespace Avond4_DaagseGroep3.Migrations
                         .IsRequired();
 
                     b.Navigation("Evenement");
+                });
+
+            modelBuilder.Entity("Avond4DaagseEfCore.Models.Inschrijving", b =>
+                {
+                    b.HasOne("Avond4DaagseEfCore.Data.Gebruiker", "Gebruiker")
+                        .WithMany()
+                        .HasForeignKey("GebruikerId");
+
+                    b.HasOne("Avond4DaagseEfCore.Models.Route", "Route")
+                        .WithMany()
+                        .HasForeignKey("RouteId");
+
+                    b.Navigation("Gebruiker");
+
+                    b.Navigation("Route");
                 });
 
             modelBuilder.Entity("Avond4DaagseEfCore.Models.Taak", b =>
