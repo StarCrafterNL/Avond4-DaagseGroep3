@@ -1,0 +1,151 @@
+@using Avond4DaagseEfCore.Data
+
+@{
+    Layout = null;
+    var school = ViewBag.School as Gebruiker;
+    ViewData["Title"] = "Schoolportaal - Leerlingen";
+}
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Schoolportaal | Avond4daagse</title>
+
+    <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/site-nav.css">
+
+    <style>
+        body {
+            background-color: #f2f5f1;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        h2, h3, h4 {
+            color: #286442;
+        }
+
+        .card {
+            border: 1px solid #dce5de;
+            border-radius: 12px;
+        }
+
+        .table {
+            background-color: white;
+        }
+
+        .btn-outline-primary {
+            color: #286442;
+            border-color: #286442;
+        }
+
+        .btn-outline-primary:hover {
+            background-color: #286442;
+            border-color: #286442;
+            color: white;
+        }
+
+        .school-user {
+            color: white;
+            font-weight: 600;
+        }
+
+        .school-logout {
+            background: transparent;
+            color: white;
+            border: 1px solid white;
+            border-radius: 6px;
+            padding: 8px 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .school-logout:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="site-header">
+    <nav class="main-nav" aria-label="Hoofdnavigatie">
+        <div class="nav-top">
+            <a href="/School" class="logo">Avond4daagse</a>
+
+            <button type="button"
+                    class="nav-toggle"
+                    aria-expanded="false"
+                    aria-controls="main-menu"
+                    aria-label="Menu openen">
+                &#9776;
+            </button>
+        </div>
+
+        <ul class="nav-links" id="main-menu">
+            <li>
+                <a href="/School" aria-current="page">Schoolportaal</a>
+            </li>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <li class="school-user">
+                    @User.Identity.Name
+                </li>
+
+                <li>
+                    <form method="post" action="/Account/Logout">
+                        @Html.AntiForgeryToken()
+
+                        <button type="submit" class="school-logout">
+                            Uitloggen
+                        </button>
+                    </form>
+                </li>
+            }
+        </ul>
+    </nav>
+</header>
+
+<main class="container mt-4 mb-5">
+
+    <div class="mb-4">
+        <h2>Schoolportaal: @(school?.Naam ?? User.Identity?.Name)</h2>
+
+        <p class="text-muted mb-0">
+            Contactpersoon:
+            <strong>@(school?.Contactpersoon ?? "-")</strong>
+        </p>
+
+        <p class="text-muted">
+            Hier kunt u de ingeschreven leerlingen van uw eigen school bekijken.
+        </p>
+    </div>
+
+    @if (TempData["Succes"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Succes"]
+        </div>
+    }
+
+    @if (TempData["Fout"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Fout"]
+        </div>
+    }
+
+    <div id="school-dashboard-root"
+         data-school-naam="@(school?.Naam)">
+    </div>
+
+</main>
+
+<script type="module" src="/dist/widgets.js"></script>
+<script src="/clientapp/src/pages/mobile-nav.js"></script>
+
+</body>
+</html>

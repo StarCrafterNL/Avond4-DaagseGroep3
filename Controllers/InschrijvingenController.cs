@@ -16,6 +16,24 @@ public class InschrijvingenController : ControllerBase
     {
         _context = context;
     }
+    // Beschikbare basisscholen ophalen voor het inschrijfformulier (US 7.4 / US 9.2)
+[HttpGet("scholen")]
+[AllowAnonymous]
+public async Task<IActionResult> GetScholen()
+{
+    var scholen = await _context.Gebruikers
+        .AsNoTracking()
+        .Where(g => g.Rol == "Scholen")
+        .OrderBy(g => g.Naam)
+        .Select(g => new
+        {
+            g.Id,
+            g.Naam
+        })
+        .ToListAsync();
+
+    return Ok(scholen);
+}
 
     // Inschrijvingen bekijken van één specifiek evenement (geoptimaliseerd met AsNoTracking)
     [HttpGet("evenement/{evenementId:int}")]
@@ -99,18 +117,31 @@ from betaling in betalingen.DefaultIfEmpty()
             return BadRequest(new { message = "Vul een geldig e-mailadres in." });
         }
 
-        if (input.ViaBasisschool)
-        {
-            if (string.IsNullOrWhiteSpace(input.Basisschool))
-            {
-                return BadRequest(new { message = "Kies een basisschool." });
-            }
+        Gebruiker? school = null;
 
-            if (input.Groep < 1 || input.Groep > 8)
-            {
-                return BadRequest(new { message = "Vul een geldige groep in." });
-            }
-        }
+if (input.ViaBasisschool)
+{
+    if (!input.SchoolId.HasValue || input.SchoolId.Value <= 0)
+    {
+        return BadRequest(new { message = "Kies een basisschool." });
+    }
+
+    school = await _context.Gebruikers
+        .AsNoTracking()
+        .FirstOrDefaultAsync(g =>
+            g.Id == input.SchoolId.Value &&
+            g.Rol == "Scholen");
+
+    if (school == null)
+    {
+        return BadRequest(new { message = "Deze basisschool bestaat niet." });
+    }
+
+    if (input.Groep < 1 || input.Groep > 8)
+    {
+        return BadRequest(new { message = "Vul een geldige groep in." });
+    }
+}
 
         if (input.AantalKeerMeegelopen <= 0)
         {
@@ -197,7 +228,7 @@ from betaling in betalingen.DefaultIfEmpty()
             Email = email,
             AfstandKm = afstand.AfstandKm,
             InschrijfDatum = DateTime.UtcNow,
-            Basisschool = input.ViaBasisschool ? input.Basisschool?.Trim() : null,
+            Basisschool = school?.Naam,
             Groep = input.ViaBasisschool ? input.Groep : 0,
             AantalKeerMeegelopen = input.AantalKeerMeegelopen,
             AantalBegeleiders = input.AantalBegeleiders,
@@ -210,14 +241,15 @@ from betaling in betalingen.DefaultIfEmpty()
 
         // Inschrijving opslaan met database-level unique constraint tegen race conditions
         var inschrijving = new Inschrijving
-        {
-            DeelnemerId = deelnemer.Id,
-            EvenementId = input.EvenementId,
-            DeelnemerEmail = genormaliseerdEmail,
-            EvenementAfstandId = afstand.Id,
-            InschrijfDatum = DateTime.UtcNow,
-            Status = "Openstaand"
-        };
+{
+    DeelnemerId = deelnemer.Id,
+    EvenementId = input.EvenementId,
+    DeelnemerEmail = genormaliseerdEmail,
+    EvenementAfstandId = afstand.Id,
+    GebruikerId = school?.Id,
+    InschrijfDatum = DateTime.UtcNow,
+    Status = "Openstaand"
+};
 
         try
         {
@@ -259,6 +291,7 @@ public class InschrijvingInput
     public string Email { get; set; } = string.Empty;
 
     public bool ViaBasisschool { get; set; }
+    public int? SchoolId { get; set; }
     public string? Basisschool { get; set; }
     public int Groep { get; set; }
 

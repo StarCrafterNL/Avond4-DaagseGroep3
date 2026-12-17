@@ -156,31 +156,8 @@
                     </label>
 
                     <select id="basisschool" name="basisschool">
-                        <option value="">Kies een basisschool</option>
-                        <option value="Boterdorp">Boterdorp</option>
-                        <option value="Cadans">Cadans</option>
-                        <option value="De Acker">De Acker</option>
-                        <option value="De Gouden Griffel - Annie MG Schmidt">De Gouden Griffel - Annie MG Schmidt</option>
-                        <option value="De Gouden Griffel - Theo d'Or">De Gouden Griffel - Theo d'Or</option>
-                        <option value="De Klipper">De Klipper</option>
-                        <option value="De Kwakel">De Kwakel</option>
-                        <option value="De Parel">De Parel</option>
-                        <option value="De Poolster">De Poolster</option>
-                        <option value="De Springplank">De Springplank</option>
-                        <option value="De Wilgenhoek">De Wilgenhoek</option>
-                        <option value="De Regenboog">De Regenboog</option>
-                        <option value="Groenehoek">Groenehoek</option>
-                        <option value="Het Avontuur">Het Avontuur</option>
-                        <option value="Het Baken">Het Baken</option>
-                        <option value="Het Palet">Het Palet</option>
-                        <option value="Prins Johan Friso">Prins Johan Friso</option>
-                        <option value="Prins Willem-Alexander">Prins Willem-Alexander</option>
-                        <option value="Prinses Maxima">Prinses Maxima</option>
-                        <option value="Pius X">Pius X</option>
-                        <option value="Treehouse Montessori">Treehouse Montessori</option>
-                        <option value="Vuurvogel">Vuurvogel</option>
-                        <option value="Willibrord">Willibrord</option>
-                    </select>
+    <option value="">Basisscholen laden...</option>
+</select>
 
                     <span id="basisschool-error"></span>
                 </div>
@@ -359,7 +336,43 @@ document.querySelectorAll('input[name="viaBasisschool"]')
             }
         });
     });
+async function laadScholen() {
+    basisschoolInput.disabled = true;
 
+    try {
+        const response = await fetch("/api/inschrijvingen/scholen");
+
+        if (!response.ok) {
+            throw new Error("Basisscholen konden niet worden geladen.");
+        }
+
+        const scholen = await response.json();
+
+        basisschoolInput.innerHTML =
+            '<option value="">Kies een basisschool</option>';
+
+        if (scholen.length === 0) {
+            basisschoolInput.innerHTML =
+                '<option value="">Geen basisscholen beschikbaar</option>';
+            return;
+        }
+
+        scholen.forEach(school => {
+            const option = document.createElement("option");
+
+            option.value = school.id;
+            option.textContent = school.naam;
+
+            basisschoolInput.appendChild(option);
+        });
+
+        basisschoolInput.disabled = false;
+
+    } catch (error) {
+        basisschoolInput.innerHTML =
+            '<option value="">Basisscholen niet beschikbaar</option>';
+    }
+}
 async function laadEvenement() {
     const eventName = document.getElementById("event-name");
 
@@ -433,6 +446,7 @@ if (evenementId > 0) {
     laadEvenementenSelectie();
     laadEvenement();
     laadRoutes();
+    laadScholen();
 }
 
 inschrijfForm.addEventListener("submit", async function (event) {
@@ -446,8 +460,7 @@ inschrijfForm.addEventListener("submit", async function (event) {
     const schoolKeuze = document.querySelector('input[name="viaBasisschool"]:checked');
     const viaBasisschool = schoolKeuze?.value === "ja";
 
-    const basisschool = viaBasisschool ? basisschoolInput.value.trim() : "";
-    const groep = viaBasisschool ? Number(groepInput.value) : 0;
+const schoolId = viaBasisschool ? Number(basisschoolInput.value) : null;    const groep = viaBasisschool ? Number(groepInput.value) : 0;
     const aantalKeerMeegelopen = Number(document.getElementById("aantalKeerMeegelopen").value);
     const aantalBegeleiders = viaBasisschool ? Number(aantalBegeleidersInput.value) : 0;
     const herkenningsinformatie = viaBasisschool ? herkenningsinformatieInput.value.trim() : "";
@@ -492,7 +505,7 @@ inschrijfForm.addEventListener("submit", async function (event) {
     }
 
     if (viaBasisschool) {
-        if (!basisschool) {
+        if (!Number.isInteger(schoolId) || schoolId <= 0) {
             document.getElementById("basisschool-error").textContent = "Kies een basisschool.";
             geldig = false;
         }
@@ -541,7 +554,7 @@ inschrijfForm.addEventListener("submit", async function (event) {
                 naam,
                 email,
                 viaBasisschool,
-                basisschool,
+                schoolId,
                 groep,
                 aantalKeerMeegelopen,
                 aantalBegeleiders,
